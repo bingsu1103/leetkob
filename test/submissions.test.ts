@@ -56,6 +56,7 @@ beforeEach(() => {
   store.enrollStudent("student-a", "class-a");
   store.enrollStudent("classmate", "class-a");
   store.enrollStudent("student-b", "class-b");
+  store.assignTaToClass("ta-a", "class-a");
   app = buildApp({ store, queue, now: () => clock });
 });
 
@@ -135,6 +136,23 @@ describe("submission HTTP contract", () => {
       status: 409,
     });
     expect((await submit("int main(){}", "try-2")).json()).toMatchObject({
+      type: "https://leetkob.example/problems/submissions-closed",
+      status: 409,
+    });
+  });
+
+  it("uses the same lab publication state for Publish and submissions", async () => {
+    clock = new Date(now.getTime() + 1000);
+    const publication = await app.inject({
+      method: "POST",
+      url: "/labs/lab-a/publish",
+      headers: { authorization: "Bearer ta:ta-a" },
+    });
+    expect(publication.statusCode).toBe(200);
+
+    // Publication closes submissions even if the clock moves backwards.
+    clock = now;
+    expect((await submit()).json()).toMatchObject({
       type: "https://leetkob.example/problems/submissions-closed",
       status: 409,
     });

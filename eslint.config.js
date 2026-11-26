@@ -25,7 +25,7 @@ const backendLayerRules = Object.entries(backendDependencies).map(
                   )
                   .map((other) => `**/${other}/**`),
                 "**/bootstrap/**",
-                "**/*.module.js",
+                "**/*.module.*",
               ],
               message:
                 "Keep imports within the layer or point them toward an allowed inner layer.",

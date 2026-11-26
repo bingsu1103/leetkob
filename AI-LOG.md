@@ -118,3 +118,11 @@ Asked for: make backend file names identify both their subject and architectural
 Changed: split the shared ports by feature, gave the domain models and policies separate names, and made API, worker and dataset CLI composition explicit under `bootstrap/`. The worker restart test now exercises the relocated entry point, and the dependency lint check covers the bootstrap directory.
 Kept: existing HTTP contracts, judge tests, Docker limits and constraint decisions.
 Verified: the built API and worker accepted and judged the demo submission through their renamed entry points. The relocated checker CLI produced a byte-identical prediction file and call log for all 102 official dev-set pairs.
+
+## 2026-11-27 — NestJS feature modules
+
+Tool: OpenAI Codex with Superpowers and an independent code review.
+Asked for: organize the backend by feature and keep explicit layer boundaries inside each feature.
+Changed: grouped labs, submissions, judging and constraints by feature. A contract test verifies that Publish and submissions share the same lab state through the two Nest modules. Review probes found that Nest called lifecycle hooks on the caller-owned repository and that ESLint allowed type-only imports with a Nest module's `.ts` specifier. The modules now inject a binding that keeps repository lifecycle with the caller, and ESLint checks both module import extensions.
+Kept: the worker and dataset CLI compose their dependencies at their original entrypoints.
+Verified: Node 22 passed all 74 tests with the Docker suite enabled. The compiled API queued a demo solution and the worker returned two AC verdicts. The compiled constraint CLI ran with model calls disabled.

@@ -38,8 +38,9 @@ Or run the complete local gate with `npm run check`. `npm test` enforces coverag
 The application is split into a NestJS backend in `backend/`, a React frontend in
 `frontend/`, and a separate judging worker. Nest uses the Express HTTP adapter.
 The API and worker share SQLite, and Docker isolates the compiler and student
-programs. The backend has Presentation, Application, Domain and Infrastructure
-layers. See [the layer diagram and request flow](docs/architecture.md).
+programs. The backend groups code by feature. Within each feature,
+Presentation, Application, Domain and Infrastructure separate responsibilities.
+See [the backend structure and submission flow](docs/architecture.md).
 
 The local demo uses deterministic authorization, such as
 `Authorization: Bearer student:demo-student`.

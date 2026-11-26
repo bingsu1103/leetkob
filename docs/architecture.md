@@ -33,6 +33,12 @@ the dataset CLI have separate entrypoints in `backend/src/bootstrap/`.
 | Constraints | `backend/src/constraints/` | Evaluate lab constraints and run the dataset CLI.                               |
 | Shared      | `backend/src/shared/`      | Authenticated identity, application errors and common HTTP handling.            |
 
+`labs/labs.module.ts` and `submissions/submissions.module.ts` register each
+feature's HTTP controller and use case providers. `LabsModule` exports the
+`LAB_REPOSITORY` provider. `SubmissionsModule` imports the same configured
+module so both features see the same lab records and publication state. The
+HTTP bootstrap composes the modules and configures the server.
+
 ### Layers inside a feature
 
 | Directory         | Responsibility                                             | Example                                           |
@@ -49,7 +55,7 @@ publication use case, and reaches storage through the `LabRepository` port.
 
 Presentation and infrastructure can import application and domain code.
 Application can import domain code. These rules apply across features.
-ESLint keeps the core's imports static and relative, and blocks imports of
+ESLint keeps the core's imports static and relative, and blocks static imports of
 bootstrap files and Nest module wiring from the four layers.
 
 The submissions feature owns the SQLite adapter, which implements the

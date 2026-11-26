@@ -7,39 +7,24 @@ import {
 } from "@nestjs/platform-express";
 
 import type { HttpApiOptions } from "./http-api.options.js";
-import { PublishLabUseCase } from "../labs/application/publish-lab.use-case.js";
-import { SubmissionWorkflowService } from "../submissions/application/submission-workflow.service.js";
-import { configureHttpServer } from "../shared/presentation/http/http-server.configuration.js";
+import { LabsModule } from "../labs/labs.module.js";
 import { HealthController } from "../shared/presentation/http/health.controller.js";
-import { LabPublicationController } from "../labs/presentation/lab-publication.controller.js";
-import { SubmissionController } from "../submissions/presentation/submission.controller.js";
+import { configureHttpServer } from "../shared/presentation/http/http-server.configuration.js";
+import { SubmissionsModule } from "../submissions/submissions.module.js";
 
 export async function createHttpApi(
   options: HttpApiOptions,
 ): Promise<NestExpressApplication> {
   const { store, queue } = options;
   const now = options.now ?? (() => new Date());
+  const labs = LabsModule.register(store, now);
 
   @Module({
-    controllers: [
-      HealthController,
-      LabPublicationController,
-      ...(queue ? [SubmissionController] : []),
+    imports: [
+      labs,
+      ...(queue ? [SubmissionsModule.register(labs, queue, now)] : []),
     ],
-    providers: [
-      {
-        provide: PublishLabUseCase,
-        useValue: new PublishLabUseCase(store, now),
-      },
-      ...(queue
-        ? [
-            {
-              provide: SubmissionWorkflowService,
-              useValue: new SubmissionWorkflowService(store, queue, now),
-            },
-          ]
-        : []),
-    ],
+    controllers: [HealthController],
   })
   class HttpApiModule {}
 
