@@ -1,5 +1,5 @@
-import type { LabRepository } from "../application/labs/lab-repository.port.js";
-import type { SubmissionRepository } from "../application/submissions/submission-repository.port.js";
+import type { LabRepository } from "../labs/application/lab-repository.port.js";
+import type { SubmissionRepository } from "../submissions/application/submission-repository.port.js";
 
 export interface HttpApiOptions {
   store: LabRepository;

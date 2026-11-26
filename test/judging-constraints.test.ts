@@ -8,12 +8,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   CheckConstraints,
   ConstraintDecision,
-} from "../backend/src/application/constraints/constraint-checker.port.js";
-import { judgeNextSubmission } from "../backend/src/application/judging/judge-next-submission.use-case.js";
-import type { Constraint } from "../backend/src/domain/constraints/constraint.model.js";
-import type { JudgeResult } from "../backend/src/domain/submissions/submission.model.js";
-import { InMemoryLabRepository } from "../backend/src/infrastructure/persistence/in-memory-lab.repository.js";
-import { SqliteSubmissionQueue } from "../backend/src/infrastructure/persistence/sqlite-submission-queue.adapter.js";
+} from "../backend/src/constraints/application/constraint-checker.port.js";
+import { judgeNextSubmission } from "../backend/src/judging/application/judge-next-submission.use-case.js";
+import type { Constraint } from "../backend/src/constraints/domain/constraint.model.js";
+import type { JudgeResult } from "../backend/src/judging/domain/judge.model.js";
+import { InMemoryLabRepository } from "../backend/src/labs/infrastructure/in-memory-lab.repository.js";
+import { SqliteSubmissionQueue } from "../backend/src/submissions/infrastructure/sqlite-submission-queue.adapter.js";
 import { buildApp } from "./helpers/app.js";
 
 const source = "int main() { std::sort(a, b); }";

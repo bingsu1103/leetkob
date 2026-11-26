@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
-import { PublishLabUseCase } from "../backend/src/application/labs/publish-lab.use-case.js";
-import { InMemoryLabRepository } from "../backend/src/infrastructure/persistence/in-memory-lab.repository.js";
+import { PublishLabUseCase } from "../backend/src/labs/application/publish-lab.use-case.js";
+import { InMemoryLabRepository } from "../backend/src/labs/infrastructure/in-memory-lab.repository.js";
 
 it("protects the first audit timestamp from mutations by the clock and caller", () => {
   const clock = new Date("2026-11-27T10:00:00Z");

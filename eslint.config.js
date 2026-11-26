@@ -11,7 +11,7 @@ const backendDependencies = {
 const backendLayerRules = Object.entries(backendDependencies).map(
   ([layer, allowed]) => ({
     name: `backend/layers/${layer}`,
-    files: [`backend/src/${layer}/**/*.ts`],
+    files: [`backend/src/*/${layer}/**/*.ts`],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -25,6 +25,7 @@ const backendLayerRules = Object.entries(backendDependencies).map(
                   )
                   .map((other) => `**/${other}/**`),
                 "**/bootstrap/**",
+                "**/*.module.js",
               ],
               message:
                 "Keep imports within the layer or point them toward an allowed inner layer.",

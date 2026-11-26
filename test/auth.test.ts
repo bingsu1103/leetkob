@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseDevelopmentBearerToken } from "../backend/src/presentation/http/development-bearer-token.parser.js";
+import { parseDevelopmentBearerToken } from "../backend/src/shared/presentation/http/development-bearer-token.parser.js";
 
 describe("parseDevelopmentBearerToken", () => {
   it.each([

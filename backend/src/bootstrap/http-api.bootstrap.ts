@@ -2,8 +2,8 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { createHttpApi } from "./http-api.factory.js";
-import { InMemoryLabRepository } from "../infrastructure/persistence/in-memory-lab.repository.js";
-import { openSubmissionQueue } from "../infrastructure/persistence/sqlite-submission-queue.adapter.js";
+import { InMemoryLabRepository } from "../labs/infrastructure/in-memory-lab.repository.js";
+import { openSubmissionQueue } from "../submissions/infrastructure/sqlite-submission-queue.adapter.js";
 
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
 const host = process.env.HOST ?? "127.0.0.1";

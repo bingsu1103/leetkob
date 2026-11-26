@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildApp } from "./helpers/app.js";
-import { InMemoryLabRepository } from "../backend/src/infrastructure/persistence/in-memory-lab.repository.js";
-import { SqliteSubmissionQueue } from "../backend/src/infrastructure/persistence/sqlite-submission-queue.adapter.js";
-import { judgeNextSubmission } from "../backend/src/application/judging/judge-next-submission.use-case.js";
+import { InMemoryLabRepository } from "../backend/src/labs/infrastructure/in-memory-lab.repository.js";
+import { SqliteSubmissionQueue } from "../backend/src/submissions/infrastructure/sqlite-submission-queue.adapter.js";
+import { judgeNextSubmission } from "../backend/src/judging/application/judge-next-submission.use-case.js";
 
 const now = new Date("2026-11-27T10:00:00Z");
 const student = { authorization: "Bearer student:student-a" };

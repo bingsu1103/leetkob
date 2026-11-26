@@ -19,58 +19,43 @@ flowchart LR
     Container -->|"Bounded output and exit state"| Worker
 ```
 
-## Backend layers
+## Backend features
 
-The API uses NestJS with Express. The judging worker is a separate Node.js
-process. Both entry points compose the same application and infrastructure
-without sharing a server process.
+Open the feature directory to find its HTTP or CLI entrypoints, use cases,
+business rules and adapters. The API runs on NestJS with Express. The worker and
+the dataset CLI have separate entrypoints in `backend/src/bootstrap/`.
 
-```mermaid
-flowchart TB
-    Bootstrap["Composition roots · bootstrap/"]
-    Presentation["Presentation · NestJS controllers and HTTP errors"]
-    Application["Application · publish, submit, read and judge use cases"]
-    Domain["Domain · labs, submissions and verdict policies"]
-    Infrastructure["Infrastructure · in-memory labs, SQLite queue and Docker"]
+| Feature     | Directory                  | Responsibility                                                                  |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------- |
+| Labs        | `backend/src/labs/`        | Lab records, class membership and publication.                                  |
+| Submissions | `backend/src/submissions/` | Submit and read solutions, persist jobs and verdicts.                           |
+| Judging     | `backend/src/judging/`     | Claim submissions, manage leases, run tests through Docker and record verdicts. |
+| Constraints | `backend/src/constraints/` | Evaluate lab constraints and run the dataset CLI.                               |
+| Shared      | `backend/src/shared/`      | Authenticated identity, application errors and common HTTP handling.            |
 
-    Bootstrap --> Presentation
-    Bootstrap --> Application
-    Bootstrap --> Infrastructure
-    Presentation --> Application
-    Application --> Domain
-    Infrastructure -.->|Implements application ports| Application
-    Infrastructure --> Domain
-```
+### Layers inside a feature
 
-| Layer          | Location                      | Responsibility                                            |
-| -------------- | ----------------------------- | --------------------------------------------------------- |
-| Presentation   | `backend/src/presentation/`   | Adapt HTTP and CLI inputs and render transport responses. |
-| Application    | `backend/src/application/`    | Run use cases and declare ports for their dependencies.   |
-| Domain         | `backend/src/domain/`         | Define domain models and policies.                        |
-| Infrastructure | `backend/src/infrastructure/` | Implement ports for persistence and sandbox execution.    |
-| Composition    | `backend/src/bootstrap/`      | Wire implementations and start the API, worker, or CLI.   |
+| Directory         | Responsibility                                             | Example                                           |
+| ----------------- | ---------------------------------------------------------- | ------------------------------------------------- |
+| `presentation/`   | Adapt HTTP or CLI inputs and render responses.             | `labs/presentation/lab-publication.controller.ts` |
+| `application/`    | Run use cases and declare dependency ports.                | `labs/application/publish-lab.use-case.ts`        |
+| `domain/`         | Define framework-independent models and business policies. | `labs/domain/lab-lifecycle.policy.ts`             |
+| `infrastructure/` | Implement ports for persistence and sandbox execution.     | `labs/infrastructure/in-memory-lab.repository.ts` |
 
-### File names
+Each feature uses the directories it needs. File names identify the subject in
+kebab-case and end with the role, such as `.use-case.ts`, `.port.ts`, or
+`.adapter.ts`. The Publish request starts in the lab controller, calls the
+publication use case, and reaches storage through the `LabRepository` port.
 
-Use the layer directory for the dependency boundary and the filename suffix
-for the role. Name the subject first in kebab-case.
+Presentation and infrastructure can import application and domain code.
+Application can import domain code. These rules apply across features.
+ESLint keeps the core's imports static and relative, and blocks imports of
+bootstrap files and Nest module wiring from the four layers.
 
-| Role                                  | Example relative to `backend/src/`                                                                                                                                                                                                 |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Model and policy                      | `domain/labs/lab.model.ts`, `domain/labs/lab-lifecycle.policy.ts`                                                                                                                                                                  |
-| Use case and workflow service         | `application/labs/publish-lab.use-case.ts`, `application/submissions/submission-workflow.service.ts`                                                                                                                               |
-| Port                                  | `application/judging/judge-queue.port.ts`                                                                                                                                                                                          |
-| Adapter and repository                | `infrastructure/sandbox/docker-cpp-sandbox.adapter.ts`, `infrastructure/persistence/in-memory-lab.repository.ts`                                                                                                                   |
-| Controller, parser, mapper and filter | `presentation/http/controllers/submission.controller.ts`, `presentation/http/development-bearer-token.parser.ts`, `presentation/http/problems/application-error.mapper.ts`, `presentation/http/problems/problem-details.filter.ts` |
-| CLI command                           | `presentation/cli/constraint-dataset.command.ts`                                                                                                                                                                                   |
-| Entrypoint and factory                | `bootstrap/http-api.bootstrap.ts`, `bootstrap/http-api.factory.ts`                                                                                                                                                                 |
-
-The bootstrap layer contains process entry points. The API factory wires the
-Nest module, and the dataset bootstrap supplies the checker to the CLI
-command. Application use cases import the domain and their ports.
-Presentation and Infrastructure can import inward. ESLint prevents the
-other layers from importing bootstrap files and requires static relative
-imports in Domain and Application.
+The submissions feature owns the SQLite adapter, which implements the
+submission repository port for the API and the judge queue port for the
+worker. The Docker adapter belongs to judging. The worker and dataset CLI
+compose the constraint checker with the sandbox analyzer at their entrypoints.
 
 The lab repository applies publication rules and writes the first publication
 inside one synchronous operation. The SQLite queue uses an atomic claim and

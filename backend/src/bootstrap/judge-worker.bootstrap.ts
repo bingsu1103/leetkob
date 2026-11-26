@@ -1,12 +1,12 @@
 import { setTimeout as delay } from "node:timers/promises";
 
-import { createConstraintChecker } from "../application/constraints/check-constraints.use-case.js";
-import { judgeNextSubmission } from "../application/judging/judge-next-submission.use-case.js";
+import { createConstraintChecker } from "../constraints/application/check-constraints.use-case.js";
+import { judgeNextSubmission } from "../judging/application/judge-next-submission.use-case.js";
 import {
   analyzeCppInDocker,
   judgeInDocker,
-} from "../infrastructure/sandbox/docker-cpp-sandbox.adapter.js";
-import { openSubmissionQueue } from "../infrastructure/persistence/sqlite-submission-queue.adapter.js";
+} from "../judging/infrastructure/docker-cpp-sandbox.adapter.js";
+import { openSubmissionQueue } from "../submissions/infrastructure/sqlite-submission-queue.adapter.js";
 
 process.umask(0o077);
 const queue = openSubmissionQueue();

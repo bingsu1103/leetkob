@@ -1,6 +1,6 @@
-import { createConstraintChecker } from "../application/constraints/check-constraints.use-case.js";
-import { analyzeCppInDocker } from "../infrastructure/sandbox/docker-cpp-sandbox.adapter.js";
-import { runConstraintDatasetCommand } from "../presentation/cli/constraint-dataset.command.js";
+import { createConstraintChecker } from "../constraints/application/check-constraints.use-case.js";
+import { analyzeCppInDocker } from "../judging/infrastructure/docker-cpp-sandbox.adapter.js";
+import { runConstraintDatasetCommand } from "../constraints/presentation/constraint-dataset.command.js";
 
 const checker = createConstraintChecker({
   analyze: analyzeCppInDocker,

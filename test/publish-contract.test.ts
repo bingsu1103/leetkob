@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { buildApp } from "./helpers/app.js";
-import type { Lab } from "../backend/src/domain/labs/lab.model.js";
-import { InMemoryLabRepository } from "../backend/src/infrastructure/persistence/in-memory-lab.repository.js";
-import { PROBLEM_BASE } from "../backend/src/presentation/http/problems/problem-details.response.js";
+import type { Lab } from "../backend/src/labs/domain/lab.model.js";
+import { InMemoryLabRepository } from "../backend/src/labs/infrastructure/in-memory-lab.repository.js";
+import { PROBLEM_BASE } from "../backend/src/shared/presentation/http/problems/problem-details.response.js";
 
 const NOW = new Date("2026-11-10T12:00:00.000Z");
 const DEADLINE_PASSED = new Date("2026-11-10T11:00:00.000Z");
