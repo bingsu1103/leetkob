@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import type { JudgeResult, TestVerdict } from "./submission-queue.js";
-import type { JudgeSubmission } from "./judging.js";
+import { summarizeJudgeTests, type TestVerdict } from "../domain/submission.js";
+import type { JudgeSubmission } from "../application/ports.js";
 
 const exec = promisify(execFile);
 const IMAGE = "leetkob-sandbox:pa3";
@@ -215,7 +215,6 @@ export const judgeInDocker: JudgeSubmission = async (source, cases) => {
     }
     const executable = compiled.stdout;
     const tests: { verdict: TestVerdict }[] = [];
-    let verdict: JudgeResult["verdict"] = "AC";
     for (const test of cases) {
       const run = await runContainer(
         docker,
@@ -235,9 +234,8 @@ export const judgeInDocker: JudgeSubmission = async (source, cases) => {
           ? "AC"
           : "WA";
       tests.push({ verdict: testVerdict });
-      if (verdict === "AC") verdict = testVerdict;
     }
-    return { verdict, tests };
+    return summarizeJudgeTests(tests);
   } finally {
     await rm(config, { recursive: true, force: true });
   }

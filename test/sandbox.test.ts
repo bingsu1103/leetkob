@@ -6,10 +6,10 @@ import { join } from "node:path";
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { buildApp } from "../src/app.js";
-import { createStore, enrollStudent } from "../src/domain.js";
-import type { JudgeSubmission } from "../src/judging.js";
-import { SubmissionQueue } from "../src/submission-queue.js";
+import { buildApp } from "./helpers/app.js";
+import { InMemoryLabRepository } from "../backend/src/infrastructure/in-memory-lab-repository.js";
+import type { JudgeSubmission } from "../backend/src/application/ports.js";
+import { SqliteSubmissionQueue } from "../backend/src/infrastructure/sqlite-submission-queue.js";
 
 const sandbox = describe.runIf(process.env.JUDGE_SANDBOX_TEST === "1");
 const dockerArgs = process.env.JUDGE_DOCKER_HOST
@@ -40,7 +40,9 @@ sandbox("Docker isolation for C++17 submissions", () => {
   let judgeInDocker: JudgeSubmission;
 
   beforeAll(async () => {
-    ({ judgeInDocker } = await import("../src/docker-sandbox.js"));
+    ({ judgeInDocker } = await import(
+      "../backend/src/infrastructure/docker-sandbox.js"
+    ));
   });
 
   it.each([
@@ -205,8 +207,8 @@ sandbox("Docker isolation for C++17 submissions", () => {
   it("stores one result when the separate worker is stopped for submission and started again", async () => {
     const directory = mkdtempSync(join(tmpdir(), "leetkob-worker-"));
     const filename = join(directory, "submissions.sqlite");
-    const queue = new SubmissionQueue(filename);
-    const store = createStore([
+    const queue = new SqliteSubmissionQueue(filename);
+    const store = new InMemoryLabRepository([
       {
         id: "demo",
         classId: "demo-class",
@@ -218,20 +220,24 @@ sandbox("Docker isolation for C++17 submissions", () => {
         tests: [{ input: "", expectedOutput: "" }],
       },
     ]);
-    enrollStudent(store, "demo-student", "demo-class");
+    store.enrollStudent("demo-student", "demo-class");
     const app = buildApp({ store, queue });
     const headers = { authorization: "Bearer student:demo-student" };
     let worker: ReturnType<typeof startWorker> | undefined;
 
     function startWorker() {
-      return spawn(process.execPath, ["--import", "tsx", "src/worker.ts"], {
-        env: {
-          PATH: process.env.PATH,
-          JUDGE_DB_PATH: filename,
-          JUDGE_DOCKER_HOST: process.env.JUDGE_DOCKER_HOST,
+      return spawn(
+        process.execPath,
+        ["--import", "tsx", "backend/src/worker.ts"],
+        {
+          env: {
+            PATH: process.env.PATH,
+            JUDGE_DB_PATH: filename,
+            JUDGE_DOCKER_HOST: process.env.JUDGE_DOCKER_HOST,
+          },
+          stdio: ["ignore", "pipe", "inherit"],
         },
-        stdio: ["ignore", "pipe", "inherit"],
-      });
+      );
     }
 
     async function stopWorker() {

@@ -1,4 +1,4 @@
-import type { AuthenticatedUser, UserRole } from "./domain.js";
+import type { AuthenticatedUser, UserRole } from "../../domain/user.js";
 
 const ROLES = new Set<UserRole>(["admin", "ta", "student"]);
 

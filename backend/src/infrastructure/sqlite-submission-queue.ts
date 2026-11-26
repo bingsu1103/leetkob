@@ -3,35 +3,24 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-export interface JudgeCase {
-  input: string;
-  expectedOutput: string;
-}
+import type {
+  ClaimedSubmission,
+  JudgeQueue,
+  SubmissionRepository,
+} from "../application/ports.js";
+import type {
+  JudgeCase,
+  JudgeResult,
+  SubmissionStatus,
+} from "../domain/submission.js";
 
-export type TestVerdict = "AC" | "WA" | "TLE" | "MLE" | "RE";
-export interface JudgeResult {
-  verdict: TestVerdict | "CE";
-  tests: readonly { verdict: TestVerdict }[];
-}
-
-export interface ClaimedSubmission {
-  id: string;
-  token: string;
-  source: string;
-  tests: readonly JudgeCase[];
-}
-
-type SubmissionState =
-  | { status: "queued" | "running" }
-  | { status: "judged"; result: JudgeResult };
-
-export function openSubmissionQueue(): SubmissionQueue {
-  return new SubmissionQueue(
+export function openSubmissionQueue(): SqliteSubmissionQueue {
+  return new SqliteSubmissionQueue(
     process.env.JUDGE_DB_PATH || "tmp/judge/submissions.sqlite",
   );
 }
 
-export class SubmissionQueue {
+export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
   private readonly db: DatabaseSync;
 
   constructor(filename: string) {
@@ -111,7 +100,7 @@ export class SubmissionQueue {
   read(
     id: string,
     studentId: string,
-  ): ({ id: string; labId: string } & SubmissionState) | undefined {
+  ): (SubmissionStatus & { labId: string }) | undefined {
     const row = this.db
       .prepare(
         `

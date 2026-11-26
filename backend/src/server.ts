@@ -1,15 +1,18 @@
-import { buildApp } from "./app.js";
-import { createStore, enrollStudent } from "./domain.js";
-import { openSubmissionQueue } from "./submission-queue.js";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { createApp } from "./app.js";
+import { InMemoryLabRepository } from "./infrastructure/in-memory-lab-repository.js";
+import { openSubmissionQueue } from "./infrastructure/sqlite-submission-queue.js";
 
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
 const host = process.env.HOST ?? "127.0.0.1";
-const store = createStore();
+const store = new InMemoryLabRepository();
 if (process.env.JUDGE_DEMO === "1") {
   if (host !== "127.0.0.1" && host !== "::1") {
     throw new Error("The development judge demo requires a loopback interface");
   }
-  store.labs.set("demo-echo", {
+  store.addLab({
     id: "demo-echo",
     classId: "demo-class",
     title: "Echo an integer",
@@ -22,21 +25,25 @@ if (process.env.JUDGE_DEMO === "1") {
       { input: "-7\n", expectedOutput: "-7\n" },
     ],
   });
-  enrollStudent(store, "demo-student", "demo-class");
+  store.enrollStudent("demo-student", "demo-class");
 }
 
 process.umask(0o077);
 const queue = openSubmissionQueue();
-const app = buildApp({ store, queue, logger: true });
-app.addHook("onClose", (_app, done) => {
-  queue.close();
-  done();
+const staticRoot = resolve("dist/web");
+const app = await createApp({
+  store,
+  queue,
+  logger: true,
+  ...(existsSync(staticRoot) ? { staticRoot } : {}),
 });
+app.enableShutdownHooks();
+app.getHttpServer().once("close", () => queue.close());
 
 try {
-  await app.listen({ port, host });
+  await app.listen(port, host);
 } catch (error) {
-  app.log.error(error);
+  console.error(error);
   await app.close();
   process.exitCode = 1;
 }

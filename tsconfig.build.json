@@ -4,8 +4,9 @@
     "outDir": "dist",
     "sourceMap": true,
     "declaration": true,
-    "types": ["node"]
+    "types": ["node"],
+    "rootDir": "backend/src"
   },
-  "include": ["src/**/*.ts"],
+  "include": ["backend/src/**/*.ts"],
   "exclude": ["test"]
 }

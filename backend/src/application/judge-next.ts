@@ -1,18 +1,9 @@
-import type {
-  JudgeCase,
-  JudgeResult,
-  SubmissionQueue,
-} from "./submission-queue.js";
+import type { JudgeQueue, JudgeSubmission } from "./ports.js";
 
 const LEASE_MS = 60_000;
 
-export type JudgeSubmission = (
-  source: string,
-  tests: readonly JudgeCase[],
-) => Promise<JudgeResult>;
-
 export async function judgeNext(
-  queue: SubmissionQueue,
+  queue: JudgeQueue,
   judge: JudgeSubmission,
 ): Promise<boolean> {
   const claim = queue.claim(Date.now(), LEASE_MS);

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { buildApp } from "../src/app.js";
-import { assignTaToClass, createStore, type Lab } from "../src/domain.js";
-import { PROBLEM_BASE } from "../src/problem.js";
+import { buildApp } from "./helpers/app.js";
+import type { Lab } from "../backend/src/domain/lab.js";
+import { InMemoryLabRepository } from "../backend/src/infrastructure/in-memory-lab-repository.js";
+import { PROBLEM_BASE } from "../backend/src/presentation/http/problem.js";
 
 const NOW = new Date("2026-11-10T12:00:00.000Z");
 const DEADLINE_PASSED = new Date("2026-11-10T11:00:00.000Z");
@@ -22,9 +23,9 @@ function lab(overrides: Partial<Lab> = {}): Lab {
 }
 
 function setup(subject = lab()) {
-  const store = createStore([subject]);
-  assignTaToClass(store, "ta-a", "class-a");
-  assignTaToClass(store, "ta-b", "class-b");
+  const store = new InMemoryLabRepository([subject]);
+  store.assignTaToClass("ta-a", "class-a");
+  store.assignTaToClass("ta-b", "class-b");
   const app = buildApp({ store, now: () => NOW });
   return { app, store, subject };
 }
@@ -49,10 +50,18 @@ describe("POST /labs/{labId}/publish contract", () => {
     expect(response.json()).toEqual({ status: "ok" });
   });
 
+  it("formats malformed URL errors as Problem Details", async () => {
+    const { app } = setup();
+    apps.push(app);
+    const url = "/labs/%EA%C3/publish";
+    const response = await app.inject({ method: "POST", url });
+    expectProblem(response, 400, "invalid-http-request", url);
+  });
+
   it("uses the server clock when no clock is injected", async () => {
     const subject = lab({ deadline: new Date("2020-01-01T00:00:00.000Z") });
-    const store = createStore([subject]);
-    assignTaToClass(store, "ta-a", "class-a");
+    const store = new InMemoryLabRepository([subject]);
+    store.assignTaToClass("ta-a", "class-a");
     const app = buildApp({ store });
     apps.push(app);
 
@@ -108,6 +117,36 @@ describe("POST /labs/{labId}/publish contract", () => {
       publishedAt: firstPublish.toISOString(),
       publishedBy: "ta-original",
     });
+  });
+
+  it("keeps the first publication audit when two authorized TAs publish concurrently", async () => {
+    const context = setup();
+    context.store.assignTaToClass("ta-second", "class-a");
+    apps.push(context.app);
+
+    const responses = await Promise.all(
+      ["ta-a", "ta-second"].map((ta) =>
+        context.app.inject({
+          method: "POST",
+          url: "/labs/lab-merge-sort/publish",
+          headers: { authorization: `Bearer ta:${ta}` },
+        }),
+      ),
+    );
+
+    expect(responses.map((response) => response.statusCode)).toEqual([
+      200, 200,
+    ]);
+    const winner = context.subject.publishedBy;
+    expect(["ta-a", "ta-second"]).toContain(winner);
+    for (const response of responses) {
+      expect(response.json()).toEqual({
+        labId: "lab-merge-sort",
+        status: "published",
+        publishedAt: NOW.toISOString(),
+        publishedBy: winner,
+      });
+    }
   });
 
   it("returns RFC 9457 authentication-required when no token is supplied", async () => {

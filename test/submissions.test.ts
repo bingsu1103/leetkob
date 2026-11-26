@@ -4,10 +4,10 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildApp } from "../src/app.js";
-import { createStore, enrollStudent } from "../src/domain.js";
-import { SubmissionQueue } from "../src/submission-queue.js";
-import { judgeNext } from "../src/judging.js";
+import { buildApp } from "./helpers/app.js";
+import { InMemoryLabRepository } from "../backend/src/infrastructure/in-memory-lab-repository.js";
+import { SqliteSubmissionQueue } from "../backend/src/infrastructure/sqlite-submission-queue.js";
+import { judgeNext } from "../backend/src/application/judge-next.js";
 
 const now = new Date("2026-11-27T10:00:00Z");
 const student = { authorization: "Bearer student:student-a" };
@@ -15,15 +15,15 @@ const tests = [{ input: "private input", expectedOutput: "private output" }];
 const result = { verdict: "AC", tests: [{ verdict: "AC" }] } as const;
 
 let directory: string;
-let queue: SubmissionQueue;
+let queue: SqliteSubmissionQueue;
 let app: ReturnType<typeof buildApp>;
 let clock: Date;
 
 beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), "leetkob-queue-"));
-  queue = new SubmissionQueue(join(directory, "submissions.sqlite"));
+  queue = new SqliteSubmissionQueue(join(directory, "submissions.sqlite"));
   clock = now;
-  const store = createStore([
+  const store = new InMemoryLabRepository([
     {
       id: "lab-a",
       classId: "class-a",
@@ -53,9 +53,9 @@ beforeEach(() => {
       publishedBy: null,
     },
   ]);
-  enrollStudent(store, "student-a", "class-a");
-  enrollStudent(store, "classmate", "class-a");
-  enrollStudent(store, "student-b", "class-b");
+  store.enrollStudent("student-a", "class-a");
+  store.enrollStudent("classmate", "class-a");
+  store.enrollStudent("student-b", "class-b");
   app = buildApp({ store, queue, now: () => clock });
 });
 
@@ -87,7 +87,9 @@ describe("submission HTTP contract", () => {
       receipt,
     );
 
-    const worker = new SubmissionQueue(join(directory, "submissions.sqlite"));
+    const worker = new SqliteSubmissionQueue(
+      join(directory, "submissions.sqlite"),
+    );
     try {
       expect(
         await judgeNext(worker, async (source, cases) => {
@@ -105,7 +107,7 @@ describe("submission HTTP contract", () => {
       worker.close();
     }
 
-    const restarted = new SubmissionQueue(
+    const restarted = new SqliteSubmissionQueue(
       join(directory, "submissions.sqlite"),
     );
     try {
@@ -214,6 +216,40 @@ describe("submission HTTP contract", () => {
     );
   });
 
+  it.each([
+    ["application/json", "", 400],
+    [
+      "application/json",
+      JSON.stringify({ source: "x".repeat(400 * 1024) }),
+      413,
+    ],
+    ["application/xml", "<source />", 415],
+  ])(
+    "keeps Problem Details for body parser errors (%#)",
+    async (type, payload, status) => {
+      const url = "/labs/lab-a/submissions";
+      const response = await app.inject({
+        method: "POST",
+        url,
+        headers: {
+          ...student,
+          "content-type": type,
+          "idempotency-key": "parser-error",
+        },
+        payload,
+      });
+      expect(response.statusCode).toBe(status);
+      expect(response.headers["content-type"]).toMatch(
+        /^application\/problem\+json/,
+      );
+      expect(response.json()).toMatchObject({
+        type: "https://leetkob.example/problems/invalid-http-request",
+        status,
+        instance: url,
+      });
+    },
+  );
+
   it("does not expose unexpected storage errors", async () => {
     vi.spyOn(queue, "findRequest").mockImplementationOnce(() => {
       throw new Error("private SQLite diagnostic");
@@ -287,7 +323,9 @@ describe("persistent queue", () => {
     const before = queue.claim(1000, 100);
     expect(before).toBeDefined();
     expect(queue.claim(1099, 100)).toBeUndefined();
-    const worker = new SubmissionQueue(join(directory, "submissions.sqlite"));
+    const worker = new SqliteSubmissionQueue(
+      join(directory, "submissions.sqlite"),
+    );
     try {
       const reclaimed = worker.claim(1100, 100);
       expect(reclaimed?.id).toBe(before?.id);

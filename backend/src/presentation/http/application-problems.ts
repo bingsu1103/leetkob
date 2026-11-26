@@ -1,0 +1,92 @@
+import type {
+  ApplicationError,
+  ApplicationErrorCode,
+} from "../../application/application-error.js";
+import { problem } from "./problem.js";
+
+const PROBLEMS = {
+  "authentication-required": {
+    status: 401,
+    title: "Authentication required",
+    detail: "Supply a valid bearer token.",
+  },
+  "ta-role-required": {
+    status: 403,
+    title: "TA role required",
+    detail: "Only a teaching assistant may publish a lab.",
+  },
+  "student-role-required": {
+    status: 403,
+    title: "Student role required",
+    detail: "Only students may submit and read their results.",
+  },
+  "ta-lab-not-found": {
+    status: 404,
+    slug: "lab-not-found",
+    title: "Lab not found",
+    detail: "No lab visible to this teaching assistant has that identifier.",
+  },
+  "student-lab-not-found": {
+    status: 404,
+    slug: "lab-not-found",
+    title: "Lab not found",
+    detail: "No lab visible to this student has that identifier.",
+  },
+  "submission-deadline-not-reached": {
+    status: 409,
+    title: "Submission deadline not reached",
+    detail:
+      "The whole lab can be published only after its submission deadline.",
+  },
+  "reviews-pending": {
+    status: 409,
+    title: "Reviews pending",
+    detail:
+      "Every queued violation, unsure verdict, and sampled pass needs a TA decision.",
+  },
+  "invalid-submission": {
+    status: 400,
+    title: "Invalid submission",
+    detail:
+      "Provide an Idempotency-Key and a nonempty C++ source of at most 64 KiB.",
+  },
+  "submissions-closed": {
+    status: 409,
+    title: "Submissions closed",
+    detail: "This lab no longer accepts new submissions.",
+  },
+  "judging-unavailable": {
+    status: 409,
+    title: "Judging unavailable",
+    detail: "The lab has no judging tests.",
+  },
+  "idempotency-conflict": {
+    status: 409,
+    title: "Idempotency conflict",
+    detail: "The key was already used for a different submission.",
+  },
+  "submission-not-found": {
+    status: 404,
+    title: "Submission not found",
+    detail: "No submission visible to this student has that identifier.",
+  },
+} satisfies Record<
+  ApplicationErrorCode,
+  { status: number; slug?: string; title: string; detail: string }
+>;
+
+export function applicationProblem(error: ApplicationError, instance: string) {
+  const entry = PROBLEMS[error.code];
+  return {
+    ...problem(
+      "slug" in entry ? entry.slug : error.code,
+      entry.title,
+      entry.status,
+      entry.detail,
+      instance,
+    ),
+    ...(error.pendingReviewCount === undefined
+      ? {}
+      : { pendingReviewCount: error.pendingReviewCount }),
+  };
+}

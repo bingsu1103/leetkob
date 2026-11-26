@@ -1,6 +1,6 @@
 # LeeTKOB
 
-LeeTKOB helps a teaching assistant verify, with evidence, that Accepted C++ lab submissions obey the assignment constraints before marks are published. This repository contains the PA#2 Publish harness and the PA#3 submission judge for team 23120205, 23120207, and 23120231.
+LeeTKOB helps a teaching assistant verify, with evidence, that Accepted C++ lab submissions obey the assignment constraints before marks are published. The backend is a layered NestJS API with Express. This repository contains the PA#2 Publish harness and the PA#3 submission judge for team 23120205, 23120207, and 23120231.
 
 ## PA#2 scope
 

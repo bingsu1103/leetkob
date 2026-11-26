@@ -2,7 +2,7 @@
 
 ## Stack
 
-- Node.js 22, TypeScript in strict mode, Fastify, Vitest, ESLint, and Prettier.
+- Node.js 22, TypeScript in strict mode, NestJS with the Express adapter, Vitest, ESLint, and Prettier.
 - PA#2 is an in-memory contract harness; production persistence and sandbox execution arrive in later milestones.
 
 ## Commands
@@ -12,6 +12,7 @@
 
 ## Conventions
 
+- Keep HTTP and infrastructure dependencies outside application and domain code. ESLint checks backend layer imports.
 - Keep HTTP behavior in `docs/contract/` synchronized with implementation and contract tests.
 - Return RFC 9457 Problem Details for every HTTP error and hide cross-class resources with `404`.
 - Treat Publish as irreversible and naturally idempotent; preserve the first publication audit fields.

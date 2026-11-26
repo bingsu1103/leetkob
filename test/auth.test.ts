@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { authenticate } from "../src/auth.js";
+import { authenticate } from "../backend/src/presentation/http/auth.js";
 
 describe("authenticate", () => {
   it.each([

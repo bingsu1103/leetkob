@@ -1,5 +1,3 @@
-import type { FastifyReply } from "fastify";
-
 export const PROBLEM_BASE = "https://leetkob.example/problems";
 
 export interface ProblemDetails {
@@ -25,20 +23,6 @@ export function problem(
     instance,
   };
 }
-export function sendProblem(
-  reply: FastifyReply,
-  status: number,
-  slug: string,
-  title: string,
-  detail: string,
-  instance: string,
-): FastifyReply {
-  return reply
-    .code(status)
-    .type("application/problem+json")
-    .send(problem(slug, title, status, detail, instance));
-}
-
 export function requestPath(url: string): string {
   return url.split("?", 1)[0] ?? url;
 }

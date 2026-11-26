@@ -1,8 +1,8 @@
 import { setTimeout as delay } from "node:timers/promises";
 
-import { judgeInDocker } from "./docker-sandbox.js";
-import { judgeNext } from "./judging.js";
-import { openSubmissionQueue } from "./submission-queue.js";
+import { judgeInDocker } from "./infrastructure/docker-sandbox.js";
+import { judgeNext } from "./application/judge-next.js";
+import { openSubmissionQueue } from "./infrastructure/sqlite-submission-queue.js";
 
 process.umask(0o077);
 const queue = openSubmissionQueue();
