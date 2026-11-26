@@ -1,14 +1,12 @@
 # LeeTKOB
 
-LeeTKOB helps a teaching assistant verify, with evidence, that Accepted C++ lab submissions obey the assignment constraints before marks are published. This repository is the PA#2 contract-first harness for team 23120205, 23120207, and 23120231.
+LeeTKOB helps a teaching assistant verify, with evidence, that Accepted C++ lab submissions obey the assignment constraints before marks are published. This repository contains the PA#2 Publish harness and the PA#3 submission judge for team 23120205, 23120207, and 23120231.
 
 ## PA#2 scope
 
 - The contract and executable implementation of `POST /labs/{labId}/publish`.
 - Contract tests for success, every documented error, cross-class ownership, deadline/review guards, and idempotent retry.
 - One local/CI command for lint, formatting, type checking, and tests.
-
-The C++ sandbox, queue, hard rules, model review, UI, persistence, and deployment are later milestones. The final product will include them; they are not falsely represented as complete here.
 
 ## Requirements and setup
 
@@ -42,6 +40,60 @@ npm run dev
 ```
 
 The PA#2 harness accepts deterministic test authorization such as `Authorization: Bearer ta:ta-a`; this is explicitly not the production authentication design.
+
+## PA#3 queue, worker and sandbox
+
+Build the C++17 image on a Linux Docker Engine with cgroup v2 and CPU, memory,
+swap and PID accounting. Docker Desktop's Linux engine also supports the local
+demo when these controllers are enabled.
+
+```bash
+docker build --tag leetkob-sandbox:pa3 sandbox
+JUDGE_DEMO=1 npm run dev
+```
+
+With the worker stopped, submit a synthetic C++ solution to the local demo.
+
+```bash
+curl -i http://127.0.0.1:3000/labs/demo-echo/submissions \
+  -H 'Authorization: Bearer student:demo-student' \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: echo-1' \
+  --data '{"source":"#include <iostream>\nint main(){int n;std::cin>>n;std::cout<<n<<"\\n";}"}'
+```
+
+The API returns a `202` receipt with status `queued` and a `Location` header.
+Start the independent worker in a second terminal with `npm run dev:worker`.
+Poll the path from `Location` with the same student token to see the result.
+For built JavaScript, use `npm run build`, followed by `npm start` and
+`npm run start:worker` in separate terminals.
+
+The API and worker share `tmp/judge/submissions.sqlite` by default. If setting
+`JUDGE_DB_PATH`, point both processes to the same file on a local filesystem.
+`JUDGE_DOCKER_HOST` defaults to `unix:///var/run/docker.sock` and is used by the
+worker's Docker client. The demo's lab and enrollment are seeded only when
+`JUDGE_DEMO=1` on a loopback listener.
+
+The worker claims submissions with a 60-second lease renewed while it runs.
+An expired job can be claimed again. Only the worker with the current
+claim can commit the result, and a judged submission cannot be overwritten.
+For the HTTP interface, see [the submission contract](docs/contract/submissions.md).
+
+Compilation and each test run use separate containers. The worker streams
+source and inputs over stdin and compares stdout byte for byte with the
+expected output. The default CPU budget raises `SIGXCPU` at 1 second and
+enforces a 2-second hard ceiling per process. The worker forcibly removes
+the runtime container at 3 seconds or after 1 MiB of combined stdout and
+stderr. An in-container timer also bounds execution if the worker dies.
+The other limits include 256 MiB of RAM with no swap, at most 16 processes
+and threads, an unprivileged UID/GID, and a read-only root filesystem with
+private tmpfs for build artifacts. The image and Docker client use separate
+build and runtime contexts from the API and its credentials.
+
+`npm run check` runs the offline gate after dependencies are installed. For
+the real Docker tests, build the toolchain above and run
+`JUDGE_SANDBOX_TEST=1 npm test`. CI builds the image and enables these tests,
+including for the `pa3` tag.
 
 ## Model data and cost (PA#3 policy)
 

@@ -9,7 +9,9 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "dev:worker": "tsx src/worker.ts",
     "start": "node dist/server.js",
+    "start:worker": "node dist/worker.js",
     "build": "tsc -p tsconfig.build.json",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",

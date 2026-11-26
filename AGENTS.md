@@ -21,7 +21,9 @@
 
 - Never expose a secret to the submission sandbox or commit real student identity/code.
 - Never make a real model call in unit or contract tests.
-- Never edit a test, eval case, or label merely to make a failing implementation pass.
-- Never execute untrusted C++ on the host; the PA#3 sandbox must have no network, secrets, root, host mounts, or Docker socket.
+- Never change the published dev set, `eval.mjs`, or labels. Never loosen a test or eval case to make a check pass.
+- Never tune prompts or hard rules to dev-set submission IDs or code.
+- Never execute untrusted C++ on the host. The sandbox must have no network, secrets, root, host mounts, or Docker socket. Do not use privileged mode or pass environment files or a model API key to the sandbox.
+- Never count a RAM probe that fails to read back its allocation, or claim a real-model run without provider request IDs.
 
 The Problem Details rule and the fixed idempotent response were tightened after contract review; see the 2026-11-10 AI log.

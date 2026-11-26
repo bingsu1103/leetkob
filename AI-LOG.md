@@ -63,3 +63,11 @@ Asked for: read the PA#2 repository and implement PA#3 queue, worker and sandbox
 Kept: the PA#2 Publish contract and its tests. Added a durable SQLite queue, a test snapshot per submission, idempotent upload receipts, and an owner-scoped status endpoint.
 Changed: JSON-encoded the stored source after a Node 22 SQLite probe found that reading raw TEXT dropped everything after an embedded NUL. A queue regression test covers the original source and retries.
 Rejected: a direct call to the judge from the HTTP handler and marking an infrastructure failure as a student verdict. The stopped-worker and stale-claim tests cover independent processing and exactly one stored result.
+
+## 2026-11-27 — PA#3 worker and C++ sandbox
+
+Tool: OpenAI Codex with Superpowers, including an independent sandbox code review.
+Kept: a separate worker process, separate containers for compilation and each test, and a build context restricted to the toolchain files.
+Changed: the first real Docker run exposed inactive tunnel interfaces and a wall-clock test parser that dropped a trailing field from the final Docker event. The network probe now rejects active external interfaces and still tests a route. The wall-clock probe matches SIGKILL and destroy by container ID. The review also added checks for the exact memory ceiling and zero swap before the probe writes and rereads its allocation.
+Rejected: relying on killing the Docker client to enforce wall-clock time, or accepting Docker resource flags without checking that the daemon supports them. The wall probe checks real Docker events and the runner fails closed on missing cgroup capabilities or Docker.
+Verified: Node 22.23.5 and the local Linux Docker engine passed all 51 tests, including 14 integration tests, and the build. The workflow enables the same Docker suite on the `pa3` tag. Tag CI evidence is pending.

@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    tags: [pa2]
+    tags: [pa2, pa3]
 
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
   quality-gate:
     name: quality-gate
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -40,5 +40,10 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      - name: Run contract and unit tests
+      - name: Build the isolated C++ toolchain
+        run: docker build --tag leetkob-sandbox:pa3 sandbox
+
+      - name: Run contract, unit and Docker sandbox tests
+        env:
+          JUDGE_SANDBOX_TEST: "1"
         run: npm test

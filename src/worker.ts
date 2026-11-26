@@ -1,0 +1,31 @@
+import { setTimeout as delay } from "node:timers/promises";
+
+import { judgeInDocker } from "./docker-sandbox.js";
+import { judgeNext } from "./judging.js";
+import { openSubmissionQueue } from "./submission-queue.js";
+
+process.umask(0o077);
+const queue = openSubmissionQueue();
+let stopping = false;
+const stop = () => {
+  stopping = true;
+};
+process.once("SIGINT", stop);
+process.once("SIGTERM", stop);
+console.info("Judge worker ready");
+
+try {
+  while (!stopping) {
+    try {
+      if (await judgeNext(queue, judgeInDocker)) continue;
+    } catch (error) {
+      console.error(
+        "Judge attempt failed; the submission will be retried.",
+        error,
+      );
+    }
+    await delay(250);
+  }
+} finally {
+  queue.close();
+}
