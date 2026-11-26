@@ -3,11 +3,13 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
+import type { ConstraintDecision } from "../application/check-constraints.js";
 import type {
   ClaimedSubmission,
   JudgeQueue,
   SubmissionRepository,
 } from "../application/ports.js";
+import type { Constraint } from "../domain/hard-rules.js";
 import type {
   JudgeCase,
   JudgeResult,
@@ -28,22 +30,43 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
       mkdirSync(dirname(filename), { recursive: true, mode: 0o700 });
     }
     this.db = new DatabaseSync(filename);
-    this.db.exec(`
-      PRAGMA busy_timeout = 5000;
-      PRAGMA journal_mode = WAL;
-      CREATE TABLE IF NOT EXISTS submissions (
-        id TEXT PRIMARY KEY NOT NULL,
-        lab_id TEXT NOT NULL,
-        student_id TEXT NOT NULL,
-        request_key TEXT NOT NULL,
-        source TEXT NOT NULL,
-        tests TEXT NOT NULL,
-        claim_token TEXT,
-        lease_until INTEGER,
-        result TEXT,
-        UNIQUE (lab_id, student_id, request_key)
-      ) STRICT;
-    `);
+    try {
+      this.db.exec(`
+        PRAGMA busy_timeout = 5000;
+        PRAGMA journal_mode = WAL;
+        BEGIN IMMEDIATE;
+        CREATE TABLE IF NOT EXISTS submissions (
+          id TEXT PRIMARY KEY NOT NULL,
+          lab_id TEXT NOT NULL,
+          student_id TEXT NOT NULL,
+          request_key TEXT NOT NULL,
+          source TEXT NOT NULL,
+          tests TEXT NOT NULL,
+          claim_token TEXT,
+          lease_until INTEGER,
+          result TEXT,
+          constraints TEXT NOT NULL DEFAULT '[]',
+          constraint_decisions TEXT NOT NULL DEFAULT '[]',
+          UNIQUE (lab_id, student_id, request_key)
+        ) STRICT;
+      `);
+      const columns = this.db.prepare("PRAGMA table_info(submissions)").all();
+      if (!columns.some((column) => column.name === "constraints")) {
+        this.db.exec(
+          "ALTER TABLE submissions ADD COLUMN constraints TEXT NOT NULL DEFAULT '[]'",
+        );
+      }
+      if (!columns.some((column) => column.name === "constraint_decisions")) {
+        this.db.exec(
+          "ALTER TABLE submissions ADD COLUMN constraint_decisions TEXT NOT NULL DEFAULT '[]'",
+        );
+      }
+      this.db.exec("COMMIT");
+    } catch (error) {
+      // Closing the connection rolls back an unfinished migration.
+      this.db.close();
+      throw error;
+    }
   }
 
   close(): void {
@@ -70,14 +93,15 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
     key: string,
     source: string,
     tests: readonly JudgeCase[],
+    constraints: readonly Constraint[] = [],
   ): { id: string; matches: boolean } {
     // JSON encoding preserves NULs, which node:sqlite truncates when reading TEXT.
     const encodedSource = JSON.stringify(source);
     const row = this.db
       .prepare(
         `
-      INSERT INTO submissions (id, lab_id, student_id, request_key, source, tests)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO submissions (id, lab_id, student_id, request_key, source, tests, constraints)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (lab_id, student_id, request_key)
       DO UPDATE SET request_key = excluded.request_key
       RETURNING id, source
@@ -90,6 +114,7 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
         key,
         encodedSource,
         JSON.stringify(tests),
+        JSON.stringify(constraints),
       ) as {
       id: string;
       source: string;
@@ -137,11 +162,11 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
         WHERE result IS NULL AND (lease_until IS NULL OR lease_until <= ?)
         ORDER BY rowid LIMIT 1
       )
-      RETURNING id, source, tests
+      RETURNING id, source, tests, constraints
     `,
       )
       .get(token, now + leaseMs, now) as
-      | { id: string; source: string; tests: string }
+      | { id: string; source: string; tests: string; constraints: string }
       | undefined;
     return (
       row && {
@@ -149,6 +174,7 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
         token,
         source: JSON.parse(row.source) as string,
         tests: JSON.parse(row.tests) as JudgeCase[],
+        constraints: JSON.parse(row.constraints) as Constraint[],
       }
     );
   }
@@ -164,15 +190,25 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
       .run(leaseUntil, claim.id, claim.token);
   }
 
-  complete(claim: ClaimedSubmission, result: JudgeResult): boolean {
+  complete(
+    claim: ClaimedSubmission,
+    result: JudgeResult,
+    decisions: readonly ConstraintDecision[] = [],
+  ): boolean {
     const updated = this.db
       .prepare(
         `
-      UPDATE submissions SET result = ?, claim_token = NULL, lease_until = NULL
+      UPDATE submissions
+      SET result = ?, constraint_decisions = ?, claim_token = NULL, lease_until = NULL
       WHERE id = ? AND claim_token = ? AND result IS NULL
     `,
       )
-      .run(JSON.stringify(result), claim.id, claim.token);
+      .run(
+        JSON.stringify(result),
+        JSON.stringify(decisions),
+        claim.id,
+        claim.token,
+      );
     return updated.changes === 1;
   }
 }

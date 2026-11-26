@@ -1,3 +1,4 @@
+import type { Constraint } from "./hard-rules.js";
 import type { JudgeCase } from "./submission.js";
 
 export interface Lab {
@@ -9,6 +10,7 @@ export interface Lab {
   publishedAt: Date | null;
   publishedBy: string | null;
   tests?: readonly JudgeCase[];
+  constraints?: readonly Constraint[];
 }
 
 export interface Publication {

@@ -1,3 +1,4 @@
+import type { CheckConstraints } from "./check-constraints.js";
 import type { JudgeQueue, JudgeSubmission } from "./ports.js";
 
 const LEASE_MS = 60_000;
@@ -5,6 +6,7 @@ const LEASE_MS = 60_000;
 export async function judgeNext(
   queue: JudgeQueue,
   judge: JudgeSubmission,
+  check?: CheckConstraints,
 ): Promise<boolean> {
   const claim = queue.claim(Date.now(), LEASE_MS);
   if (claim === undefined) return false;
@@ -14,7 +16,11 @@ export async function judgeNext(
   }, LEASE_MS / 3);
   try {
     const result = await judge(claim.source, claim.tests);
-    queue.complete(claim, result);
+    const decisions =
+      check && result.verdict === "AC" && claim.constraints.length > 0
+        ? await check(claim.source, claim.constraints)
+        : [];
+    queue.complete(claim, result, decisions);
     return true;
   } finally {
     clearInterval(renewal);

@@ -71,9 +71,9 @@ integration tests.
 
 ## Submission flow
 
-1. React sends source and an idempotency key to `POST /labs/{labId}/submissions`. The API validates enrollment and deadline, saves the source and an immutable snapshot of the judge tests, and returns a queued receipt.
+1. React sends source and an idempotency key to `POST /labs/{labId}/submissions`. The API validates enrollment and deadline, saves the source and an immutable snapshot of the judge tests and constraints, and returns a queued receipt.
 2. An independent worker claims the row with a lease. It compiles in one Docker container and streams the executable to a fresh container for each test.
-3. The worker writes one result using the lease token. If the current worker dies, another worker can reclaim the expired job. SQLite rejects late writes from stale workers.
+3. After `AC`, the worker uses a separate sandbox analysis operation to collect C++ syntax facts and evaluates the snapshotted ban lists. It commits the private decisions with the judging result under the same lease. If the worker dies, another worker can reclaim the expired job. SQLite rejects late writes from stale workers.
 4. React polls `GET /submissions/{submissionId}` until the result is judged. The response exposes verdicts and keeps the judge's inputs, expected outputs and diagnostics on the server.
 
 ## Runtime

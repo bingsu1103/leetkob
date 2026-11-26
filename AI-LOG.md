@@ -102,3 +102,11 @@ Rejected: a folder-only move that would leave the HTTP layer directly calling SQ
 Tool: OpenAI Codex with Superpowers and an independent backend review.
 Changed: the reviewer found that the Publish use case returned the stored audit timestamp as a mutable Date. A regression test changed both the clock object and the returned Date, reproducing a retry with the wrong timestamp. The domain now copies the timestamp when writing the record and when returning it.
 Kept: the first publisher and timestamp are preserved across concurrent calls and retries. The regression test now runs alongside the HTTP contract and Docker suite.
+
+## 2026-11-27 — PA#3 hard rules for Accepted submissions
+
+Tool: OpenAI Codex with Superpowers, including parallel implementation of the worker and queue integration.
+Kept: C++ compilation and syntax analysis inside the restricted Docker image. Judge results and private constraint decisions are written together under the worker's lease token.
+Changed: the first compiler tests caught GCC's translation-unit filename in qualified names and missed calls that return aggregates. The plugin now resolves the declaration scopes and aggregate calls, and tests cover macros, namespace aliases and standard reverse members. Further tests caught compiler-generated jumps and remapped source lines. The checker distinguishes source goto statements from compiler-generated anonymous labels and returns unsure for untrustworthy line mappings. Review found an indirect-call gap and a CLI input path escape. Regression checks now cover an unchanged and a reassigned local function pointer, and the CLI rejects inputs that resolve outside the dataset.
+Rejected: searching raw source text or flagging a standard header by association with its functions. The traps verify that comments, raw strings, a custom sort and an algorithm header used for swap do not produce violations.
+Verified: the released dev set at `552c811db2d35a23d641bc4fdffc1ac120be1a28` remained byte-for-byte unchanged. Model-off decided 55/55 hard-rule pairs, caught all 15 hard-rule violations with accepted evidence, had zero wrongful deductions and made zero model calls. The full scorer returned 40.5% recall, 46.1% unsure and exit code 1 with all 47 semantic rules marked unsure.

@@ -52,6 +52,7 @@ export class SubmissionsService {
         key,
         source,
         lab.tests,
+        lab.constraints,
       );
     }
     if (!receipt.matches) throw new ApplicationError("idempotency-conflict");

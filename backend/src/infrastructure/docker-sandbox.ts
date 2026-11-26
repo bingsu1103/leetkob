@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
+import type { CppFact } from "../domain/hard-rules.js";
 import { summarizeJudgeTests, type TestVerdict } from "../domain/submission.js";
 import type { JudgeSubmission } from "../application/ports.js";
 
@@ -104,13 +105,13 @@ function attachedOutput(
 
 async function runContainer(
   docker: Docker,
-  phase: "compile" | "run",
+  phase: "compile" | "run" | "analyze",
   input: Buffer,
   executableBytes = 0,
 ) {
-  const { seconds, bytes } = phase === "compile" ? COMPILE : RUN;
+  const { seconds, bytes } = phase === "run" ? RUN : COMPILE;
   const container = `leetkob-${randomUUID()}`;
-  const cpu = phase === "compile" ? "10:11" : "1:2";
+  const cpu = phase === "run" ? "1:2" : "10:11";
   await docker.command(
     "create",
     "--name",
@@ -190,7 +191,7 @@ async function runContainer(
   }
 }
 
-export const judgeInDocker: JudgeSubmission = async (source, cases) => {
+async function withDocker<T>(run: (docker: Docker) => Promise<T>): Promise<T> {
   const config = await mkdtemp(join(tmpdir(), "leetkob-docker-"));
   try {
     // An empty CLI config prevents Docker from injecting client proxy credentials.
@@ -205,6 +206,14 @@ export const judgeInDocker: JudgeSubmission = async (source, cases) => {
         "Docker requires Linux cgroup v2 with CPU, memory, swap and PID limits",
       );
     }
+    return await run(docker);
+  } finally {
+    await rm(config, { recursive: true, force: true });
+  }
+}
+
+export const judgeInDocker: JudgeSubmission = (source, cases) =>
+  withDocker(async (docker) => {
     const compiled = await runContainer(docker, "compile", Buffer.from(source));
     if (
       compiled.reason !== "exited" ||
@@ -236,7 +245,38 @@ export const judgeInDocker: JudgeSubmission = async (source, cases) => {
       tests.push({ verdict: testVerdict });
     }
     return summarizeJudgeTests(tests);
-  } finally {
-    await rm(config, { recursive: true, force: true });
-  }
-};
+  });
+
+export function analyzeCppInDocker(
+  source: string,
+): Promise<readonly CppFact[] | undefined> {
+  return withDocker(async (docker) => {
+    const analysis = await runContainer(docker, "analyze", Buffer.from(source));
+    if (analysis.reason !== "exited" || analysis.exitCode !== 0)
+      return undefined;
+
+    const stdout = analysis.stdout.toString("utf8").trimEnd();
+    if (!stdout) return [];
+    const facts: CppFact[] = [];
+    for (const record of stdout.split("\n")) {
+      const [kind, row, library, name, ...extra] = record.split("\t");
+      const line = Number(row);
+      if (
+        (kind !== "call" &&
+          kind !== "reference" &&
+          kind !== "type" &&
+          kind !== "statement" &&
+          kind !== "header") ||
+        !Number.isSafeInteger(line) ||
+        line < 1 ||
+        (library !== "0" && library !== "1") ||
+        !name ||
+        extra.length
+      ) {
+        return undefined;
+      }
+      facts.push({ kind, name, line, library: library === "1" });
+    }
+    return facts;
+  });
+}

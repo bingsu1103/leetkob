@@ -1,9 +1,11 @@
+import type { Constraint } from "../domain/hard-rules.js";
 import type { Lab, PublicationOutcome } from "../domain/lab.js";
 import type {
   JudgeCase,
   JudgeResult,
   SubmissionStatus,
 } from "../domain/submission.js";
+import type { ConstraintDecision } from "./check-constraints.js";
 
 export interface LabRepository {
   findLab(labId: string): Readonly<Lab> | undefined;
@@ -31,6 +33,7 @@ export interface SubmissionRepository {
     key: string,
     source: string,
     tests: readonly JudgeCase[],
+    constraints?: readonly Constraint[],
   ): RequestReceipt;
   read(
     id: string,
@@ -43,12 +46,17 @@ export interface ClaimedSubmission {
   token: string;
   source: string;
   tests: readonly JudgeCase[];
+  constraints: readonly Constraint[];
 }
 
 export interface JudgeQueue {
   claim(now: number, leaseMs: number): ClaimedSubmission | undefined;
   renew(claim: ClaimedSubmission, leaseUntil: number): void;
-  complete(claim: ClaimedSubmission, result: JudgeResult): boolean;
+  complete(
+    claim: ClaimedSubmission,
+    result: JudgeResult,
+    decisions?: readonly ConstraintDecision[],
+  ): boolean;
 }
 
 export type JudgeSubmission = (
