@@ -2,7 +2,7 @@
 
 ## Stack
 
-- Node.js 22, TypeScript in strict mode, NestJS with the Express adapter, Vitest, ESLint, and Prettier.
+- Node.js 22, TypeScript in strict mode, NestJS with the Express adapter, React with Vite, Vitest, ESLint, and Prettier.
 - PA#2 is an in-memory contract harness; production persistence and sandbox execution arrive in later milestones.
 
 ## Commands

@@ -1,0 +1,253 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #152b22;
+  background: #f6f7f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --line: #dbe3d9;
+  --muted: #52645a;
+  --green: #245840;
+  --error: #a12b32;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+.site-header {
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.site-brand {
+  max-width: 1088px;
+  margin: auto;
+  padding: 13px 24px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.brand-icon {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 10px;
+  background: #e0efe3;
+  color: #194e36;
+  font:
+    700 14px ui-monospace,
+    monospace;
+}
+main {
+  max-width: 1088px;
+  margin: auto;
+  padding: clamp(35px, 7vw, 78px) 24px 50px;
+}
+.intro {
+  margin-bottom: 32px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(2.1rem, 5vw, 3.4rem);
+  letter-spacing: -0.064em;
+  line-height: 1.12;
+}
+.intro p {
+  margin-top: 9px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(245px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  padding: 22px;
+  box-shadow: 0 9px 26px #12372208;
+}
+.form,
+.fields {
+  display: grid;
+  gap: 17px;
+}
+.fields {
+  grid-template-columns: 1fr 1fr;
+}
+label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.86rem;
+  font-weight: 680;
+}
+input,
+textarea,
+button {
+  font: inherit;
+}
+input {
+  width: 100%;
+  padding: 9px 11px;
+  min-height: 42px;
+  color: inherit;
+  background: #f8faf7;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+:focus-visible {
+  outline: 2px solid #438d65;
+  outline-offset: 3px;
+}
+.editor {
+  border-radius: 11px;
+  border: 1px solid #273f34;
+  background: #11271e;
+  overflow: hidden;
+  gap: 0;
+}
+.editor:focus-within {
+  outline: 2px solid #438d65;
+  outline-offset: 3px;
+}
+.editor-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #1e382b;
+  border-bottom: 1px solid #345444;
+  color: #edf8ee;
+}
+.editor-header span:last-child {
+  font:
+    0.75rem ui-monospace,
+    monospace;
+  color: #bee4c9;
+  align-self: center;
+}
+textarea {
+  resize: vertical;
+  width: 100%;
+  min-height: 265px;
+  padding: 15px;
+  border: 0;
+  background: transparent;
+  color: #ecf8ea;
+  font:
+    0.88rem/1.65 ui-monospace,
+    monospace;
+  tab-size: 4;
+}
+textarea:focus-visible {
+  outline: none;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+button {
+  min-height: 42px;
+  padding: 8px 19px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--green);
+  color: #fff;
+  cursor: pointer;
+  font-weight: 680;
+}
+button:hover:not(:disabled) {
+  background: #173e2d;
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+h2 {
+  font-size: 1.15rem;
+  letter-spacing: -0.027em;
+  margin-bottom: 15px;
+}
+.results p {
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.muted,
+.submission-id {
+  color: var(--muted);
+}
+.error {
+  color: var(--error);
+}
+.status {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: #f8e7e9;
+  color: var(--error);
+  font-weight: 730;
+}
+.status-pending {
+  background: #f7edce;
+  color: #674a14;
+}
+.status-ac {
+  background: #e1f0e4;
+  color: #245840;
+}
+.submission-id {
+  display: block;
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+  font:
+    0.77rem ui-monospace,
+    monospace;
+}
+.test-list {
+  padding: 0;
+  margin: 16px 0 0;
+  list-style: none;
+}
+.test-list li {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+  font-size: 0.87rem;
+}
+.test-list li span:last-child {
+  font:
+    700 0.82rem ui-monospace,
+    monospace;
+}
+.accepted {
+  color: var(--green);
+}
+@media (max-width: 710px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 415px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+  .panel {
+    padding: 16px;
+  }
+}

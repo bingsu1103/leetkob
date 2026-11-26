@@ -2,7 +2,7 @@
   "name": "leetkob",
   "version": "0.2.0",
   "private": true,
-  "description": "LeeTKOB NestJS API and C++ judge",
+  "description": "LeeTKOB NestJS API, React frontend and C++ judge",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -12,18 +12,21 @@
     "dev:worker": "tsx backend/src/worker.ts",
     "start": "node dist/server.js",
     "start:worker": "node dist/worker.js",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && vite build --config frontend/vite.config.ts",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p frontend/tsconfig.json",
     "test": "vitest run --coverage",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm test"
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
+    "dev:web": "vite --config frontend/vite.config.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-express": "12.6.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
   },
@@ -31,12 +34,16 @@
     "@eslint/js": "10.0.1",
     "@types/express": "5.0.6",
     "@types/node": "24.10.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
     "@vitest/coverage-v8": "5.1.0",
     "eslint": "10.0.1",
     "prettier": "3.6.2",
     "tsx": "4.20.6",
     "typescript": "5.9.3",
     "typescript-eslint": "8.72.2",
+    "vite": "8.4.0",
     "vitest": "5.1.0"
   },
   "overrides": {

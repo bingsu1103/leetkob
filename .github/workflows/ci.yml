@@ -40,6 +40,9 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      - name: Build the NestJS API and React app
+        run: npm run build
+
       - name: Build the isolated C++ toolchain
         run: docker build --tag leetkob-sandbox:pa3 sandbox
 

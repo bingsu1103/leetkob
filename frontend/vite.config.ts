@@ -1,0 +1,18 @@
+import { resolve } from "node:path";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+const api = `http://127.0.0.1:${process.env.PORT || "3000"}`;
+
+export default defineConfig({
+  root: import.meta.dirname,
+  plugins: [react()],
+  server: {
+    host: "127.0.0.1",
+    proxy: { "/labs": api, "/submissions": api, "/health": api },
+  },
+  build: {
+    outDir: resolve(import.meta.dirname, "../dist/web"),
+    emptyOutDir: true,
+  },
+});
