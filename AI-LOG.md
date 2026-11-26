@@ -55,3 +55,11 @@ Asked for: complete every remaining PA#2 rubric item after GitHub Actions access
 Kept: the protected `main` rule and the same four local/CI commands.
 Changed: created a fresh lint-failing commit on PR #1, verified its merge state was `BLOCKED`, then removed only the unused variable and obtained a green run; separately opened PR #2 with a code-only idempotency break and closed it after the unchanged contract test failed.
 Rejected: reusing the earlier billing-lock failures as rubric evidence; the final links point only to runs whose logs show ESLint or Vitest actually executing and detecting the intended defect.
+
+## 2026-11-27 — PA#3 submission queue and HTTP contract
+
+Tool: OpenAI Codex with Superpowers.
+Asked for: read the PA#2 repository and implement PA#3 queue, worker and sandbox.
+Kept: the PA#2 Publish contract and its tests. Added a durable SQLite queue, a test snapshot per submission, idempotent upload receipts, and an owner-scoped status endpoint.
+Changed: JSON-encoded the stored source after a Node 22 SQLite probe found that reading raw TEXT dropped everything after an embedded NUL. A queue regression test covers the original source and retries.
+Rejected: a direct call to the judge from the HTTP handler and marking an infrastructure failure as a student verdict. The stopped-worker and stale-claim tests cover independent processing and exactly one stored result.

@@ -1,0 +1,189 @@
+import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+export interface JudgeCase {
+  input: string;
+  expectedOutput: string;
+}
+
+export type TestVerdict = "AC" | "WA" | "TLE" | "MLE" | "RE";
+export interface JudgeResult {
+  verdict: TestVerdict | "CE";
+  tests: readonly { verdict: TestVerdict }[];
+}
+
+export interface ClaimedSubmission {
+  id: string;
+  token: string;
+  source: string;
+  tests: readonly JudgeCase[];
+}
+
+type SubmissionState =
+  | { status: "queued" | "running" }
+  | { status: "judged"; result: JudgeResult };
+
+export function openSubmissionQueue(): SubmissionQueue {
+  return new SubmissionQueue(
+    process.env.JUDGE_DB_PATH || "tmp/judge/submissions.sqlite",
+  );
+}
+
+export class SubmissionQueue {
+  private readonly db: DatabaseSync;
+
+  constructor(filename: string) {
+    if (filename !== ":memory:") {
+      mkdirSync(dirname(filename), { recursive: true, mode: 0o700 });
+    }
+    this.db = new DatabaseSync(filename);
+    this.db.exec(`
+      PRAGMA busy_timeout = 5000;
+      PRAGMA journal_mode = WAL;
+      CREATE TABLE IF NOT EXISTS submissions (
+        id TEXT PRIMARY KEY NOT NULL,
+        lab_id TEXT NOT NULL,
+        student_id TEXT NOT NULL,
+        request_key TEXT NOT NULL,
+        source TEXT NOT NULL,
+        tests TEXT NOT NULL,
+        claim_token TEXT,
+        lease_until INTEGER,
+        result TEXT,
+        UNIQUE (lab_id, student_id, request_key)
+      ) STRICT;
+    `);
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  findRequest(labId: string, studentId: string, key: string, source: string) {
+    const row = this.db
+      .prepare(
+        `
+      SELECT id, source FROM submissions
+      WHERE lab_id = ? AND student_id = ? AND request_key = ?
+    `,
+      )
+      .get(labId, studentId, key) as { id: string; source: string } | undefined;
+    return (
+      row && { id: row.id, matches: row.source === JSON.stringify(source) }
+    );
+  }
+
+  enqueue(
+    labId: string,
+    studentId: string,
+    key: string,
+    source: string,
+    tests: readonly JudgeCase[],
+  ): { id: string; matches: boolean } {
+    // JSON encoding preserves NULs, which node:sqlite truncates when reading TEXT.
+    const encodedSource = JSON.stringify(source);
+    const row = this.db
+      .prepare(
+        `
+      INSERT INTO submissions (id, lab_id, student_id, request_key, source, tests)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT (lab_id, student_id, request_key)
+      DO UPDATE SET request_key = excluded.request_key
+      RETURNING id, source
+    `,
+      )
+      .get(
+        randomUUID(),
+        labId,
+        studentId,
+        key,
+        encodedSource,
+        JSON.stringify(tests),
+      ) as {
+      id: string;
+      source: string;
+    };
+    return { id: row.id, matches: row.source === encodedSource };
+  }
+
+  read(
+    id: string,
+    studentId: string,
+  ): ({ id: string; labId: string } & SubmissionState) | undefined {
+    const row = this.db
+      .prepare(
+        `
+      SELECT lab_id, claim_token, result FROM submissions WHERE id = ? AND student_id = ?
+    `,
+      )
+      .get(id, studentId) as
+      | { lab_id: string; claim_token: string | null; result: string | null }
+      | undefined;
+    if (row === undefined) return undefined;
+    if (row.result !== null) {
+      return {
+        id,
+        labId: row.lab_id,
+        status: "judged",
+        result: JSON.parse(row.result) as JudgeResult,
+      };
+    }
+    return {
+      id,
+      labId: row.lab_id,
+      status: row.claim_token === null ? "queued" : "running",
+    };
+  }
+
+  claim(now: number, leaseMs: number): ClaimedSubmission | undefined {
+    const token = randomUUID();
+    const row = this.db
+      .prepare(
+        `
+      UPDATE submissions SET claim_token = ?, lease_until = ?
+      WHERE rowid = (
+        SELECT rowid FROM submissions
+        WHERE result IS NULL AND (lease_until IS NULL OR lease_until <= ?)
+        ORDER BY rowid LIMIT 1
+      )
+      RETURNING id, source, tests
+    `,
+      )
+      .get(token, now + leaseMs, now) as
+      | { id: string; source: string; tests: string }
+      | undefined;
+    return (
+      row && {
+        id: row.id,
+        token,
+        source: JSON.parse(row.source) as string,
+        tests: JSON.parse(row.tests) as JudgeCase[],
+      }
+    );
+  }
+
+  renew(claim: ClaimedSubmission, leaseUntil: number): void {
+    this.db
+      .prepare(
+        `
+      UPDATE submissions SET lease_until = ?
+      WHERE id = ? AND claim_token = ? AND result IS NULL
+    `,
+      )
+      .run(leaseUntil, claim.id, claim.token);
+  }
+
+  complete(claim: ClaimedSubmission, result: JudgeResult): boolean {
+    const updated = this.db
+      .prepare(
+        `
+      UPDATE submissions SET result = ?, claim_token = NULL, lease_until = NULL
+      WHERE id = ? AND claim_token = ? AND result IS NULL
+    `,
+      )
+      .run(JSON.stringify(result), claim.id, claim.token);
+    return updated.changes === 1;
+  }
+}

@@ -1,8 +1,11 @@
-import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
+import { STATUS_CODES } from "node:http";
+import Fastify, { type FastifyInstance } from "fastify";
 
 import { authenticate } from "./auth.js";
 import type { Lab, PublishLabResponse, Store } from "./domain.js";
-import { problem } from "./problem.js";
+import { problem, requestPath, sendProblem } from "./problem.js";
+import type { SubmissionQueue } from "./submission-queue.js";
+import { registerSubmissions } from "./submissions.js";
 
 interface PublishParams {
   labId: string;
@@ -12,20 +15,7 @@ export interface AppOptions {
   store: Store;
   now?: () => Date;
   logger?: boolean;
-}
-
-function sendProblem(
-  reply: FastifyReply,
-  status: number,
-  slug: string,
-  title: string,
-  detail: string,
-  instance: string,
-): FastifyReply {
-  return reply
-    .code(status)
-    .type("application/problem+json")
-    .send(problem(slug, title, status, detail, instance));
+  queue?: SubmissionQueue;
 }
 
 function publishedResponse(lab: Lab): PublishLabResponse {
@@ -46,11 +36,51 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const now = options.now ?? (() => new Date());
 
   app.get("/health", () => ({ status: "ok" }));
+  app.setNotFoundHandler((request, reply) =>
+    sendProblem(
+      reply,
+      404,
+      "route-not-found",
+      "Route not found",
+      "No route matches this request.",
+      requestPath(request.url),
+    ),
+  );
+  app.setErrorHandler((error, request, reply) => {
+    const status =
+      error instanceof Error &&
+      "statusCode" in error &&
+      typeof error.statusCode === "number"
+        ? error.statusCode
+        : 500;
+    if (status >= 500) {
+      request.log.error("Request failed");
+      return sendProblem(
+        reply,
+        500,
+        "internal-error",
+        "Internal server error",
+        "The server could not complete the request.",
+        requestPath(request.url),
+      );
+    }
+    return sendProblem(
+      reply,
+      status,
+      "invalid-http-request",
+      STATUS_CODES[status] ?? "Invalid request",
+      "The server could not read the request.",
+      requestPath(request.url),
+    );
+  });
+  if (options.queue !== undefined) {
+    registerSubmissions(app, options.store, options.queue, now);
+  }
 
   app.post<{ Params: PublishParams }>(
     "/labs/:labId/publish",
     async (request, reply) => {
-      const instance = request.url;
+      const instance = requestPath(request.url);
       const user = authenticate(request.headers.authorization);
       if (user === null) {
         return sendProblem(
