@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createConstraintChecker } from "../backend/src/application/check-constraints.js";
-import type { CppFact } from "../backend/src/domain/hard-rules.js";
+import { createConstraintChecker } from "../backend/src/application/constraints/check-constraints.use-case.js";
+import type { CppFact } from "../backend/src/domain/constraints/ban-list.policy.js";
 
 const constraints = [
   {
@@ -92,7 +92,7 @@ describe.runIf(process.env.JUDGE_SANDBOX_TEST === "1")(
   () => {
     it("ignores a custom sort, comments, strings and an include used only for swap", async () => {
       const { analyzeCppInDocker } = await import(
-        "../backend/src/infrastructure/docker-sandbox.js"
+        "../backend/src/infrastructure/sandbox/docker-cpp-sandbox.adapter.js"
       );
       const checker = createConstraintChecker({
         analyze: analyzeCppInDocker,
@@ -116,7 +116,7 @@ describe.runIf(process.env.JUDGE_SANDBOX_TEST === "1")(
 
     it("resolves macro and namespace alias calls and reports the invocation line", async () => {
       const { analyzeCppInDocker } = await import(
-        "../backend/src/infrastructure/docker-sandbox.js"
+        "../backend/src/infrastructure/sandbox/docker-cpp-sandbox.adapter.js"
       );
       const checker = createConstraintChecker({
         analyze: analyzeCppInDocker,
@@ -142,7 +142,7 @@ describe.runIf(process.env.JUDGE_SANDBOX_TEST === "1")(
 
     it("recognizes loop statements, canonical container types and standard reverse members", async () => {
       const { analyzeCppInDocker } = await import(
-        "../backend/src/infrastructure/docker-sandbox.js"
+        "../backend/src/infrastructure/sandbox/docker-cpp-sandbox.adapter.js"
       );
       const checker = createConstraintChecker({
         analyze: analyzeCppInDocker,
@@ -189,7 +189,7 @@ describe.runIf(process.env.JUDGE_SANDBOX_TEST === "1")(
       "keeps remapped source lines out of evidence (%s)",
       async (directive) => {
         const { analyzeCppInDocker } = await import(
-          "../backend/src/infrastructure/docker-sandbox.js"
+          "../backend/src/infrastructure/sandbox/docker-cpp-sandbox.adapter.js"
         );
         const checker = createConstraintChecker({
           analyze: analyzeCppInDocker,
@@ -214,7 +214,7 @@ describe.runIf(process.env.JUDGE_SANDBOX_TEST === "1")(
 
     it("does not count the compiler's goto for a range loop", async () => {
       const { analyzeCppInDocker } = await import(
-        "../backend/src/infrastructure/docker-sandbox.js"
+        "../backend/src/infrastructure/sandbox/docker-cpp-sandbox.adapter.js"
       );
       const checker = createConstraintChecker({
         analyze: analyzeCppInDocker,
@@ -251,7 +251,7 @@ it.runIf(process.env.JUDGE_SANDBOX_TEST === "1")(
   "resolves an unchanged local function pointer without convicting reassigned pointers",
   async () => {
     const { analyzeCppInDocker } = await import(
-      "../backend/src/infrastructure/docker-sandbox.js"
+      "../backend/src/infrastructure/sandbox/docker-cpp-sandbox.adapter.js"
     );
     const checker = createConstraintChecker({
       analyze: analyzeCppInDocker,

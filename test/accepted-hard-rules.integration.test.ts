@@ -4,15 +4,15 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
 
-import { createConstraintChecker } from "../backend/src/application/check-constraints.js";
-import { judgeNext } from "../backend/src/application/judge-next.js";
-import { SqliteSubmissionQueue } from "../backend/src/infrastructure/sqlite-submission-queue.js";
+import { createConstraintChecker } from "../backend/src/application/constraints/check-constraints.use-case.js";
+import { judgeNextSubmission } from "../backend/src/application/judging/judge-next-submission.use-case.js";
+import { SqliteSubmissionQueue } from "../backend/src/infrastructure/persistence/sqlite-submission-queue.adapter.js";
 
 it.runIf(process.env.JUDGE_SANDBOX_TEST === "1")(
   "stores a hard-rule violation for a real Accepted C++ submission",
   async () => {
     const { analyzeCppInDocker, judgeInDocker } = await import(
-      "../backend/src/infrastructure/docker-sandbox.js"
+      "../backend/src/infrastructure/sandbox/docker-cpp-sandbox.adapter.js"
     );
     const dir = mkdtempSync(join(tmpdir(), "leetkob-hard-accepted-"));
     const filename = join(dir, "queue.sqlite");
@@ -38,7 +38,7 @@ it.runIf(process.env.JUDGE_SANDBOX_TEST === "1")(
         analyze: analyzeCppInDocker,
         modelOff: true,
       });
-      expect(await judgeNext(queue, judgeInDocker, check)).toBe(true);
+      expect(await judgeNextSubmission(queue, judgeInDocker, check)).toBe(true);
 
       expect(queue.read(id, "student")).toEqual({
         id,

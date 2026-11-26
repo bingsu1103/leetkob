@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { authenticate } from "../backend/src/presentation/http/auth.js";
+import { parseDevelopmentBearerToken } from "../backend/src/presentation/http/development-bearer-token.parser.js";
 
-describe("authenticate", () => {
+describe("parseDevelopmentBearerToken", () => {
   it.each([
     undefined,
     "",
@@ -11,11 +11,11 @@ describe("authenticate", () => {
     "Bearer unknown:user",
     "Bearer ta:",
   ])("rejects malformed authorization %s", (authorization) => {
-    expect(authenticate(authorization)).toBeNull();
+    expect(parseDevelopmentBearerToken(authorization)).toBeNull();
   });
 
   it("accepts a supported role and non-empty identifier", () => {
-    expect(authenticate("Bearer admin:admin-1")).toEqual({
+    expect(parseDevelopmentBearerToken("Bearer admin:admin-1")).toEqual({
       id: "admin-1",
       role: "admin",
     });

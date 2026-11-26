@@ -7,9 +7,9 @@ import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { buildApp } from "./helpers/app.js";
-import { InMemoryLabRepository } from "../backend/src/infrastructure/in-memory-lab-repository.js";
-import type { JudgeSubmission } from "../backend/src/application/ports.js";
-import { SqliteSubmissionQueue } from "../backend/src/infrastructure/sqlite-submission-queue.js";
+import { InMemoryLabRepository } from "../backend/src/infrastructure/persistence/in-memory-lab.repository.js";
+import type { JudgeSubmission } from "../backend/src/application/judging/submission-judge.port.js";
+import { SqliteSubmissionQueue } from "../backend/src/infrastructure/persistence/sqlite-submission-queue.adapter.js";
 
 const sandbox = describe.runIf(process.env.JUDGE_SANDBOX_TEST === "1");
 const dockerArgs = process.env.JUDGE_DOCKER_HOST
@@ -41,7 +41,7 @@ sandbox("Docker isolation for C++17 submissions", () => {
 
   beforeAll(async () => {
     ({ judgeInDocker } = await import(
-      "../backend/src/infrastructure/docker-sandbox.js"
+      "../backend/src/infrastructure/sandbox/docker-cpp-sandbox.adapter.js"
     ));
   });
 
@@ -228,7 +228,7 @@ sandbox("Docker isolation for C++17 submissions", () => {
     function startWorker() {
       return spawn(
         process.execPath,
-        ["--import", "tsx", "backend/src/worker.ts"],
+        ["--import", "tsx", "backend/src/bootstrap/judge-worker.bootstrap.ts"],
         {
           env: {
             PATH: process.env.PATH,

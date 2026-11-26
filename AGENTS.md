@@ -12,7 +12,7 @@
 
 ## Conventions
 
-- Keep HTTP and infrastructure dependencies outside application and domain code. ESLint checks backend layer imports.
+- Keep HTTP and infrastructure dependencies outside application and domain code. ESLint checks backend layer imports. Name backend files by feature and role, such as `publish-lab.use-case.ts` or `judge-queue.port.ts`.
 - Keep HTTP behavior in `docs/contract/` synchronized with implementation and contract tests.
 - Return RFC 9457 Problem Details for every HTTP error and hide cross-class resources with `404`.
 - Treat Publish as irreversible and naturally idempotent; preserve the first publication audit fields.

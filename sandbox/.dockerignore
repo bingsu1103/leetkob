@@ -1,4 +1,4 @@
 **
 !Dockerfile
 !entrypoint.sh
-!hard-rules.cc
+!gcc-hard-rules.plugin.cc

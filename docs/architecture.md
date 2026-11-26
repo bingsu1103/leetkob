@@ -27,7 +27,7 @@ without sharing a server process.
 
 ```mermaid
 flowchart TB
-    Bootstrap["Composition roots · app.ts, server.ts, worker.ts"]
+    Bootstrap["Composition roots · bootstrap/"]
     Presentation["Presentation · NestJS controllers and HTTP errors"]
     Application["Application · publish, submit, read and judge use cases"]
     Domain["Domain · labs, submissions and verdict policies"]
@@ -42,20 +42,35 @@ flowchart TB
     Infrastructure --> Domain
 ```
 
-| Layer          | Location                                       | Responsibility                                                                                                                                                                                      |
-| -------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Presentation   | `backend/src/presentation/http/`               | Parse Express requests and development bearer tokens, call the use cases, and produce response bodies, headers and RFC 9457 Problem Details.                                                        |
-| Application    | `backend/src/application/`                     | Authorize class access, coordinate the Publish and submissions workflows, and manage a judging attempt. `ports.ts` declares the repository, queue and judge interfaces required by these workflows. |
-| Domain         | `backend/src/domain/`                          | Define labs, users, submission statuses and verdicts. Own the deadline and publication rules, source size and verdict aggregation.                                                                  |
-| Infrastructure | `backend/src/infrastructure/`                  | Store labs and class membership in memory, persist submission snapshots and leases in SQLite, and execute isolated C++ compilation and tests through Docker.                                        |
-| Composition    | `backend/src/app.ts`, `server.ts`, `worker.ts` | Supply the adapters to the use cases and start the API or worker.                                                                                                                                   |
+| Layer          | Location                      | Responsibility                                            |
+| -------------- | ----------------------------- | --------------------------------------------------------- |
+| Presentation   | `backend/src/presentation/`   | Adapt HTTP and CLI inputs and render transport responses. |
+| Application    | `backend/src/application/`    | Run use cases and declare ports for their dependencies.   |
+| Domain         | `backend/src/domain/`         | Define domain models and policies.                        |
+| Infrastructure | `backend/src/infrastructure/` | Implement ports for persistence and sandbox execution.    |
+| Composition    | `backend/src/bootstrap/`      | Wire implementations and start the API, worker, or CLI.   |
 
-Imports point toward the core. Domain code imports only domain code.
-Application code depends on the domain and its own ports. Presentation and
-Infrastructure can import inward, and the composition roots connect the
-concrete implementations. ESLint checks static layer imports and requires
-static relative imports inside Domain and Application. CI runs the same lint
-check as local development.
+### File names
+
+Use the layer directory for the dependency boundary and the filename suffix
+for the role. Name the subject first in kebab-case.
+
+| Role                                  | Example relative to `backend/src/`                                                                                                                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Model and policy                      | `domain/labs/lab.model.ts`, `domain/labs/lab-lifecycle.policy.ts`                                                                                                                                                                  |
+| Use case and workflow service         | `application/labs/publish-lab.use-case.ts`, `application/submissions/submission-workflow.service.ts`                                                                                                                               |
+| Port                                  | `application/judging/judge-queue.port.ts`                                                                                                                                                                                          |
+| Adapter and repository                | `infrastructure/sandbox/docker-cpp-sandbox.adapter.ts`, `infrastructure/persistence/in-memory-lab.repository.ts`                                                                                                                   |
+| Controller, parser, mapper and filter | `presentation/http/controllers/submission.controller.ts`, `presentation/http/development-bearer-token.parser.ts`, `presentation/http/problems/application-error.mapper.ts`, `presentation/http/problems/problem-details.filter.ts` |
+| CLI command                           | `presentation/cli/constraint-dataset.command.ts`                                                                                                                                                                                   |
+| Entrypoint and factory                | `bootstrap/http-api.bootstrap.ts`, `bootstrap/http-api.factory.ts`                                                                                                                                                                 |
+
+The bootstrap layer contains process entry points. The API factory wires the
+Nest module, and the dataset bootstrap supplies the checker to the CLI
+command. Application use cases import the domain and their ports.
+Presentation and Infrastructure can import inward. ESLint prevents the
+other layers from importing bootstrap files and requires static relative
+imports in Domain and Application.
 
 The lab repository applies publication rules and writes the first publication
 inside one synchronous operation. The SQLite queue uses an atomic claim and

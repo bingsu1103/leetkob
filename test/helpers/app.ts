@@ -1,5 +1,5 @@
-import type { AppOptions } from "../../backend/src/app-options.js";
-import { createApp } from "../../backend/src/app.js";
+import type { HttpApiOptions } from "../../backend/src/bootstrap/http-api.options.js";
+import { createHttpApi } from "../../backend/src/bootstrap/http-api.factory.js";
 
 interface RequestOptions {
   url: string;
@@ -8,8 +8,8 @@ interface RequestOptions {
   payload?: unknown;
 }
 
-export function buildApp(options: AppOptions) {
-  const ready = createApp(options);
+export function buildApp(options: HttpApiOptions) {
+  const ready = createHttpApi(options);
   const listening = ready.then(async (app) => {
     await app.listen(0, "127.0.0.1");
     return app.getUrl();

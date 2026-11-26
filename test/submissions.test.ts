@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildApp } from "./helpers/app.js";
-import { InMemoryLabRepository } from "../backend/src/infrastructure/in-memory-lab-repository.js";
-import { SqliteSubmissionQueue } from "../backend/src/infrastructure/sqlite-submission-queue.js";
-import { judgeNext } from "../backend/src/application/judge-next.js";
+import { InMemoryLabRepository } from "../backend/src/infrastructure/persistence/in-memory-lab.repository.js";
+import { SqliteSubmissionQueue } from "../backend/src/infrastructure/persistence/sqlite-submission-queue.adapter.js";
+import { judgeNextSubmission } from "../backend/src/application/judging/judge-next-submission.use-case.js";
 
 const now = new Date("2026-11-27T10:00:00Z");
 const student = { authorization: "Bearer student:student-a" };
@@ -92,7 +92,7 @@ describe("submission HTTP contract", () => {
     );
     try {
       expect(
-        await judgeNext(worker, async (source, cases) => {
+        await judgeNextSubmission(worker, async (source, cases) => {
           await Promise.resolve();
           expect(source).toBe("int main(){}");
           expect(cases).toEqual(tests);
@@ -112,7 +112,7 @@ describe("submission HTTP contract", () => {
     );
     try {
       await expect(
-        judgeNext(restarted, () => Promise.resolve(result)),
+        judgeNextSubmission(restarted, () => Promise.resolve(result)),
       ).resolves.toBe(false);
       expect((await app.inject({ url, headers: student })).json()).toEqual({
         id: receipt.id,
@@ -305,7 +305,7 @@ describe("persistent queue", () => {
     let complete: (value: typeof result) => void = () => {
       throw new Error("Judge was not started");
     };
-    const judging = judgeNext(
+    const judging = judgeNextSubmission(
       queue,
       () =>
         new Promise((resolve) => {
@@ -350,7 +350,9 @@ describe("persistent queue", () => {
   it("leaves an infrastructure failure available for retry after its lease", async () => {
     const item = queue.enqueue("lab-a", "student-a", "try-1", "code", tests);
     await expect(
-      judgeNext(queue, () => Promise.reject(new Error("sandbox unavailable"))),
+      judgeNextSubmission(queue, () =>
+        Promise.reject(new Error("sandbox unavailable")),
+      ),
     ).rejects.toThrow("sandbox unavailable");
     expect(queue.read(item.id, "student-a")).toMatchObject({
       status: "running",

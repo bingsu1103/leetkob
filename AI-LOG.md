@@ -110,3 +110,11 @@ Kept: C++ compilation and syntax analysis inside the restricted Docker image. Ju
 Changed: the first compiler tests caught GCC's translation-unit filename in qualified names and missed calls that return aggregates. The plugin now resolves the declaration scopes and aggregate calls, and tests cover macros, namespace aliases and standard reverse members. Further tests caught compiler-generated jumps and remapped source lines. The checker distinguishes source goto statements from compiler-generated anonymous labels and returns unsure for untrustworthy line mappings. Review found an indirect-call gap and a CLI input path escape. Regression checks now cover an unchanged and a reassigned local function pointer, and the CLI rejects inputs that resolve outside the dataset.
 Rejected: searching raw source text or flagging a standard header by association with its functions. The traps verify that comments, raw strings, a custom sort and an algorithm header used for swap do not produce violations.
 Verified: the released dev set at `552c811db2d35a23d641bc4fdffc1ac120be1a28` remained byte-for-byte unchanged. Model-off decided 55/55 hard-rule pairs, caught all 15 hard-rule violations with accepted evidence, had zero wrongful deductions and made zero model calls. The full scorer returned 40.5% recall, 46.1% unsure and exit code 1 with all 47 semantic rules marked unsure.
+
+## 2026-11-27 — Backend layer and role naming
+
+Tool: OpenAI Codex with Superpowers.
+Asked for: make backend file names identify both their subject and architectural role.
+Changed: split the shared ports by feature, gave the domain models and policies separate names, and made API, worker and dataset CLI composition explicit under `bootstrap/`. The worker restart test now exercises the relocated entry point, and the dependency lint check covers the bootstrap directory.
+Kept: existing HTTP contracts, judge tests, Docker limits and constraint decisions.
+Verified: the built API and worker accepted and judged the demo submission through their renamed entry points. The relocated checker CLI produced a byte-identical prediction file and call log for all 102 official dev-set pairs.

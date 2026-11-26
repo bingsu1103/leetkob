@@ -8,12 +8,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   CheckConstraints,
   ConstraintDecision,
-} from "../backend/src/application/check-constraints.js";
-import { judgeNext } from "../backend/src/application/judge-next.js";
-import type { Constraint } from "../backend/src/domain/hard-rules.js";
-import type { JudgeResult } from "../backend/src/domain/submission.js";
-import { InMemoryLabRepository } from "../backend/src/infrastructure/in-memory-lab-repository.js";
-import { SqliteSubmissionQueue } from "../backend/src/infrastructure/sqlite-submission-queue.js";
+} from "../backend/src/application/constraints/constraint-checker.port.js";
+import { judgeNextSubmission } from "../backend/src/application/judging/judge-next-submission.use-case.js";
+import type { Constraint } from "../backend/src/domain/constraints/constraint.model.js";
+import type { JudgeResult } from "../backend/src/domain/submissions/submission.model.js";
+import { InMemoryLabRepository } from "../backend/src/infrastructure/persistence/in-memory-lab.repository.js";
+import { SqliteSubmissionQueue } from "../backend/src/infrastructure/persistence/sqlite-submission-queue.adapter.js";
 import { buildApp } from "./helpers/app.js";
 
 const source = "int main() { std::sort(a, b); }";
@@ -128,7 +128,7 @@ describe("constraint decisions in the judging queue", () => {
     const reopened = openQueue(filename);
     const check = vi.fn<CheckConstraints>().mockResolvedValue(decisions);
     await expect(
-      judgeNext(reopened, () => Promise.resolve(accepted), check),
+      judgeNextSubmission(reopened, () => Promise.resolve(accepted), check),
     ).resolves.toBe(true);
     expect(check).not.toHaveBeenCalled();
     for (const id of ["old", "waiting"]) {
@@ -185,9 +185,9 @@ describe("constraint decisions in the judging queue", () => {
     expect((await submit()).json()).toEqual({ id, status: "queued" });
 
     const check = vi.fn<CheckConstraints>().mockResolvedValue(decisions);
-    expect(await judgeNext(queue, () => Promise.resolve(accepted), check)).toBe(
-      true,
-    );
+    expect(
+      await judgeNextSubmission(queue, () => Promise.resolve(accepted), check),
+    ).toBe(true);
     expect(check).toHaveBeenCalledExactlyOnceWith(source, constraints);
     expect(readStoredResult(filename, id)).toEqual({
       constraints: JSON.stringify(constraints),
@@ -215,9 +215,9 @@ describe("constraint decisions in the judging queue", () => {
     );
     const check = vi.fn<CheckConstraints>().mockResolvedValue(decisions);
 
-    expect(await judgeNext(queue, () => Promise.resolve(result), check)).toBe(
-      true,
-    );
+    expect(
+      await judgeNextSubmission(queue, () => Promise.resolve(result), check),
+    ).toBe(true);
     expect(check).not.toHaveBeenCalled();
     expect(readStoredResult(filename, id)).toEqual({
       constraints: JSON.stringify(constraints),
