@@ -1,6 +1,6 @@
 # LeeTKOB
 
-LeeTKOB helps a teaching assistant verify, with evidence, that Accepted C++ lab submissions obey the assignment constraints before marks are published. The backend is a layered NestJS API with Express. This repository contains the PA#2 Publish harness and the PA#3 submission judge for team 23120205, 23120207, and 23120231.
+LeeTKOB helps a teaching assistant verify, with evidence, that Accepted C++ lab submissions obey the assignment constraints before marks are published. This repository contains a NestJS API, a React frontend and the PA#3 submission judge for team 23120205, 23120207, and 23120231.
 
 ## PA#2 scope
 
@@ -10,7 +10,7 @@ LeeTKOB helps a teaching assistant verify, with evidence, that Accepted C++ lab 
 
 ## Requirements and setup
 
-- Node.js 22.x
+- Node.js 22.12 or a later Node 22 release
 - npm 10.x
 
 ```bash
@@ -33,13 +33,16 @@ npm test
 
 Or run the complete local gate with `npm run check`. `npm test` enforces coverage thresholds in addition to running tests.
 
-## Development server
+## Architecture
 
-```bash
-npm run dev
-```
+The application is split into a NestJS backend in `backend/`, a React frontend in
+`frontend/`, and a separate judging worker. Nest uses the Express HTTP adapter.
+The API and worker share SQLite, and Docker isolates the compiler and student
+programs. The backend has Presentation, Application, Domain and Infrastructure
+layers. See [the layer diagram and request flow](docs/architecture.md).
 
-The PA#2 harness accepts deterministic test authorization such as `Authorization: Bearer ta:ta-a`; this is explicitly not the production authentication design.
+The local demo uses deterministic authorization, such as
+`Authorization: Bearer student:demo-student`.
 
 ## PA#3 queue, worker and sandbox
 
@@ -52,7 +55,13 @@ docker build --tag leetkob-sandbox:pa3 sandbox
 JUDGE_DEMO=1 npm run dev
 ```
 
-With the worker stopped, submit a synthetic C++ solution to the local demo.
+In a second terminal, run `npm run dev:web` and open
+`http://127.0.0.1:5173`. The form is prefilled with a synthetic echo solution.
+Submit with the worker stopped to see the queued state, then start
+`npm run dev:worker` in a third terminal. The browser polls and displays the
+overall and per-test verdicts.
+
+The same demo works through the HTTP API.
 
 ```bash
 curl -i http://127.0.0.1:3000/labs/demo-echo/submissions \
@@ -65,8 +74,9 @@ curl -i http://127.0.0.1:3000/labs/demo-echo/submissions \
 The API returns a `202` receipt with status `queued` and a `Location` header.
 Start the independent worker in a second terminal with `npm run dev:worker`.
 Poll the path from `Location` with the same student token to see the result.
-For built JavaScript, use `npm run build`, followed by `npm start` and
-`npm run start:worker` in separate terminals.
+For the built application, run `npm run build` followed by
+`JUDGE_DEMO=1 npm start` and `npm run start:worker` in separate terminals.
+Nest serves the compiled React frontend at `http://127.0.0.1:3000`.
 
 The API and worker share `tmp/judge/submissions.sqlite` by default. If setting
 `JUDGE_DB_PATH`, point both processes to the same file on a local filesystem.

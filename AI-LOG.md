@@ -71,3 +71,34 @@ Kept: a separate worker process, separate containers for compilation and each te
 Changed: the first real Docker run exposed inactive tunnel interfaces and a wall-clock test parser that dropped a trailing field from the final Docker event. The network probe now rejects active external interfaces and still tests a route. The wall-clock probe matches SIGKILL and destroy by container ID. The review also added checks for the exact memory ceiling and zero swap before the probe writes and rereads its allocation.
 Rejected: relying on killing the Docker client to enforce wall-clock time, or accepting Docker resource flags without checking that the daemon supports them. The wall probe checks real Docker events and the runner fails closed on missing cgroup capabilities or Docker.
 Verified: Node 22.23.5 and the local Linux Docker engine passed all 51 tests, including 14 integration tests, and the build. The workflow enables the same Docker suite on the `pa3` tag. Tag CI evidence is pending.
+
+## 2026-11-27 — NestJS and React architecture
+
+Tool: OpenAI Codex with Superpowers.
+Asked for: separate backend and frontend code, migrate the API to NestJS, and build a React frontend.
+Kept: the Publish and submission assertions, SQLite lease semantics, and the Docker sandbox and probes. The existing tests now exercise Nest through the Fastify adapter.
+Changed: strict TypeScript rejected an explicit undefined Nest logger option. The bootstrap now omits the logger option when logging is enabled. A malformed URL test showed that router errors bypass Nest's exception filter, so the Fastify framework error hook now reuses the same Problem Details writer. The review caught that a stalled request could leave the form disabled or stop status checks. Requests now have timeouts, and the form retains the idempotency key when retrying an unchanged payload.
+Rejected: moving the judge into the HTTP process or introducing a second datastore during the framework migration. The Docker suite verifies the separate worker can still grade submissions after restart.
+Verified: the Node 22 gate passed all 52 tests with the Docker suite enabled. A Chromium smoke check used the built React frontend and Nest API to surface an invalid lab, queue a valid submission, then display two AC verdicts after starting the worker. The check also verified the layout at a 390-pixel viewport.
+
+## 2026-11-27 — Express HTTP adapter
+
+Tool: OpenAI Codex with Superpowers.
+Asked for: remove Fastify from the NestJS backend.
+Kept: the public endpoints, response shapes, SQLite queue and isolated Docker worker.
+Changed: Express accepts some request bodies that the previous adapter rejected before routing. The baseline HTTP probe captured the expected statuses. The Express body parsers and regression tests now cover an empty JSON body, the 400 KiB request limit and an unsupported media type. Contract tests send real loopback HTTP requests.
+Rejected: using Express's default JSON size limit and treating unsupported media as an ordinary invalid submission. The contract tests verify the HTTP status and Problem Details content type.
+
+## 2026-11-27 — Backend layers
+
+Tool: OpenAI Codex with Superpowers and an independent layer review.
+Asked for: design a clear layered backend and apply it to the existing NestJS code.
+Kept: the HTTP contracts, the in-memory lab model, the SQLite schema and the separate Docker worker.
+Changed: moved workflow and domain rules out of controllers, declared the repository and judge interfaces in the application layer, and wired the adapters at startup. Strict type checking caught a projected status field that had lost its discriminated union. The application now uses the narrowed status when building the student response.
+Rejected: a folder-only move that would leave the HTTP layer directly calling SQLite. The review used ESLint probes and caught gaps for bare Node imports and dynamic imports. The lint gate now rejects those in the core as well as static imports from the domain into Docker. A concurrent Publish test checks that both authorized calls return the same first audit fields.
+
+## 2026-11-27 — Pre-commit backend review
+
+Tool: OpenAI Codex with Superpowers and an independent backend review.
+Changed: the reviewer found that the Publish use case returned the stored audit timestamp as a mutable Date. A regression test changed both the clock object and the returned Date, reproducing a retry with the wrong timestamp. The domain now copies the timestamp when writing the record and when returning it.
+Kept: the first publisher and timestamp are preserved across concurrent calls and retries. The regression test now runs alongside the HTTP contract and Docker suite.
