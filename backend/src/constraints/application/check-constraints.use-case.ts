@@ -3,12 +3,10 @@ import {
   readBanList,
   type CppFact,
 } from "../domain/ban-list.policy.js";
-import type {
-  Constraint,
-  ConstraintVerdict,
-} from "../domain/constraint.model.js";
+import type { ConstraintVerdict } from "../domain/constraint.model.js";
 import type {
   CheckConstraints,
+  CheckSemanticConstraint,
   ConstraintDecision,
 } from "./constraint-checker.port.js";
 
@@ -18,10 +16,7 @@ interface CheckerOptions {
   analyze: AnalyzeCpp;
   modelOff?: boolean;
   // This is an application use case. A provider adapter must sanitize its own inputs.
-  model?: (
-    source: string,
-    constraint: Constraint,
-  ) => Promise<ConstraintVerdict>;
+  model?: CheckSemanticConstraint;
 }
 
 export function createConstraintChecker({
@@ -29,7 +24,7 @@ export function createConstraintChecker({
   model,
   modelOff,
 }: CheckerOptions): CheckConstraints {
-  return async (source, constraints) => {
+  return async (source, constraints, context) => {
     const rules = constraints.map((constraint) => ({
       constraint,
       ban: readBanList(constraint.text),
@@ -47,10 +42,23 @@ export function createConstraintChecker({
           ...evaluateBanList(ban, source, facts),
         });
       } else if (!modelOff && model) {
+        let verdict: ConstraintVerdict;
+        try {
+          verdict =
+            context === undefined
+              ? await model(source, constraint)
+              : await model(source, constraint, context);
+        } catch {
+          verdict = {
+            verdict: "unsure",
+            evidence: [],
+            reason: "model-provider-error",
+          };
+        }
         decisions.push({
           constraint: constraint.id,
           method: "model",
-          ...(await model(source, constraint)),
+          ...verdict,
         });
       } else {
         decisions.push({

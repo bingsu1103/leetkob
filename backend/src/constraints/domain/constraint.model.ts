@@ -9,7 +9,17 @@ export interface Evidence {
   text: string;
 }
 
+export type ConstraintUncertainty =
+  | "model-unsure"
+  | "invalid-model-response"
+  | "invalid-model-evidence"
+  | "model-timeout"
+  | "model-budget-exhausted"
+  | "model-provider-error"
+  | "missing-model-context";
+
 export interface ConstraintVerdict {
   verdict: "pass" | "violation" | "unsure";
   evidence: readonly Evidence[];
+  reason?: ConstraintUncertainty;
 }
