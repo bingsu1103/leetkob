@@ -9,6 +9,7 @@ import type { CppFact } from "../../constraints/domain/ban-list.policy.js";
 import type { JudgeSubmission } from "../application/submission-judge.port.js";
 import { summarizeJudgeTests } from "../domain/judge-result.policy.js";
 import type { JudgeCase, TestVerdict } from "../domain/judge.model.js";
+import { parseCppFacts } from "./cpp-facts.parser.js";
 
 const exec = promisify(execFile);
 const IMAGE = "leetkob-sandbox:pa3";
@@ -264,29 +265,6 @@ export function analyzeCppInDocker(
     const analysis = await runContainer(docker, "analyze", Buffer.from(source));
     if (analysis.reason !== "exited" || analysis.exitCode !== 0)
       return undefined;
-
-    const stdout = analysis.stdout.toString("utf8").trimEnd();
-    if (!stdout) return [];
-    const facts: CppFact[] = [];
-    for (const record of stdout.split("\n")) {
-      const [kind, row, library, name, ...extra] = record.split("\t");
-      const line = Number(row);
-      if (
-        (kind !== "call" &&
-          kind !== "reference" &&
-          kind !== "type" &&
-          kind !== "statement" &&
-          kind !== "header") ||
-        !Number.isSafeInteger(line) ||
-        line < 1 ||
-        (library !== "0" && library !== "1") ||
-        !name ||
-        extra.length
-      ) {
-        return undefined;
-      }
-      facts.push({ kind, name, line, library: library === "1" });
-    }
-    return facts;
+    return parseCppFacts(analysis.stdout.toString("utf8"));
   });
 }

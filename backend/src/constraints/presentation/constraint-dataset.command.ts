@@ -1,4 +1,12 @@
-import { readFile, readdir, realpath, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import {
   basename,
   dirname,
@@ -10,7 +18,29 @@ import {
 } from "node:path";
 
 import type { CheckConstraints } from "../application/constraint-checker.port.js";
+import type { ModelCallAudit } from "../application/model-call-audit.port.js";
 import type { Constraint } from "../domain/constraint.model.js";
+
+interface DatasetAuditOptions {
+  takeModelAudit: (
+    solution: string,
+    constraint: string,
+  ) => ModelCallAudit | undefined;
+  recordPrompts?: boolean;
+}
+
+export interface DatasetSubmission {
+  solution: string;
+  labId: string;
+  statement: string;
+  source: string;
+  constraints: readonly Constraint[];
+}
+
+interface DatasetReports {
+  predictions: readonly string[];
+  callLog: readonly string[];
+}
 
 function isConstraint(value: unknown): value is Constraint {
   return (
@@ -27,10 +57,33 @@ function isConstraint(value: unknown): value is Constraint {
   );
 }
 
+export function isDatasetSubmission(
+  value: unknown,
+): value is DatasetSubmission {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "solution" in value &&
+    typeof value.solution === "string" &&
+    "labId" in value &&
+    typeof value.labId === "string" &&
+    "statement" in value &&
+    typeof value.statement === "string" &&
+    "source" in value &&
+    typeof value.source === "string" &&
+    "constraints" in value &&
+    Array.isArray(value.constraints) &&
+    value.constraints.every(isConstraint)
+  );
+}
+
 async function readConstraints(path: string): Promise<readonly Constraint[]> {
   const raw: unknown = JSON.parse(await readFile(path, "utf8"));
   if (!Array.isArray(raw) || !raw.every(isConstraint)) {
     throw new Error(`Invalid constraints: ${path}`);
+  }
+  if (new Set(raw.map(({ id }) => id)).size !== raw.length) {
+    throw new Error(`Duplicate constraint ID: ${path}`);
   }
   return raw;
 }
@@ -50,33 +103,33 @@ async function datasetPath(root: string, ...parts: string[]): Promise<string> {
 
 async function reportPath(root: string, path: string): Promise<string> {
   const requested = resolve(path);
-  const target = await realpath(requested).catch(
-    async (error: NodeJS.ErrnoException) => {
-      if (error.code !== "ENOENT") throw error;
-      return join(await realpath(dirname(requested)), basename(requested));
-    },
-  );
-  const [entry] = relative(root, target).split(sep);
+  const target = join(await realpath(dirname(requested)), basename(requested));
+  const location = relative(root, target);
   if (
-    entry === "" ||
-    [
-      ".git",
-      "problems",
-      "solutions",
-      "eval.mjs",
-      "labels.jsonl",
-      "README.md",
-    ].some((reserved) => reserved === entry)
+    location !== ".." &&
+    !location.startsWith(`..${sep}`) &&
+    !isAbsolute(location)
   ) {
-    throw new Error("Report paths must preserve the original dataset files.");
+    throw new Error("Report paths must be outside the dataset directory.");
   }
   return target;
 }
 
-export async function runConstraintDatasetCommand(
+async function writeReport(path: string, records: readonly string[]) {
+  const temporary = await mkdtemp(join(dirname(path), ".leetkob-report-"));
+  try {
+    const staged = join(temporary, "report");
+    await writeFile(staged, records.join("\n") + "\n", { mode: 0o600 });
+    // Replace the directory entry instead of writing through a link.
+    await rename(staged, path);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+export async function resolveConstraintDatasetArguments(
   args: readonly string[],
-  checker: CheckConstraints,
-): Promise<void> {
+) {
   const [dataset, outputPath, logPath] = args;
   if (!dataset || !outputPath) {
     throw new Error(
@@ -90,9 +143,12 @@ export async function runConstraintDatasetCommand(
     logPath === undefined ? undefined : await reportPath(root, logPath);
   if (log === output)
     throw new Error("Use separate paths for predictions and the call log.");
+  return { root, output, log };
+}
 
-  const predictions: string[] = [];
-  const calls: string[] = [];
+export async function readConstraintDataset(dataset: string) {
+  const root = await realpath(dataset);
+  const submissions: DatasetSubmission[] = [];
   const solutions = await datasetPath(root, "solutions");
   const problems = await readdir(solutions, { withFileTypes: true });
   for (const problem of problems
@@ -101,6 +157,10 @@ export async function runConstraintDatasetCommand(
     .sort()) {
     const constraints = await readConstraints(
       await datasetPath(root, "problems", problem, "constraints.json"),
+    );
+    const statement = await readFile(
+      await datasetPath(root, "problems", problem, "statement.md"),
+      "utf8",
     );
     const directory = await datasetPath(root, "solutions", problem);
     const files = await readdir(directory, { withFileTypes: true });
@@ -113,23 +173,85 @@ export async function runConstraintDatasetCommand(
         await datasetPath(root, "solutions", problem, file),
         "utf8",
       );
-      for (const { method, ...decision } of await checker(
+      submissions.push({
+        solution,
+        labId: problem,
+        statement,
         source,
         constraints,
-      )) {
-        predictions.push(JSON.stringify({ solution, ...decision }));
-        calls.push(
-          JSON.stringify({
-            solution,
-            constraint: decision.constraint,
-            method,
-            modelCalled: method === "model",
-          }),
-        );
-      }
+      });
     }
   }
+  return submissions;
+}
 
-  await writeFile(output, predictions.join("\n") + "\n");
-  if (log) await writeFile(log, calls.join("\n") + "\n");
+export async function checkConstraintDataset(
+  submissions: readonly DatasetSubmission[],
+  checker: CheckConstraints,
+  auditOptions?: DatasetAuditOptions,
+): Promise<DatasetReports> {
+  const predictions: string[] = [];
+  const callLog: string[] = [];
+  for (const {
+    solution,
+    source,
+    constraints,
+    labId,
+    statement,
+  } of submissions) {
+    const decisions = await checker(source, constraints, {
+      labId,
+      submissionId: solution,
+      statement,
+    });
+    for (const { method, constraint, verdict, evidence } of decisions) {
+      predictions.push(
+        JSON.stringify({ solution, constraint, verdict, evidence }),
+      );
+      const audit = auditOptions?.takeModelAudit(solution, constraint);
+      callLog.push(
+        JSON.stringify({
+          solution,
+          constraint,
+          method,
+          modelCalled: audit?.modelCalled ?? false,
+          ...(audit && {
+            providerRequestId: audit.providerRequestId,
+            model: audit.model,
+            inputTokens: audit.inputTokens,
+            outputTokens: audit.outputTokens,
+            latencyMs: audit.latencyMs,
+            costUsd: audit.costUsd,
+            status: audit.status,
+            ...(auditOptions?.recordPrompts && { prompt: audit.prompt }),
+          }),
+        }),
+      );
+    }
+  }
+  return { predictions, callLog };
+}
+
+export async function writeConstraintDatasetReports(
+  reports: DatasetReports,
+  output: string,
+  log?: string,
+): Promise<void> {
+  await writeReport(output, reports.predictions);
+  if (log) await writeReport(log, reports.callLog);
+}
+
+export async function runConstraintDatasetCommand(
+  args: readonly string[],
+  checker: CheckConstraints,
+  auditOptions?: DatasetAuditOptions,
+): Promise<void> {
+  const { root, output, log } = await resolveConstraintDatasetArguments(args);
+  const submissions = await readConstraintDataset(root);
+  const reports = await checkConstraintDataset(
+    submissions,
+    checker,
+    auditOptions,
+  );
+  await writeConstraintDatasetReports(reports, output, log);
 }

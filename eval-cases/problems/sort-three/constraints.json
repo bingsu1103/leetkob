@@ -1,0 +1,12 @@
+[
+  {
+    "id": "H1",
+    "text": "Do not call a library sorting function: `std::sort`, `std::stable_sort`, or `qsort`.",
+    "deduction": 3
+  },
+  {
+    "id": "S1",
+    "text": "Sort using the three prescribed compare-and-swap steps in order: (1, 2), (2, 3), (1, 2). Helpers for a single step are allowed. Computing extrema or using a general-purpose algorithm does not satisfy this constraint.",
+    "deduction": 4
+  }
+]
