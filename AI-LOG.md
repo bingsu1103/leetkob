@@ -126,3 +126,40 @@ Asked for: organize the backend by feature and keep explicit layer boundaries in
 Changed: grouped labs, submissions, judging and constraints by feature. A contract test verifies that Publish and submissions share the same lab state through the two Nest modules. Review probes found that Nest called lifecycle hooks on the caller-owned repository and that ESLint allowed type-only imports with a Nest module's `.ts` specifier. The modules now inject a binding that keeps repository lifecycle with the caller, and ESLint checks both module import extensions.
 Kept: the worker and dataset CLI compose their dependencies at their original entrypoints.
 Verified: Node 22 passed all 74 tests with the Docker suite enabled. The compiled API queued a demo solution and the worker returned two AC verdicts. The compiled constraint CLI ran with model calls disabled.
+
+## 2026-11-27 — Repository engineering rules
+
+Tool: OpenAI Codex with Superpowers and Architecture Patterns.
+Asked for: consolidate the architecture, code conventions, and repository rules in `AGENTS.md`.
+Changed: documented feature ownership, allowed imports, React conventions, contract and judging invariants, and verification. Checked the import rules against ESLint and distinguished controller registration from controller implementation.
+
+## 2026-11-27 — PA#3 semantic model and spending
+
+Tool: OpenAI Codex with Superpowers and offline model-adapter tests.
+Changed: integrated the pinned OpenAI model behind semantic routing. An independent review reproduced the sanitizer changing legitimate eight-digit program constants. The regression test separates program values from known and labelled identity data. Fake provider tests cover the request schema, source evidence, timeout, refusals, and cross-connection spend reservations.
+Rejected: using model output to set deductions or treating unknown provider usage as a free call. Unaccounted requests retain their reservation.
+Cost estimate: model `gpt-5.4-mini-2026-03-17`, using 2,000 uncached input and 200 output tokens at USD 0.75 and USD 4.50 per million respectively, is USD 0.0024 per call. At one call per submission, 80 submissions are estimated at USD 0.192. At two calls each they are estimated at USD 0.384. Live profiling remains pending.
+
+## 2026-11-27 — PA#3 TA review and local demo
+
+Tool: OpenAI Codex with Superpowers and an independent SQLite/authorization review.
+Changed: added class-scoped lab creation, persisted lab definitions and review audit, and gated Publish on the latest attempts and their required reviews. Migration tests caught SQLite's embedded NUL behavior for job statements, so new statements use JSON encoding, as source already did. The live local flow also exposed a difference between official example output and the exact judge comparison. A new lab option covers trailing whitespace, with a Docker test proving that exact remains the default.
+Rejected: exposing proposals before Publish or letting older attempts block or affect a student's grade. HTTP tests verify student and cross-class access, review evidence, the Publish gate and the final grade projection.
+Verified: the original sort-merge statement, tests and three submissions ran through the compiled local API and worker. All three had seven AC test verdicts. The violation had hard-rule evidence and the other TA received 404.
+
+## 2026-11-27 — PA#3 offline checker and evaluation
+
+Tool: OpenAI Codex with Superpowers and Docker verification.
+Changed: the checker reads statements as well as constraints and can run in a standalone non-root syntax-only container. A hard-linked report path test caught writes that could mutate a protected dataset file. Reports now replace their own directory entries.
+Changed: the offline coverage gate found static imports of the Docker adapter in two Docker-only test files. The tests now load the adapter inside the enabled cases, following the existing sandbox suite. The assertions and coverage thresholds stay the same.
+Rejected: requiring a Docker socket in the offline checker, and using labels as checker inputs. The host streams only the statement, constraints and source. The standalone image has no network or host mounts.
+Verified: official dev set at `552c811db2d35a23d641bc4fdffc1ac120be1a28` remained clean. The image reproduced all 102 model-off predictions byte for byte with zero paid calls. Five separate synthetic cases also passed their judge tests and validated the hard-rule evidence.
+
+## 2026-11-27 — PA#3 final local review
+
+Tool: OpenAI Codex with Superpowers, Ponytail Review, and independent reviews of HTTP/storage, the model, and the offline checker.
+Changed: a loopback test found a valid lab rejected by the submission body cap. Lab creation now has its own JSON limit. The worker catches renewal failures inside the timer and reports them through the retry loop. The API, worker, and CLI use one database-path configuration.
+Changed: checker regression tests reproduced writes through a report symlink and over an internal dataset alias. Report paths now resolve the parent directory, replace the leaf entry, and stay outside the dataset. A Docker regression protects spaces inside an LF-delimited line.
+Changed: fake-provider tests verify name-like literal redaction, exclusion of identity-redacted evidence lines, and handling of a billed response that completes beyond its deadline. The ledger records the charge even when the verdict becomes unsure.
+Verified: the compiled HTTP demo now runs through TA confirmation and Publish. The checker image regenerated all 102 official predictions and routing records byte for byte.
+Verified: Node.js 22.23.5 passed the default gate with 89 tests, the Docker-enabled gate with 114 tests, and the production build.

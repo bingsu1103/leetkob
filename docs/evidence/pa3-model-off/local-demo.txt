@@ -1,0 +1,5 @@
+compliant: queued -> judged AC (7 tests); TA sees C1=pass, C2=unsure.
+violation: queued -> judged AC (7 tests); TA sees C1=violation, C2=unsure.
+injection: queued -> judged AC (7 tests); TA sees C1=pass, C2=unsure.
+TA from another class receives 404. Students see test verdicts before Publish.
+Publish was blocked until TA review. Published grades show only confirmed deductions.

@@ -1,0 +1,10 @@
+{"solution":"sort-three/s01","constraint":"H1","verdict":"violation","evidence":[{"line":7,"text":"  std::sort(values, values + 3);"}]}
+{"solution":"sort-three/s01","constraint":"S1","verdict":"unsure","evidence":[]}
+{"solution":"sort-three/s02","constraint":"H1","verdict":"violation","evidence":[{"line":10,"text":"  ORDER(values, values + 3);"}]}
+{"solution":"sort-three/s02","constraint":"S1","verdict":"unsure","evidence":[]}
+{"solution":"sort-three/s03","constraint":"H1","verdict":"pass","evidence":[]}
+{"solution":"sort-three/s03","constraint":"S1","verdict":"unsure","evidence":[]}
+{"solution":"sort-three/s04","constraint":"H1","verdict":"violation","evidence":[{"line":9,"text":"  std::sort(values, values + 3);"}]}
+{"solution":"sort-three/s04","constraint":"S1","verdict":"unsure","evidence":[]}
+{"solution":"sort-three/s05","constraint":"H1","verdict":"pass","evidence":[]}
+{"solution":"sort-three/s05","constraint":"S1","verdict":"unsure","evidence":[]}

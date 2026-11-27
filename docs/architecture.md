@@ -6,17 +6,17 @@ The repository contains a React browser app, a NestJS HTTP API, and a separate N
 flowchart LR
     Browser["Browser · React"]
     API["Backend API · NestJS"]
-    Labs["Labs and class membership<br/>in memory"]
-    Queue[("SQLite<br/>submissions and verdicts")]
+    Queue[("SQLite<br/>labs, submissions, verdicts and reviews")]
     Worker["Judge worker · Node.js"]
     Container["Sandbox · Docker and GCC"]
+    Model["Optional semantic model"]
 
     Browser -->|"Submit source and poll verdict"| API
-    API -->|"Check roles and lab ownership"| Labs
-    API -->|"Enqueue and read status"| Queue
+    API -->|"Authorize and store labs, submissions and reviews"| Queue
     Worker -->|"Claim, renew and save verdicts"| Queue
     Worker -->|"Stream source or input"| Container
     Container -->|"Bounded output and exit state"| Worker
+    Worker -->|"Sanitized semantic input, within budget"| Model
 ```
 
 ## Backend features
@@ -31,6 +31,7 @@ the dataset CLI have separate entrypoints in `backend/src/bootstrap/`.
 | Submissions | `backend/src/submissions/` | Submit and read solutions, persist jobs and verdicts.                           |
 | Judging     | `backend/src/judging/`     | Claim submissions, manage leases, run tests through Docker and record verdicts. |
 | Constraints | `backend/src/constraints/` | Evaluate lab constraints and run the dataset CLI.                               |
+| Reviews     | `backend/src/reviews/`     | Scope TA access, persist decisions, and provide Publish readiness.              |
 | Shared      | `backend/src/shared/`      | Authenticated identity, application errors and common HTTP handling.            |
 
 `labs/labs.module.ts` and `submissions/submissions.module.ts` register each
@@ -79,11 +80,21 @@ integration tests.
 
 1. React sends source and an idempotency key to `POST /labs/{labId}/submissions`. The API validates enrollment and deadline, saves the source and an immutable snapshot of the judge tests and constraints, and returns a queued receipt.
 2. An independent worker claims the row with a lease. It compiles in one Docker container and streams the executable to a fresh container for each test.
-3. After `AC`, the worker uses a separate sandbox analysis operation to collect C++ syntax facts and evaluates the snapshotted ban lists. It commits the private decisions with the judging result under the same lease. If the worker dies, another worker can reclaim the expired job. SQLite rejects late writes from stale workers.
-4. React polls `GET /submissions/{submissionId}` until the result is judged. The response exposes verdicts and keeps the judge's inputs, expected outputs and diagnostics on the server.
+3. After `AC`, the worker extracts C++ facts in the sandbox and evaluates
+   the snapshotted ban lists. Only semantic constraints use the optional
+   provider. The worker stores verdicts and private review items together
+   under the current lease. SQLite rejects writes from stale workers.
+4. React polls `GET /submissions/{submissionId}` until the result is judged.
+   The TA reviews proposals through the class-scoped API. Publish checks
+   latest attempts and unresolved required reviews before making confirmed
+   grades visible. The [TA and grade contract](contract/pa3-review.md) defines
+   those projections.
 
 ## Runtime
 
 In development Vite proxies the HTTP calls to Nest. In a local production build Nest serves the compiled React assets and the API from the same origin. The worker is started separately in both modes.
 
-The demo uses loopback-only development credentials and in-memory lab and enrollment records. Submission rows persist across API and worker restarts. SQLite requires a shared local file, so multiple API or worker hosts would require a shared database before deployment can scale across hosts.
+The demo uses loopback-only development credentials. Its lab definitions,
+enrollments, submissions, and reviews persist across restarts. The PA#2
+contract harness still uses an in-memory lab adapter. Run one API process
+and a separate worker against the same local SQLite file.

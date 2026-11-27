@@ -82,8 +82,9 @@ Nest serves the compiled React frontend at `http://127.0.0.1:3000`.
 The API and worker share `tmp/judge/submissions.sqlite` by default. If setting
 `JUDGE_DB_PATH`, point both processes to the same file on a local filesystem.
 `JUDGE_DOCKER_HOST` defaults to `unix:///var/run/docker.sock` and is used by the
-worker's Docker client. The demo's lab and enrollment are seeded only when
-`JUDGE_DEMO=1` on a loopback listener.
+worker's Docker client. The demo lab and enrollments are seeded when
+`JUDGE_DEMO=1`. The API binds to loopback for the development tokens. Labs,
+enrollment, and TA decisions persist in SQLite along with submissions.
 
 The worker claims submissions with a 60-second lease renewed while it runs.
 An expired job can be claimed again. Only the worker with the current
@@ -91,8 +92,9 @@ claim can commit the result, and a judged submission cannot be overwritten.
 For the HTTP interface, see [the submission contract](docs/contract/submissions.md).
 
 Compilation and each test run use separate containers. The worker streams
-source and inputs over stdin and compares stdout byte for byte with the
-expected output. The default CPU budget raises `SIGXCPU` at 1 second and
+source and inputs over stdin. The default comparison is byte for byte.
+Labs can opt in to ignoring trailing horizontal whitespace per line.
+The default CPU budget raises `SIGXCPU` at 1 second and
 enforces a 2-second hard ceiling per process. The worker forcibly removes
 the runtime container at 3 seconds or after 1 MiB of combined stdout and
 stderr. An in-container timer also bounds execution if the worker dies.
@@ -113,8 +115,9 @@ after an `AC` verdict. The GCC plugin reads resolved C++ declarations and
 statement nodes inside the existing Docker sandbox. It matches backticked
 names in `Do not use` and `Do not call` constraints and records exact source
 lines. It resolves direct calls and local function pointers with an unchanged
-initializer. More general indirect targets may remain unresolved. The student status API exposes the judging verdict. Constraint
-decisions are stored privately for the TA review integration.
+initializer. More general indirect targets may remain unresolved. The student
+status API exposes the judging verdict. Constraint decisions stay in the
+[TA review and grade workflow](docs/contract/pa3-review.md).
 
 Reproduce the hard-rule run using the
 [official dev set](https://github.com/fithcmus/awad-leetkob-eval).
@@ -127,10 +130,11 @@ MODEL_OFF=1 npm run check:constraints -- /tmp/leetkob-eval /tmp/leetkob-predicti
 node /tmp/leetkob-eval/eval.mjs --data /tmp/leetkob-eval --predictions /tmp/leetkob-predictions.jsonl
 ```
 
-The checker reads problem constraints and C++ source. It leaves the original
-dataset and labels intact. The call log records routing decisions and whether
-a model was called. A unit test uses a fake model to verify that only semantic
-constraints can reach the model route.
+The checker reads each problem's statement and constraints and the C++ source.
+Write predictions and the optional call log outside the dataset directory.
+The call log records routing
+decisions. Fake-provider tests cover semantic routing, schema failures,
+timeouts, evidence validation, and spending.
 
 The model-off run decided **55/55 ban-list pairs**, caught **15/15 hard-rule
 violations** with accepted evidence, and had **0 wrongful deductions**. It
@@ -138,9 +142,72 @@ made **0 model calls** and returned `unsure` for all 47 semantic pairs. For the
 whole set the scorer reports 40.5% recall and 46.1% unsure and exits with code
 `1`, as the aggregate thresholds include semantic constraints.
 
+## PA#3 offline checker image
+
+After installing dependencies and pulling the pinned base images, build and
+run the checker with the network disabled.
+
+```bash
+npm run build
+docker build --network none -f checker/Dockerfile -t leetkob-checker:pa3 .
+node checker/run.mjs /tmp/leetkob-eval /tmp/leetkob-predictions.jsonl /tmp/leetkob-call-log.jsonl
+node /tmp/leetkob-eval/eval.mjs --data /tmp/leetkob-eval --predictions /tmp/leetkob-predictions.jsonl
+```
+
+The wrapper streams dataset inputs to a non-root checker container with no
+network, host mounts, Docker socket, or model credentials. GCC performs syntax
+analysis inside that container. The image always runs with the model off. Five
+separate labelled cases live in [eval-cases](eval-cases/).
+
+## PA#3 local demonstration
+
+Build the submission sandbox and application, then run the HTTP demo against
+the same public dataset.
+
+```bash
+docker build --tag leetkob-sandbox:pa3 sandbox
+npm run build
+node scripts/demo-pa3.mjs /tmp/leetkob-eval
+```
+
+The script creates the `sort-merge` lab through the TA API, enqueues three
+official examples with the worker stopped, starts the worker, and checks the
+student and TA views. It also checks the Publish gate and the resulting grades.
+It forces `MODEL_OFF=1` and uses a temporary SQLite file.
+The lab explicitly ignores trailing spaces on output lines.
+See [PA3.md](PA3.md) for local accounts, endpoints, and evidence.
+
 ## Model data and cost (PA#3 policy)
 
-No model is called in PA#2. For PA#3 the provider/model will be recorded before integration in this README and `AI-LOG.md`. Only the statement, constraints, and code after comments, names, and student IDs are removed may leave the system. Before any real call, the provider account must have a hard monthly cap of **USD 5.00** and the application must enforce a **USD 0.50 per-lab cap** through `MODEL_MONTHLY_SPENDING_CAP_USD` and `MODEL_SPENDING_CAP_USD_PER_LAB`. These are safety ceilings, not cost estimates; the measured cost of one lab will replace this note after PA#3 profiling. Until the provider, model, and measured cost are documented, real model calls are prohibited.
+The semantic adapter targets OpenAI
+[`gpt-5.4-mini-2026-03-17`](https://developers.openai.com/api/docs/models/gpt-5.4-mini).
+Only the statement, one constraint, and sanitized C++ may be sent. The
+sanitizer strips comments and masks known identities, labelled fields, and
+name-like literals. The adapter validates a structured verdict and evidence
+against lines visible to the model. Invalid output, timeout,
+or exhausted budget yields `unsure`. The TA decides all deductions.
+
+Before live evaluation, use a dedicated
+[project with an enforced hard spending limit](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform)
+of **USD 5.00 per month**. Enable **Enforce a hard limit** in the provider's
+project settings. The provider can take time to enforce that limit, and the
+local ledger reserves spend before each request. Configure
+`MODEL_PROVIDER=openai`, the pinned
+`MODEL_NAME`, the server-side `MODEL_API_KEY`, `MODEL_MONTHLY_SPENDING_CAP_USD`
+up to `5`, and `MODEL_SPENDING_CAP_USD_PER_LAB` up to `0.50`. The worker and
+host checker use the same SQLite ledger when they share `JUDGE_DB_PATH`.
+The adapter reserves USD 0.309216 per call for the largest billable request.
+A cap below this reservation keeps semantic verdicts at `unsure`. Verified
+usage replaces the reservation after the request. Use `MODEL_OFF=1` for offline
+runs.
+
+At USD 0.75 per million uncached input tokens and USD 4.50 per million output
+tokens, an example of 2,000 input plus 200 output tokens is USD 0.0024 per
+semantic call. Eighty submissions with one semantic constraint would cost
+USD 0.192; with two, USD 0.384. These estimates have no live usage data.
+For an approved evaluation on the public synthetic dev set, set
+`MODEL_AUDIT_PROMPTS=1` to include sanitized prompts in the CLI call log
+beside provider request IDs, model, token counts, latency, and estimated cost.
 
 Model credentials live only in the deployment secret store. They must never enter Git history, logs, prompts, or the code-judging sandbox.
 
