@@ -9,7 +9,12 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: "127.0.0.1",
-    proxy: { "/labs": api, "/submissions": api, "/health": api },
+    proxy: {
+      "/classes": api,
+      "/labs": api,
+      "/submissions": api,
+      "/health": api,
+    },
   },
   build: {
     outDir: resolve(import.meta.dirname, "../dist/web"),

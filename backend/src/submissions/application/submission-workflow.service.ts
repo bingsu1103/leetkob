@@ -4,6 +4,7 @@ import { isValidSource } from "../domain/submission.policy.js";
 import type { AuthenticatedUser } from "../../shared/domain/user.model.js";
 import { ApplicationError } from "../../shared/application/application.error.js";
 import type { LabRepository } from "../../labs/application/lab-repository.port.js";
+import type { ReviewRepository } from "../../reviews/application/review-repository.port.js";
 import type { SubmissionRepository } from "./submission-repository.port.js";
 
 function requireStudent(user: AuthenticatedUser | null): AuthenticatedUser {
@@ -18,6 +19,10 @@ export class SubmissionWorkflowService {
     private readonly labs: LabRepository,
     private readonly submissions: SubmissionRepository,
     private readonly now: () => Date,
+    private readonly reviews?: Pick<
+      ReviewRepository,
+      "listConfirmedDeductions"
+    >,
   ) {}
 
   submit(
@@ -55,6 +60,7 @@ export class SubmissionWorkflowService {
         source,
         lab.tests,
         lab.constraints,
+        lab.statement,
       );
     }
     if (!receipt.matches) throw new ApplicationError("idempotency-conflict");
@@ -63,6 +69,42 @@ export class SubmissionWorkflowService {
   }
 
   read(user: AuthenticatedUser | null, submissionId: string): SubmissionStatus {
+    const { submission } = this.requireVisibleSubmission(user, submissionId);
+    const { id } = submission;
+    return submission.status === "judged"
+      ? { id, status: submission.status, result: submission.result }
+      : { id, status: submission.status };
+  }
+
+  readGrade(user: AuthenticatedUser | null, submissionId: string) {
+    const { submission, lab } = this.requireVisibleSubmission(
+      user,
+      submissionId,
+    );
+    if (lab.publishedAt === null || submission.status !== "judged") {
+      throw new ApplicationError("submission-not-found");
+    }
+    const deductions = this.reviews?.listConfirmedDeductions(
+      lab.id,
+      submission.id,
+    );
+    if (deductions === undefined) {
+      throw new ApplicationError("submission-not-found");
+    }
+    const score =
+      submission.result.verdict === "AC"
+        ? Math.max(
+            0,
+            10 - deductions.reduce((sum, item) => sum + item.deduction, 0),
+          )
+        : 0;
+    return { submissionId, score, deductions };
+  }
+
+  private requireVisibleSubmission(
+    user: AuthenticatedUser | null,
+    submissionId: string,
+  ) {
     const student = requireStudent(user);
     const submission = this.submissions.read(submissionId, student.id);
     const lab = submission && this.labs.findLab(submission.labId);
@@ -74,9 +116,6 @@ export class SubmissionWorkflowService {
       throw new ApplicationError("submission-not-found");
     }
 
-    const { id } = submission;
-    return submission.status === "judged"
-      ? { id, status: submission.status, result: submission.result }
-      : { id, status: submission.status };
+    return { submission, lab };
   }
 }

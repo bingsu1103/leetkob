@@ -1,4 +1,5 @@
 import type { LabRepository } from "../labs/application/lab-repository.port.js";
+import type { ReviewRepository } from "../reviews/application/review-repository.port.js";
 import type { SubmissionRepository } from "../submissions/application/submission-repository.port.js";
 
 export interface HttpApiOptions {
@@ -6,5 +7,6 @@ export interface HttpApiOptions {
   now?: () => Date;
   logger?: boolean;
   queue?: SubmissionRepository;
+  reviews?: ReviewRepository;
   staticRoot?: string;
 }

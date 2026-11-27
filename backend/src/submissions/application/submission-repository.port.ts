@@ -21,6 +21,7 @@ export interface SubmissionRepository {
     source: string,
     tests: readonly JudgeCase[],
     constraints?: readonly Constraint[],
+    statement?: string,
   ): RequestReceipt;
   read(
     id: string,

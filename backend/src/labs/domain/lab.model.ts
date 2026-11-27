@@ -5,6 +5,7 @@ export interface Lab {
   id: string;
   classId: string;
   title: string;
+  statement?: string;
   deadline: Date;
   pendingReviewCount: number;
   publishedAt: Date | null;
@@ -12,6 +13,8 @@ export interface Lab {
   tests?: readonly JudgeCase[];
   constraints?: readonly Constraint[];
 }
+
+export type NewLab = Omit<Lab, "id">;
 
 export interface Publication {
   publishedAt: Date;

@@ -26,6 +26,18 @@ const PROBLEMS = {
     title: "Lab not found",
     detail: "No lab visible to this teaching assistant has that identifier.",
   },
+  "ta-class-not-found": {
+    status: 404,
+    slug: "class-not-found",
+    title: "Class not found",
+    detail: "No class assigned to this teaching assistant has that identifier.",
+  },
+  "invalid-lab": {
+    status: 400,
+    title: "Invalid lab",
+    detail:
+      "Provide a title, statement, future UTC deadline, judge tests, and distinct constraints.",
+  },
   "student-lab-not-found": {
     status: 404,
     slug: "lab-not-found",
@@ -69,6 +81,22 @@ const PROBLEMS = {
     status: 404,
     title: "Submission not found",
     detail: "No submission visible to this student has that identifier.",
+  },
+  "review-not-found": {
+    status: 404,
+    title: "Review not found",
+    detail: "No review in this lab has those identifiers.",
+  },
+  "invalid-review": {
+    status: 400,
+    title: "Invalid review",
+    detail:
+      "Provide a decision, a reason, and valid source line numbers for a violation.",
+  },
+  "reviews-closed": {
+    status: 409,
+    title: "Reviews closed",
+    detail: "The lab has been published.",
   },
 } satisfies Record<
   ApplicationErrorCode,

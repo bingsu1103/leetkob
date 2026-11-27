@@ -3,7 +3,7 @@ import { createHttpApi } from "../../backend/src/bootstrap/http-api.factory.js";
 
 interface RequestOptions {
   url: string;
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PUT";
   headers?: Record<string, string | undefined>;
   payload?: unknown;
 }

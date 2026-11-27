@@ -3,6 +3,8 @@ export type ApplicationErrorCode =
   | "ta-role-required"
   | "student-role-required"
   | "ta-lab-not-found"
+  | "ta-class-not-found"
+  | "invalid-lab"
   | "student-lab-not-found"
   | "submission-deadline-not-reached"
   | "reviews-pending"
@@ -10,7 +12,10 @@ export type ApplicationErrorCode =
   | "submissions-closed"
   | "judging-unavailable"
   | "idempotency-conflict"
-  | "submission-not-found";
+  | "submission-not-found"
+  | "review-not-found"
+  | "invalid-review"
+  | "reviews-closed";
 
 export class ApplicationError extends Error {
   constructor(

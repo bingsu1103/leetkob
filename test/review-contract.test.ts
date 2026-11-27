@@ -1,0 +1,132 @@
+import { expect, it } from "vitest";
+
+import { createHttpApi } from "../backend/src/bootstrap/http-api.factory.js";
+import { InMemoryLabRepository } from "../backend/src/labs/infrastructure/in-memory-lab.repository.js";
+import { SqliteSubmissionQueue } from "../backend/src/submissions/infrastructure/sqlite-submission-queue.adapter.js";
+
+const now = new Date("2026-11-27T13:05:00Z");
+const source = "int main() {\n  return 0;\n}";
+const constraint = { id: "C1", text: "Use merge sort.", deduction: 2 };
+
+it("keeps review data visible only to the assigned TA until Publish", async () => {
+  const store = new InMemoryLabRepository([
+    {
+      id: "lab-a",
+      classId: "class-a",
+      title: "Sort",
+      deadline: new Date("2026-11-27T13:00:00Z"),
+      pendingReviewCount: 0,
+      publishedAt: null,
+      publishedBy: null,
+    },
+  ]);
+  store.assignTaToClass("ta-a", "class-a");
+  store.assignTaToClass("ta-other", "class-b");
+  store.enrollStudent("student-a", "class-a");
+  const queue = new SqliteSubmissionQueue(":memory:");
+  const submissionId = queue.enqueue(
+    "lab-a",
+    "student-a",
+    "attempt",
+    source,
+    [],
+    [constraint],
+  ).id;
+  const claim = queue.claim(0, 1000);
+  if (!claim) throw new Error("Missing queued submission");
+  queue.complete(claim, { verdict: "AC", tests: [] }, [
+    {
+      constraint: constraint.id,
+      verdict: "violation",
+      evidence: [{ line: 2, text: "  return 0;" }],
+      method: "model",
+    },
+  ]);
+
+  const app = await createHttpApi({
+    store,
+    queue,
+    reviews: queue.reviews,
+    now: () => now,
+  });
+  try {
+    await app.listen(0, "127.0.0.1");
+    const url = await app.getUrl();
+    const reviews = "/labs/lab-a/reviews";
+    const details = `${reviews}/${submissionId}`;
+    function request(path: string, actor: string, options?: RequestInit) {
+      return fetch(url + path, {
+        ...options,
+        headers: {
+          Authorization: `Bearer ${actor}`,
+          ...(options?.body ? { "Content-Type": "application/json" } : {}),
+        },
+      });
+    }
+    const hidden = await request(details, "ta:ta-other");
+    expect(hidden.status).toBe(404);
+    expect(hidden.headers.get("content-type")).toContain(
+      "application/problem+json",
+    );
+    const studentView = await request(details, "student:student-a");
+    expect(studentView.status).toBe(403);
+    const verdictOnly = await request(
+      `/submissions/${submissionId}`,
+      "student:student-a",
+    );
+    expect(await verdictOnly.json()).toEqual({
+      id: submissionId,
+      status: "judged",
+      result: { verdict: "AC", tests: [] },
+    });
+
+    const list = await request(reviews, "ta:ta-a");
+    expect(list.status).toBe(200);
+    expect(list.headers.get("cache-control")).toBe("no-store");
+    expect(await list.json()).toMatchObject({
+      items: [
+        { submissionId, constraint, verdict: "violation", required: true },
+      ],
+    });
+    const detail = await request(details, "ta:ta-a");
+    expect(await detail.json()).toMatchObject({ source });
+    const blocked = await request("/labs/lab-a/publish", "ta:ta-a", {
+      method: "POST",
+    });
+    expect(blocked.status).toBe(409);
+    expect(await blocked.json()).toMatchObject({ pendingReviewCount: 1 });
+
+    const review = await request(`${details}/C1`, "ta:ta-a", {
+      method: "PUT",
+      body: JSON.stringify({
+        decision: "confirm",
+        reason: "The required sort is absent.",
+      }),
+    });
+    expect(review.status).toBe(200);
+    expect(await review.json()).toMatchObject({
+      review: {
+        verdict: "violation",
+        reviewedBy: "ta-a",
+        evidence: [{ line: 2, text: "  return 0;" }],
+      },
+    });
+
+    const published = await request("/labs/lab-a/publish", "ta:ta-a", {
+      method: "POST",
+    });
+    expect(published.status).toBe(200);
+    expect(await published.json()).toMatchObject({
+      status: "published",
+      publishedAt: now.toISOString(),
+    });
+    const locked = await request(`${details}/C1`, "ta:ta-a", {
+      method: "PUT",
+      body: JSON.stringify({ decision: "dismiss", reason: "Reconsidered." }),
+    });
+    expect(locked.status).toBe(409);
+  } finally {
+    await app.close();
+    queue.close();
+  }
+});

@@ -234,6 +234,7 @@ sandbox("Docker isolation for C++17 submissions", () => {
             PATH: process.env.PATH,
             JUDGE_DB_PATH: filename,
             JUDGE_DOCKER_HOST: process.env.JUDGE_DOCKER_HOST,
+            MODEL_OFF: "1",
           },
           stdio: ["ignore", "pipe", "inherit"],
         },

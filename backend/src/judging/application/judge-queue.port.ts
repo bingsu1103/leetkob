@@ -5,6 +5,9 @@ import type { ConstraintDecision } from "../../constraints/application/constrain
 export interface ClaimedSubmission {
   id: string;
   token: string;
+  labId?: string;
+  studentId?: string;
+  statement?: string;
   source: string;
   tests: readonly JudgeCase[];
   constraints: readonly Constraint[];
