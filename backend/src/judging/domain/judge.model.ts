@@ -1,6 +1,7 @@
 export interface JudgeCase {
   input: string;
   expectedOutput: string;
+  outputComparison?: "ignore-trailing-whitespace";
 }
 
 export type TestVerdict = "AC" | "WA" | "TLE" | "MLE" | "RE";

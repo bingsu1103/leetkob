@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 import type { CppFact } from "../../constraints/domain/ban-list.policy.js";
 import type { JudgeSubmission } from "../application/submission-judge.port.js";
 import { summarizeJudgeTests } from "../domain/judge-result.policy.js";
-import type { TestVerdict } from "../domain/judge.model.js";
+import type { JudgeCase, TestVerdict } from "../domain/judge.model.js";
 
 const exec = promisify(execFile);
 const IMAGE = "leetkob-sandbox:pa3";
@@ -213,6 +213,18 @@ async function withDocker<T>(run: (docker: Docker) => Promise<T>): Promise<T> {
   }
 }
 
+function matchesOutput(output: Buffer, test: JudgeCase): boolean {
+  if (test.outputComparison !== "ignore-trailing-whitespace") {
+    return output.equals(Buffer.from(test.expectedOutput));
+  }
+  const trimLineEnd = (text: string) => text.replace(/[ \t]+(?=\r?\n|$)/g, "");
+  const actual = output.toString("utf8");
+  return (
+    Buffer.from(actual).equals(output) &&
+    trimLineEnd(actual) === trimLineEnd(test.expectedOutput)
+  );
+}
+
 export const judgeInDocker: JudgeSubmission = (source, cases) =>
   withDocker(async (docker) => {
     const compiled = await runContainer(docker, "compile", Buffer.from(source));
@@ -239,10 +251,7 @@ export const judgeInDocker: JudgeSubmission = (source, cases) =>
       else if (run.exitCode === 152 || run.exitCode === 137)
         testVerdict = "TLE";
       else if (run.exitCode !== 0) testVerdict = "RE";
-      else
-        testVerdict = run.stdout.equals(Buffer.from(test.expectedOutput))
-          ? "AC"
-          : "WA";
+      else testVerdict = matchesOutput(run.stdout, test) ? "AC" : "WA";
       tests.push({ verdict: testVerdict });
     }
     return summarizeJudgeTests(tests);
