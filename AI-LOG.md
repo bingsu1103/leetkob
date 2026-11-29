@@ -1,5 +1,29 @@
 # AI-LOG.md — CSC13114
 
+## 2026-11-29 — Upstream audit and PA#3 real-model evaluation
+
+Tool: OpenAI Codex.
+Asked for: implement the missing signed demo codes and upstream request evidence.
+Changed: a live probe showed that the routed response had no request ID. Patched
+9Router 0.5.119 to preserve the upstream request header when converting a
+stream to JSON. The strict checker stops on missing or reused request IDs or
+missing usage. It preserves the spending caps and reserves for the serialized
+router request plus framing before calling the provider.
+Rejected: treating an HTTP 200, a synthetic completion ID, or a usage-only
+router log as proof of an upstream request. Retained the published dev set and
+its scorer.
+Verified: the EC2 run recorded 47 distinct upstream IDs and all 55 hard-rule
+pairs bypassed the model. The official scorer and a local re-score both
+returned 0 wrongful deductions, 100.0% recall, and 0.0% unsure.
+GPT-6.1 Sol via 9Router estimated USD 0.091456 across 47 calls, so 80
+submissions with one semantic constraint estimate to USD 0.155670
+(80 × 0.091456 ÷ 47). Two estimate to USD 0.311340.
+
+Follow-up: restarted the deployed worker with the checked adapter and verified
+three official submissions on the public HTTPS deployment. All three
+returned AC on seven tests and model results reached the assigned TA. The
+cross-class TA received 404 for the lab and review queue.
+
 ## 2026-11-29 — PA#3 submission preparation
 
 Tool: OpenAI Codex with Superpowers.

@@ -229,6 +229,10 @@ USD 0.192; with two, USD 0.384. These estimates have no live usage data.
 For an approved evaluation on the public synthetic dev set, set
 `MODEL_AUDIT_PROMPTS=1` to include sanitized prompts in the CLI call log
 beside provider request IDs, model, token counts, latency, and estimated cost.
+Set `MODEL_AUDIT_REQUIRE_REQUEST_ID=1` with a separate call-log path to
+stop a live evaluation if a call lacks a distinct provider ID or usage.
+An optional `MODEL_AUDIT_RUN_ID` groups its synthetic lab budgets under a
+run name. The daily and monthly budgets still use the configured shared ledger.
 
 Model credentials live only in the deployment secret store. They must never enter Git history, logs, prompts, or the code-judging sandbox.
 
@@ -237,11 +241,26 @@ For the local 9Router route, set `MODEL_PROVIDER=9router` and
 20128 and uses the 9Router API key supplied as `MODEL_API_KEY`. Verify that
 the router lists this model and configure its upstream account's spending
 limit before using it. Use the direct model route with upstream fallback
-disabled. The worker retains the same monthly and per-lab caps and reserves
-USD 0.470480 per call, using upper estimates of USD 2.50 per million input
-tokens and USD 10 per million output tokens. Router accounting is an estimate,
-not an upstream bill. Record any missing request ID as missing and verify
-upstream request IDs separately for PA#3 evidence.
+disabled. The same daily, monthly and per-lab caps apply. A routed call
+reserves for the serialized request size plus 20,000 tokens of framing,
+with a maximum of USD 0.470480. The reservation uses USD 2.50 per million
+input tokens and USD 10 per million output tokens. The provider's reported
+usage determines the final local estimate.
+
+The gateway must preserve the original provider's request ID when it
+converts upstream events to JSON. LeeTKOB can read `x-request-id` and,
+on the 9Router route, `x-oai-request-id`. The strict audit uses these
+headers to verify evidence. For 9Router 0.5.119, apply the
+[header forwarding patch](docs/evidence/9router-0.5.119-request-id.patch)
+to upstream commit `d1970ac91561a8f4224cbfef7921dc8ee7dc7c5c` when rebuilding
+the gateway.
+
+The [real-model run](docs/evidence/pa3-live-9router/) used GPT-6.1 Sol and
+recorded 47 calls with upstream request IDs, 33,098 input tokens, and 870
+output tokens. Summing the per-call estimates gives USD 0.091456. At the
+observed mean, an 80-submission lab is estimated at
+`80 × 0.091456 ÷ 47 = USD 0.155670` for one semantic constraint per
+submission and `160 × 0.091456 ÷ 47 = USD 0.311340` for two.
 
 ## Branch gate
 

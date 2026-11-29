@@ -20,8 +20,13 @@ for these identities.
 | Student | `student:demo-student`       | `demo-class`        |
 | Student | `student:demo-other-student` | `demo-class`        |
 
-The five signed demo codes are pending. The listed identities identify the
-accounts and require signing by the running deployment before use.
+The deployment has five signed codes for these synthetic accounts. The
+operator can provide them through the grading channel. An HTTPS scope check
+verified all five roles on the running deployment.
+
+The [public HTTPS walkthrough](docs/evidence/pa3-submission-verification.md#public-https-walkthrough)
+verified the three official examples, the TA's review evidence and
+deductions, and cross-class denial on the deployed API.
 
 For a local run of the same workflow, build the app and the Docker sandbox,
 then run the end-to-end script against the bundled dev set.
@@ -62,6 +67,9 @@ unsure. The run decided all 55 ban-list pairs and found all 15 hard-rule
 violations with valid evidence. The [five separate cases](eval-cases/) include
 traps and an injection case.
 
-The [deployment engineering log](AI-LOG.md#2026-11-29--aws-demo-deployment)
-records 9Router activity. A live dev-set evaluation with upstream provider
-request IDs and measured cost is pending.
+The [real-model dev-set run](docs/evidence/pa3-live-9router/) contains the
+recorded predictions, scorer output, and call log. GPT-6.1 Sol through 9Router
+returned distinct upstream request IDs for all 47 semantic pairs. All 55
+hard-rule pairs ran without a model call. The scorer reported **0 wrongful
+deductions**, **100.0% violation recall**, and **0.0% unsure**, with exit
+code 0.
