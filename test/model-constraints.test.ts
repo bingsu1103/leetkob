@@ -45,64 +45,78 @@ function fixtureResponse(
 }
 
 describe("semantic model", () => {
-  it("routes GPT-6.1 Sol through local 9Router and validates its structured verdict", async () => {
-    const records: ModelCallAudit[] = [];
-    const fetcher = vi.fn<typeof globalThis.fetch>(() =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify({
-            model: "gpt-6.1-sol",
-            choices: [
-              {
-                finish_reason: "stop",
-                message: {
-                  content:
-                    '```json\n{"verdict":"violation","evidenceLines":[1]}\n```',
+  it.each([
+    ["x-request-id", "req_standard"],
+    ["x-oai-request-id", "req_forwarded_codex"],
+  ])(
+    "validates the 9Router verdict with provider header %s",
+    async (header, id) => {
+      const records: ModelCallAudit[] = [];
+      const fetcher = vi.fn<typeof globalThis.fetch>(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              model: "gpt-6.1-sol",
+              choices: [
+                {
+                  finish_reason: "stop",
+                  message: {
+                    content:
+                      '```json\n{"verdict":"violation","evidenceLines":[1]}\n```',
+                  },
                 },
-              },
-            ],
-            usage: { prompt_tokens: 120, completion_tokens: 20 },
+              ],
+              usage: { prompt_tokens: 120, completion_tokens: 20 },
+            }),
+            { headers: { [header]: id } },
+          ),
+        ),
+      );
+      const model = createConfiguredModel({
+        env: {
+          ...env,
+          MODEL_PROVIDER: "9router",
+          MODEL_NAME: "cx/gpt-6.1-sol",
+          MODEL_SPENDING_CAP_USD_PER_LAB: "0.10",
+        },
+        databasePath: ":memory:",
+        audit: (record) => records.push(record),
+        fetch: fetcher,
+      })!;
+      try {
+        const source = "int main() { return 0; }";
+        await expect(model.check(source, constraint, context)).resolves.toEqual(
+          {
+            verdict: "violation",
+            evidence: [{ line: 1, text: source }],
+          },
+        );
+        expect(fetcher.mock.calls[0]?.[0]).toBe(
+          "http://127.0.0.1:20128/v1/chat/completions",
+        );
+        expect(fetcher.mock.calls[0]?.[1]?.body).toEqual(
+          expect.stringContaining('"model":"cx/gpt-6.1-sol"'),
+        );
+        expect(fetcher.mock.calls[0]?.[1]?.body).toEqual(
+          expect.stringContaining(
+            "Return one JSON object with exactly two fields",
+          ),
+        );
+        expect(records).toMatchObject([
+          { status: "ok", providerRequestId: id, costUsd: 0.0005 },
+        ]);
+        await expect(
+          model.check(source, constraint, {
+            ...context,
+            statement: "x".repeat(160_001),
           }),
-        ),
-      ),
-    );
-    const model = createConfiguredModel({
-      env: { ...env, MODEL_PROVIDER: "9router", MODEL_NAME: "cx/gpt-6.1-sol" },
-      databasePath: ":memory:",
-      audit: (record) => records.push(record),
-      fetch: fetcher,
-    })!;
-    try {
-      const source = "int main() { return 0; }";
-      await expect(model.check(source, constraint, context)).resolves.toEqual({
-        verdict: "violation",
-        evidence: [{ line: 1, text: source }],
-      });
-      expect(fetcher.mock.calls[0]?.[0]).toBe(
-        "http://127.0.0.1:20128/v1/chat/completions",
-      );
-      expect(fetcher.mock.calls[0]?.[1]?.body).toEqual(
-        expect.stringContaining('"model":"cx/gpt-6.1-sol"'),
-      );
-      expect(fetcher.mock.calls[0]?.[1]?.body).toEqual(
-        expect.stringContaining(
-          "Return one JSON object with exactly two fields",
-        ),
-      );
-      expect(records).toMatchObject([
-        { status: "ok", providerRequestId: null, costUsd: 0.0005 },
-      ]);
-      await expect(
-        model.check(source, constraint, {
-          ...context,
-          statement: "x".repeat(160_001),
-        }),
-      ).resolves.toEqual({ ...unsure, reason: "model-input-too-large" });
-      expect(fetcher).toHaveBeenCalledTimes(1);
-    } finally {
-      model.close();
-    }
-  });
+        ).resolves.toEqual({ ...unsure, reason: "model-input-too-large" });
+        expect(fetcher).toHaveBeenCalledTimes(1);
+      } finally {
+        model.close();
+      }
+    },
+  );
 
   it("sends a sanitized, data-only prompt and maps evidence to the original line", async () => {
     const source = [

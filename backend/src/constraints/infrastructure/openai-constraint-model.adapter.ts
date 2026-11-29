@@ -30,6 +30,8 @@ const profiles = {
 } as const;
 type ModelProfile = (typeof profiles)[keyof typeof profiles];
 const ROUTER_BODY_BYTE_LIMIT = 160_000;
+const ROUTER_FRAMING_TOKENS =
+  profiles["9router"].inputLimit - ROUTER_BODY_BYTE_LIMIT;
 const OUTPUT_LIMIT = 2_048;
 const MICRO_USD = 1_000_000;
 
@@ -227,8 +229,6 @@ export function createConfiguredModel({
   const profile = profiles[provider];
   const promptInstructions =
     provider === "9router" ? routerInstructions : instructions;
-  // Reserve the configured maximum. Failed requests retain their reservation.
-  const reservation = tokenCost(profile, profile.inputLimit, 0, OUTPUT_LIMIT);
   const key = env.MODEL_API_KEY?.trim();
   if (!key)
     throw new Error("The configured model provider requires a server API key");
@@ -278,14 +278,19 @@ export function createConfiguredModel({
       };
       // Keep routed prompts in the short-context pricing band, with room
       // for the provider's message framing and schema tokens.
-      if (
-        provider === "9router" &&
-        Buffer.byteLength(body) > ROUTER_BODY_BYTE_LIMIT
-      ) {
+      const bodyBytes = Buffer.byteLength(body);
+      if (provider === "9router" && bodyBytes > ROUTER_BODY_BYTE_LIMIT) {
         record.status = "input-too-large";
         audit?.(record);
         return unsure("model-input-too-large");
       }
+      // Keep the full framing allowance for the router and use the serialized
+      // UTF-8 request size as the upper token bound for our own prompt.
+      const inputBound =
+        provider === "9router"
+          ? bodyBytes + ROUTER_FRAMING_TOKENS
+          : profile.inputLimit;
+      const reservation = tokenCost(profile, inputBound, 0, OUTPUT_LIMIT);
       const today = new Date().toISOString();
       const id = budget.reserve(
         context.labId,
@@ -317,7 +322,11 @@ export function createConfiguredModel({
           redirect: "error",
           body,
         });
-        record.providerRequestId = response.headers.get("x-request-id");
+        record.providerRequestId =
+          response.headers.get("x-request-id") ??
+          (provider === "9router"
+            ? response.headers.get("x-oai-request-id")
+            : null);
         if (!response.ok) {
           await response.body?.cancel();
           return unsure("model-provider-error");
@@ -333,6 +342,7 @@ export function createConfiguredModel({
         record.inputTokens = usage.input;
         record.outputTokens = usage.output;
         record.costUsd = usage.cost / MICRO_USD;
+        if (usage.input > inputBound) return unsure("invalid-model-response");
 
         // A router can omit the upstream ID. Leave it null in the audit.
         if (provider === "openai" && !record.providerRequestId)

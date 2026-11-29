@@ -1,0 +1,22 @@
+diff --git a/open-sse/handlers/chatCore.js b/open-sse/handlers/chatCore.js
+index c05dd4b..f983f03 100644
+--- a/open-sse/handlers/chatCore.js
++++ b/open-sse/handlers/chatCore.js
+@@ -525,3 +525,8 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
+     const result = await handleForcedSSEToJson({ ...sharedCtx, providerResponse, sourceFormat, targetFormat: providerResponseFormat, customToolNames, toolNameMap, trackDone, appendLog });
+-    if (result) { streamController.handleComplete(); return result; }
++    if (result) {
++      const requestId = providerResponse.headers.get("x-request-id") || providerResponse.headers.get("x-oai-request-id");
++      if (requestId) result.response.headers.set("x-request-id", requestId);
++      streamController.handleComplete();
++      return result;
++    }
+   }
+diff --git a/open-sse/utils/upstreamHeaders.js b/open-sse/utils/upstreamHeaders.js
+index 49ec318..44a95f1 100644
+--- a/open-sse/utils/upstreamHeaders.js
++++ b/open-sse/utils/upstreamHeaders.js
+@@ -1,2 +1,2 @@
+-const FORWARDED = new Set(["retry-after", "x-should-retry"]);
++const FORWARDED = new Set(["retry-after", "x-should-retry", "x-request-id", "x-oai-request-id"]);
+ const FORWARDED_PREFIX = "anthropic-ratelimit-";

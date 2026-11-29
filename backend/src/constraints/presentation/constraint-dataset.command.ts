@@ -27,6 +27,7 @@ interface DatasetAuditOptions {
     constraint: string,
   ) => ModelCallAudit | undefined;
   recordPrompts?: boolean;
+  budgetScope?: string;
 }
 
 export interface DatasetSubmission {
@@ -200,7 +201,9 @@ export async function checkConstraintDataset(
     statement,
   } of submissions) {
     const decisions = await checker(source, constraints, {
-      labId,
+      labId: auditOptions?.budgetScope
+        ? `${auditOptions.budgetScope}:${labId}`
+        : labId,
       submissionId: solution,
       statement,
     });
