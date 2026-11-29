@@ -16,6 +16,7 @@ export type ConstraintUncertainty =
   | "model-timeout"
   | "model-budget-exhausted"
   | "model-provider-error"
+  | "model-input-too-large"
   | "missing-model-context";
 
 export interface ConstraintVerdict {
