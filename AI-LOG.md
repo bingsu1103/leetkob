@@ -1,5 +1,22 @@
 # AI-LOG.md — CSC13114
 
+## 2026-11-29 — AWS demo deployment
+
+Tool: OpenAI Codex.
+Asked for: deploy LeeTKOB and 9Router on the AWS Free Plan demo host.
+Changed: built the current working changes on EC2, served the application over HTTPS, and ran the judge worker and 9Router separately. The public health check passed and a signed synthetic submission returned AC on both sandbox tests.
+Rejected: exposing the router dashboard publicly or transferring local provider secrets. The remote dashboard uses Session Manager port forwarding. After the owner configured the upstream, the EC2 router's usage ledger showed five successful GPT-6.1 Sol requests. This is deployment evidence only; it does not include the dev-set evaluation or upstream request IDs.
+
+## 2026-11-29 — Local 9Router model configuration
+
+Tool: OpenAI Codex.
+Asked for: route semantic constraints through the installed 9Router with GPT-6.1 Sol.
+Kept: sanitized model inputs, structured verdict validation, deadline, TA review and spending caps.
+Changed: checked the local model catalog and selected `cx/gpt-6.1-sol`. An offline transport fixture checks the routed model, evidence and rejection of an oversized prompt before sending.
+Rejected: using the GPT-6.2 alias absent from the installed router or inventing an upstream request ID.
+
+Follow-up: 9Router reported a successful call with 802 input and 67 output tokens, matching the LeeTKOB ledger. The worker rejected the verdict payload. Added explicit JSON instructions on the routed path and tested a single JSON fence, while keeping the same verdict and evidence checks.
+
 ## 2026-11-10 — PA#2 rubric audit and harness design
 
 Tool: OpenAI Codex.
