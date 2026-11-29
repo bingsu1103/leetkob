@@ -5,6 +5,9 @@ import {
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { NextFunction, Request, Response } from "express";
 
+import type { AuthenticatedUser } from "../../domain/user.model.js";
+import { verifyAccessCode } from "./access-code.js";
+import { parseDevelopmentBearerToken } from "./development-bearer-token.parser.js";
 import { ProblemDetailsFilter } from "./problems/problem-details.filter.js";
 
 const DEFAULT_BODY_LIMIT = 400 * 1024;
@@ -42,22 +45,109 @@ function checkBodyType(
   next();
 }
 
+// Authorization and the large parser must agree on which requests this is.
+function labCreationClass(request: {
+  method?: string | undefined;
+  url?: string | undefined;
+}): string | undefined {
+  return request.method === "POST"
+    ? /^\/classes\/([^/]+)\/labs$/.exec(request.url?.split("?")[0] ?? "")?.[1]
+    : undefined;
+}
+
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+function setSecurityHeaders(
+  _request: Request,
+  response: Response,
+  next: NextFunction,
+): void {
+  response.set({
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  });
+  next();
+}
+
+export interface HttpServerOptions {
+  staticRoot?: string | undefined;
+  accessCodeSecret?: string | undefined;
+  authorizeLabCreation: (
+    user: AuthenticatedUser | null,
+    classId: string,
+  ) => void;
+}
+
 export function configureHttpServer(
   app: NestExpressApplication,
-  staticRoot: string | undefined,
+  { staticRoot, accessCodeSecret, authorizeLabCreation }: HttpServerOptions,
 ): void {
+  function requireAccessCode(
+    request: Request,
+    _response: Response,
+    next: NextFunction,
+  ): void {
+    if (accessCodeSecret === undefined) {
+      // Unsigned identities are for local use and never valid behind a proxy.
+      if (
+        request.headers["x-forwarded-for"] !== undefined ||
+        request.headers.forwarded !== undefined
+      )
+        delete request.headers.authorization;
+    } else {
+      const identity = verifyAccessCode(
+        request.headers.authorization,
+        accessCodeSecret,
+      );
+      if (identity === undefined) delete request.headers.authorization;
+      else request.headers.authorization = identity;
+    }
+    next();
+  }
+
+  // Only a TA of the class may make the server read a 20 MiB body.
+  function authorizeLargeBody(
+    request: Request,
+    _response: Response,
+    next: NextFunction,
+  ): void {
+    const classId = labCreationClass(request);
+    try {
+      if (classId !== undefined)
+        authorizeLabCreation(
+          parseDevelopmentBearerToken(request.headers.authorization),
+          decodeURIComponent(classId),
+        );
+      next();
+    } catch (error) {
+      next(error instanceof URIError ? new BadRequestException() : error);
+    }
+  }
+
   app.disable("x-powered-by");
   app.disable("etag");
   app.enable("case sensitive routing");
   app.enable("strict routing");
   app.useGlobalFilters(new ProblemDetailsFilter());
+  app.use(setSecurityHeaders);
+  app.use(requireAccessCode);
+  app.use(authorizeLargeBody);
   app.use(checkBodyType);
   app.useBodyParser("json", {
     limit: LAB_CREATION_BODY_LIMIT,
     strict: false,
     type: (request) =>
-      request.method === "POST" &&
-      /^\/classes\/[^/]+\/labs$/.test(request.url?.split("?")[0] ?? "") &&
+      labCreationClass(request) !== undefined &&
       request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() ===
         "application/json",
   });

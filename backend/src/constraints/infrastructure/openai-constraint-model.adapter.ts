@@ -219,12 +219,16 @@ export function createConfiguredModel({
         latencyMs: 0,
         status: "budget-exhausted",
       };
+      const today = new Date().toISOString();
       const id = budget.reserve(
         context.labId,
-        new Date().toISOString().slice(0, 7),
+        today.slice(0, 7),
         reservation,
         labCap,
         monthCap,
+        today.slice(0, 10),
+        // New labs bring new lab caps, so one day cannot spend the whole month.
+        Math.max(MICRO_USD, Math.floor(monthCap / 5)),
       );
       if (id === undefined) {
         audit?.(record);

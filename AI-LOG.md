@@ -163,3 +163,21 @@ Changed: checker regression tests reproduced writes through a report symlink and
 Changed: fake-provider tests verify name-like literal redaction, exclusion of identity-redacted evidence lines, and handling of a billed response that completes beyond its deadline. The ledger records the charge even when the verdict becomes unsure.
 Verified: the compiled HTTP demo now runs through TA confirmation and Publish. The checker image regenerated all 102 official predictions and routing records byte for byte.
 Verified: Node.js 22.23.5 passed the default gate with 89 tests, the Docker-enabled gate with 114 tests, and the production build.
+
+## 2026-11-29 — PA#3 frontend
+
+Tool: Claude Code with Superpowers and design skills. Google Stitch produced early mockups from text prompts without repository code.
+Changed: added sign-in, lab creation with problem folder import, the student lab, the TA review sheet and Publish on the existing API. A headless Chrome run covered folder import, queued and judged states, another TA's 404, both Publish gates, evidence selection and the published grade.
+Changed: a manual read found that a failed source request could not be retried by selecting the same review item. Selecting an item now always requests its source again.
+Changed: a Codex review of the frontend found that a lost receipt could lead to a duplicate submission, and that switching items allowed an earlier TA decision to overwrite a later one. Unresolved submissions now keep their key across reloads, and one review save runs at a time. The review also led to fixes in import validation, stale publication state, access codes left in browser storage, and keyboard focus.
+Rejected: the Stitch screens invented an email account, plagiarism checks, per-test time and memory, and drafts. The API has none of these, so the screens leave them out.
+Verified: the browser run used the synthetic eval case `sort-three` with the model off and the Docker worker.
+
+## 2026-11-29 — PA#3 security review and hardening
+
+Tool: OpenAI Codex with the open-code-review delegate skill reviewed the project. Claude Code reproduced the findings and wrote the fixes.
+Changed: synthetic probes confirmed that trailing spaces could stall the worker for minutes, one student could fill the queue, five C++ constructs hid a banned call, and an identical resubmission usually escaped review after a confirmed violation. The fixes cover these, request authentication, body authorization, attempt and lab limits, model privacy and daily spend, exit codes, response headers, stale containers, and pinned CI actions. `test/security.test.ts` holds the regressions.
+Changed: existing tests rejected two first attempts, a sanitizer that masked numeric constants and a daily cap below small budgets. The dev set rejected a third, which treated the compiler's array runtime call as an internal variant of `std::array`.
+Changed: a second Codex review of these fixes found a missing rollback on Node 22.12, a path mismatch that bypassed body authorization, unfair turns after a completed claim, and several migration and parsing gaps. The fixes and their regressions are included.
+Rejected: the review's claim that eval fixtures were missing. They were left out of the copy under review. Hiding per-test verdicts was also rejected, as it would remove a documented student result. The attempt limit bounds that disclosure.
+Verified: the Docker-enabled suite passed 188 tests. Model-off predictions and the routing log for the official dev set at `552c811db2d35a23d641bc4fdffc1ac120be1a28` stayed byte for byte identical.

@@ -24,7 +24,7 @@ interface ReviewRow {
 
 const LATEST_AND_REQUIRED = `
   WITH latest AS (
-    SELECT s.id, s.result FROM submissions s
+    SELECT s.id, s.result, s.lab_id, s.student_id FROM submissions s
     WHERE s.rowid IN (
       SELECT MAX(rowid) FROM submissions WHERE lab_id = ? GROUP BY student_id
     )
@@ -40,6 +40,18 @@ const LATEST_AND_REQUIRED = `
     WHERE entry.verdict <> 'pass'
     UNION ALL
     SELECT submission_id, constraint_id FROM pass_rank WHERE rank <= (total + 9) / 10
+    UNION
+    -- A confirmed violation keeps the student's later attempts in review.
+    SELECT entry.submission_id, entry.constraint_id
+    FROM review_entries entry
+    JOIN latest ON latest.id = entry.submission_id
+    JOIN submissions earlier
+      ON earlier.lab_id = latest.lab_id AND earlier.student_id = latest.student_id
+      AND earlier.id <> latest.id
+    JOIN review_entries confirmed
+      ON confirmed.submission_id = earlier.id
+      AND confirmed.constraint_id = entry.constraint_id
+    WHERE json_extract(confirmed.review_json, '$.verdict') = 'violation'
   )
 `;
 
@@ -134,6 +146,15 @@ export class SqliteReviewRepository implements ReviewRepository {
         (submission_id, constraint_id, constraint_json, verdict, decision_json, sample_rank)
       VALUES (?, ?, ?, ?, ?, ?)
     `);
+    // Resubmitting must not buy another draw of the pass sample.
+    const earlierRank = this.db.prepare(`
+      SELECT entry.sample_rank FROM submissions s
+      JOIN submissions earlier
+        ON earlier.lab_id = s.lab_id AND earlier.student_id = s.student_id
+      JOIN review_entries entry ON entry.submission_id = earlier.id
+      WHERE s.id = ? AND entry.constraint_id = ?
+      ORDER BY earlier.rowid DESC LIMIT 1
+    `);
     const byConstraint = new Map(
       decisions.map((decision) => [decision.constraint, decision]),
     );
@@ -144,13 +165,16 @@ export class SqliteReviewRepository implements ReviewRepository {
         method: "model-unavailable",
         evidence: [],
       };
+      const previous = earlierRank.get(submissionId, constraint.id) as
+        | { sample_rank: string }
+        | undefined;
       insert.run(
         submissionId,
         constraint.id,
         JSON.stringify(constraint),
         decision.verdict,
         JSON.stringify(decision),
-        randomUUID(),
+        previous?.sample_rank ?? randomUUID(),
       );
     }
   }

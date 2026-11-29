@@ -1,5 +1,6 @@
 import type { Constraint } from "../../constraints/domain/constraint.model.js";
 import type { JudgeCase } from "../../judging/domain/judge.model.js";
+import type { SubmissionLimits } from "../domain/submission.policy.js";
 import type { SubmissionStatus } from "../domain/submission.model.js";
 
 interface RequestReceipt {
@@ -22,6 +23,7 @@ export interface SubmissionRepository {
     tests: readonly JudgeCase[],
     constraints?: readonly Constraint[],
     statement?: string,
+    limits?: SubmissionLimits,
   ): RequestReceipt;
   read(
     id: string,

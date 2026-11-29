@@ -4,6 +4,8 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import type { LabRepository } from "../application/lab-repository.port.js";
+import { ApplicationError } from "../../shared/application/application.error.js";
+import { MAX_LABS_PER_CLASS } from "../domain/lab-definition.policy.js";
 import { publishLab } from "../domain/lab-lifecycle.policy.js";
 import type { Lab, NewLab } from "../domain/lab.model.js";
 
@@ -35,6 +37,18 @@ export class SqliteLabRepository implements LabRepository {
           PRIMARY KEY (class_id, user_id, role)
         ) STRICT;
       `);
+      this.db.exec("BEGIN IMMEDIATE");
+      const columns = this.db.prepare("PRAGMA table_info(labs)").all();
+      if (!columns.some((column) => column.name === "class_id")) {
+        this.db.exec(`
+          ALTER TABLE labs ADD COLUMN class_id TEXT;
+          UPDATE labs SET class_id = json_extract(record, '$.classId');
+        `);
+      }
+      this.db.exec("COMMIT");
+      this.db.exec(
+        "CREATE INDEX IF NOT EXISTS labs_by_class ON labs (class_id)",
+      );
     } catch (error) {
       this.db.close();
       throw error;
@@ -47,18 +61,31 @@ export class SqliteLabRepository implements LabRepository {
 
   create(definition: NewLab): Lab {
     const lab = { ...definition, id: randomUUID() };
-    this.db
-      .prepare("INSERT INTO labs(id, record) VALUES(?, ?)")
-      .run(lab.id, JSON.stringify(lab));
+    const inserted = this.db
+      .prepare(
+        `
+      INSERT INTO labs(id, record, class_id)
+      SELECT ?, ?, ?
+      WHERE (SELECT COUNT(*) FROM labs WHERE class_id = ?) < ?
+    `,
+      )
+      .run(
+        lab.id,
+        JSON.stringify(lab),
+        lab.classId,
+        lab.classId,
+        MAX_LABS_PER_CLASS,
+      );
+    if (inserted.changes !== 1) throw new ApplicationError("lab-limit");
     return lab;
   }
 
   seedLab(lab: Lab): void {
     this.db
       .prepare(
-        "INSERT INTO labs(id, record) VALUES(?, ?) ON CONFLICT DO NOTHING",
+        "INSERT INTO labs(id, record, class_id) VALUES(?, ?, ?) ON CONFLICT DO NOTHING",
       )
-      .run(lab.id, JSON.stringify(lab));
+      .run(lab.id, JSON.stringify(lab), lab.classId);
   }
 
   findLab(labId: string): Lab | undefined {

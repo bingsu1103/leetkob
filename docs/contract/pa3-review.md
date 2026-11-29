@@ -18,7 +18,10 @@ ends while preserving line breaks and internal whitespace. The policy is
 snapshotted with the tests. The JSON request body limit is 20 MiB. The API
 returns `201` with `id`, `title`, and
 `deadline`. Its `Location` points to the lab. Invalid definitions return
-`400`; a class outside the TA's assignments returns `404`.
+`400`; a class outside the TA's assignments returns `404`. The caller's
+role and class are checked before the body is read, so `401`, `403` and
+`404` take precedence over a malformed body. A class holds at most 200 labs,
+and further labs return `429` with type `lab-limit`.
 
 `GET /labs/{labId}` is available to a TA assigned to the class and students
 enrolled in it. The projection contains `id`, `title`, `statement`,
@@ -45,7 +48,9 @@ enrolled in it. The projection contains `id`, `title`, `statement`,
 Each student's latest attempt is counted regardless of judge verdict. The
 gate waits for latest attempts to finish and for a human decision on every
 violation, every unsure, and the persistent random sample of 10% of passes
-rounded up. An earlier attempt stays available to the TA and does not affect
+rounded up. A resubmission keeps the student's place in that sample. Once a
+TA confirms a violation, the student's later attempts need a decision on
+that constraint. An earlier attempt stays available to the TA and does not affect
 the gate or score.
 
 See [FAQ-01 for class access](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-01-ai-t%E1%BA%A1o-l%E1%BB%9Bp-ai-t%E1%BA%A1o-lab-sinh-vi%C3%AAn-v%C3%A0o-l%E1%BB%9Bp-th%E1%BA%BF-n%C3%A0o)

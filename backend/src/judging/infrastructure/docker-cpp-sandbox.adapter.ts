@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 
 import type { CppFact } from "../../constraints/domain/ban-list.policy.js";
 import type { JudgeSubmission } from "../application/submission-judge.port.js";
+import { trimLineEnds } from "../domain/output-comparison.policy.js";
 import { summarizeJudgeTests } from "../domain/judge-result.policy.js";
 import type { JudgeCase, TestVerdict } from "../domain/judge.model.js";
 import { parseCppFacts } from "./cpp-facts.parser.js";
@@ -16,6 +17,8 @@ const IMAGE = "leetkob-sandbox:pa3";
 const MIB = 1024 * 1024;
 const COMPILE = { seconds: 10, bytes: 8 * MIB } as const;
 const RUN = { seconds: 3, bytes: MIB } as const;
+
+const CPU_LIMIT_MS = 900;
 
 type Docker = ReturnType<typeof dockerClient>;
 type AttachedResult =
@@ -180,14 +183,18 @@ async function runContainer(
     const state = await docker.command(
       "inspect",
       "--format",
-      "{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}",
+      "{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}} {{.State.StartedAt}} {{.State.FinishedAt}}",
       container,
     );
-    const [status, code, oom] = state.split(" ");
+    const [status, code, oom, started, finished] = state.split(" ");
     if (status !== "exited" || code !== String(attached.exitCode)) {
       throw new Error("Docker did not return a completed sandbox run");
     }
-    return { ...attached, oom: oom === "true" };
+    return {
+      ...attached,
+      oom: oom === "true",
+      elapsedMs: Date.parse(finished ?? "") - Date.parse(started ?? ""),
+    };
   } finally {
     if (!removed) await docker.command("rm", "--force", container);
   }
@@ -218,11 +225,10 @@ function matchesOutput(output: Buffer, test: JudgeCase): boolean {
   if (test.outputComparison !== "ignore-trailing-whitespace") {
     return output.equals(Buffer.from(test.expectedOutput));
   }
-  const trimLineEnd = (text: string) => text.replace(/[ \t]+(?=\r?\n|$)/g, "");
   const actual = output.toString("utf8");
   return (
     Buffer.from(actual).equals(output) &&
-    trimLineEnd(actual) === trimLineEnd(test.expectedOutput)
+    trimLineEnds(actual) === trimLineEnds(test.expectedOutput)
   );
 }
 
@@ -249,7 +255,12 @@ export const judgeInDocker: JudgeSubmission = (source, cases) =>
       if (run.reason === "wall") testVerdict = "TLE";
       else if (run.reason === "output") testVerdict = "RE";
       else if (run.oom) testVerdict = "MLE";
-      else if (run.exitCode === 152 || run.exitCode === 137)
+      // shortcut: a program that also idles for the whole CPU budget still reads
+      // as TLE instead of RE, use a supervisor if that label starts to matter.
+      else if (
+        (run.exitCode === 152 || run.exitCode === 137) &&
+        !(run.elapsedMs < CPU_LIMIT_MS)
+      )
         testVerdict = "TLE";
       else if (run.exitCode !== 0) testVerdict = "RE";
       else testVerdict = matchesOutput(run.stdout, test) ? "AC" : "WA";
@@ -266,5 +277,20 @@ export function analyzeCppInDocker(
     if (analysis.reason !== "exited" || analysis.exitCode !== 0)
       return undefined;
     return parseCppFacts(analysis.stdout.toString("utf8"));
+  });
+}
+
+// A worker that died mid-run cannot remove its own stopped containers.
+export function removeStaleContainers(): Promise<void> {
+  return withDocker(async (docker) => {
+    await docker.command(
+      "container",
+      "prune",
+      "--force",
+      "--filter",
+      "label=leetkob.sandbox=pa3",
+      "--filter",
+      "until=2m",
+    );
   });
 }

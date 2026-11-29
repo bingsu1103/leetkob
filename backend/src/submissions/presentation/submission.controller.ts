@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   Inject,
   Param,
@@ -52,6 +53,7 @@ export class SubmissionController {
   }
 
   @Get("submissions/:submissionId")
+  @Header("Cache-Control", "no-store")
   read(@Param("submissionId") submissionId: string, @Req() request: Request) {
     return this.service.read(
       parseDevelopmentBearerToken(request.headers.authorization),

@@ -98,6 +98,17 @@ const PROBLEMS = {
     title: "Reviews closed",
     detail: "The lab has been published.",
   },
+  "submission-limit": {
+    status: 429,
+    title: "Submission limit reached",
+    detail:
+      "Wait for earlier attempts to be judged, or stop if the lab's attempts are used up.",
+  },
+  "lab-limit": {
+    status: 429,
+    title: "Lab limit reached",
+    detail: "The class has reached its limit of labs.",
+  },
 } satisfies Record<
   ApplicationErrorCode,
   { status: number; slug?: string; title: string; detail: string }
