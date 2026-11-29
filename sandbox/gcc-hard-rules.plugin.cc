@@ -2,6 +2,11 @@
 #include "plugin-version.h"
 #include "cp/cp-tree.h"
 #include "c-family/c-pragma.h"
+#include "cgraph.h"
+#include "stringpool.h"
+#include "attribs.h"
+#include "langhooks.h"
+#include "tree-iterator.h"
 
 #include <cstdio>
 #include <cstring>
@@ -87,12 +92,37 @@ tree referenced_function(tree value) {
     return TREE_CODE(value) == FUNCTION_DECL ? value : nullptr;
 }
 
-void inspect_declaration(tree decl) {
+tree emit_addresses(tree* node, int*, void* data) {
+    if (TREE_CODE(*node) == ADDR_EXPR) {
+        emit_declaration(*static_cast<int*>(data), "address", referenced_function(*node));
+    }
+    return nullptr;
+}
+
+// Assembler names and symbol aliases can bind a declaration to a banned function.
+void inspect_symbol(tree decl, int line) {
+    if (TREE_CODE(decl) != FUNCTION_DECL && TREE_CODE(decl) != VAR_DECL) return;
+    const tree attributes = DECL_ATTRIBUTES(decl);
+    const bool renamed = HAS_DECL_ASSEMBLER_NAME_P(decl) && DECL_ASSEMBLER_NAME_SET_P(decl) &&
+        IDENTIFIER_POINTER(DECL_ASSEMBLER_NAME(decl))[0] == '*';
+    const bool aliased = lookup_attribute("alias", attributes) ||
+        lookup_attribute("weakref", attributes) || lookup_attribute("ifunc", attributes);
+    const bool mangled = DECL_NAME(decl) && DECL_LANG_SPECIFIC(decl) && DECL_EXTERN_C_P(decl) &&
+        std::strncmp(IDENTIFIER_POINTER(DECL_NAME(decl)), "_Z", 2) == 0;
+    if (renamed || aliased || mangled) emit(line, "opaque", "symbol");
+}
+
+void inspect_declaration(tree decl, bool live_initializer = true) {
     if (!decl || !DECL_P(decl) || DECL_ARTIFICIAL(decl)) return;
     const int line = source_line(DECL_SOURCE_LOCATION(decl));
     if (line == 0) return;
+    int address_line = line;
+    inspect_symbol(decl, line);
     inspect_type(TREE_TYPE(decl), line);
     if (TREE_CODE(decl) == VAR_DECL) {
+        if (live_initializer && DECL_INITIAL(decl) && DECL_INITIAL(decl) != error_mark_node) {
+            cp_walk_tree_without_duplicates(&DECL_INITIAL(decl), emit_addresses, &address_line);
+        }
         emit_declaration(line, "reference", referenced_function(DECL_INITIAL(decl)));
     }
 }
@@ -101,6 +131,7 @@ struct FunctionScan {
     tree function;
     bool genericized;
     std::unordered_set<tree> possibly_written;
+    std::unordered_set<tree> overwritten;
 };
 
 tree record_pointer_writes(tree* node, int*, void* data) {
@@ -112,6 +143,35 @@ tree record_pointer_writes(tree* node, int*, void* data) {
         if (TREE_CODE(target) == VAR_DECL) {
             static_cast<FunctionScan*>(data)->possibly_written.insert(target);
         }
+    }
+    return nullptr;
+}
+
+tree peel_statement(tree statement) {
+    while (statement && (TREE_CODE(statement) == EXPR_STMT || TREE_CODE(statement) == CLEANUP_POINT_EXPR ||
+                         TREE_CODE(statement) == CONVERT_EXPR || TREE_CODE(statement) == NOP_EXPR ||
+                         TREE_CODE(statement) == NON_LVALUE_EXPR)) {
+        statement = TREE_OPERAND(statement, 0);
+    }
+    return statement;
+}
+
+// An initializer is dead only if the very next statement stores another function.
+tree record_overwritten(tree* node, int*, void* data) {
+    if (TREE_CODE(*node) != STATEMENT_LIST) return nullptr;
+    tree declared = nullptr;
+    for (auto i = tsi_start(*node); !tsi_end_p(i); tsi_next(&i)) {
+        tree statement = peel_statement(tsi_stmt(i));
+        if (!statement || TREE_CODE(statement) == DEBUG_BEGIN_STMT) continue;
+        if (declared && TREE_CODE(statement) == MODIFY_EXPR &&
+            tree_strip_any_location_wrapper(TREE_OPERAND(statement, 0)) == declared && referenced_function(TREE_OPERAND(statement, 1))) {
+            auto& overwritten = static_cast<FunctionScan*>(data)->overwritten;
+            overwritten.insert(declared);
+            tree initializer = DECL_INITIAL(declared);
+            if (initializer) STRIP_NOPS(initializer);
+            if (initializer) overwritten.insert(initializer);
+        }
+        declared = TREE_CODE(statement) == DECL_EXPR ? DECL_EXPR_DECL(statement) : nullptr;
     }
     return nullptr;
 }
@@ -145,6 +205,13 @@ tree scan_node(tree* node, int*, void* data) {
     }
     case ADDR_EXPR:
         emit_declaration(line, "reference", referenced_function(expr));
+        if (!context.overwritten.count(expr)) {
+            emit_declaration(line ? line : source_line(DECL_SOURCE_LOCATION(context.function)),
+                             "address", referenced_function(expr));
+        }
+        break;
+    case ASM_EXPR:
+        emit(line ? line : source_line(DECL_SOURCE_LOCATION(context.function)), "opaque", "asm");
         break;
     case FOR_STMT:
     case RANGE_FOR_STMT:
@@ -166,7 +233,7 @@ tree scan_node(tree* node, int*, void* data) {
         break;
     }
     case DECL_EXPR:
-        inspect_declaration(DECL_EXPR_DECL(expr));
+        inspect_declaration(DECL_EXPR_DECL(expr), !context.overwritten.count(DECL_EXPR_DECL(expr)));
         break;
     default:
         break;
@@ -176,7 +243,10 @@ tree scan_node(tree* node, int*, void* data) {
 }
 
 void finish_declaration(void* data, void*) {
-    inspect_declaration(static_cast<tree>(data));
+    auto decl = static_cast<tree>(data);
+    // The function scan decides whether an automatic variable's initializer is used.
+    const bool automatic = VAR_P(decl) && DECL_FUNCTION_SCOPE_P(decl) && !TREE_STATIC(decl);
+    inspect_declaration(decl, !automatic);
 }
 
 void scan_function(void* data, void* genericized) {
@@ -187,7 +257,8 @@ void scan_function(void* data, void* genericized) {
     }
     tree body = DECL_SAVED_TREE(function);
     if (!body) return;
-    FunctionScan context{function, genericized != nullptr, {}};
+    FunctionScan context{function, genericized != nullptr, {}, {}};
+    cp_walk_tree_without_duplicates(&body, record_overwritten, &context);
     cp_walk_tree_without_duplicates(&body, record_pointer_writes, &context);
     cp_walk_tree_without_duplicates(&body, scan_node, &context);
 }
@@ -228,6 +299,18 @@ void verify_source_locations(void*, void*) {
     }
 }
 
+decltype(lang_hooks.parse_file) parse_source;
+
+// The symbol table drops its assembly nodes before PLUGIN_FINISH_UNIT.
+void parse_and_inspect_assembly() {
+    parse_source();
+    for (auto* node = symtab->first_asm_symbol(); node; node = node->next) {
+        // <iostream> carries this one directive.
+        const std::string text(TREE_STRING_POINTER(node->asm_str));
+        if (text != ".globl _ZSt21ios_base_library_initv") emit(1, "opaque", "asm");
+    }
+}
+
 void start_unit(void*, void*) {
     auto* callbacks = cpp_get_callbacks(parse_in);
     prior_include = callbacks->include;
@@ -239,6 +322,8 @@ int plugin_init(plugin_name_args* args, plugin_gcc_version* version) {
     if (!plugin_default_version_check(version, &gcc_version)) return 1;
     register_callback(args->base_name, PLUGIN_START_UNIT, start_unit, nullptr);
     register_callback(args->base_name, PLUGIN_FINISH, verify_source_locations, nullptr);
+    parse_source = lang_hooks.parse_file;
+    lang_hooks.parse_file = parse_and_inspect_assembly;
     register_callback(args->base_name, PLUGIN_FINISH_DECL, finish_declaration, nullptr);
     register_callback(args->base_name, PLUGIN_FINISH_PARSE_FUNCTION, scan_function, nullptr);
     static int genericized;

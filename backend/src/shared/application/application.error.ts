@@ -15,7 +15,9 @@ export type ApplicationErrorCode =
   | "submission-not-found"
   | "review-not-found"
   | "invalid-review"
-  | "reviews-closed";
+  | "reviews-closed"
+  | "submission-limit"
+  | "lab-limit";
 
 export class ApplicationError extends Error {
   constructor(

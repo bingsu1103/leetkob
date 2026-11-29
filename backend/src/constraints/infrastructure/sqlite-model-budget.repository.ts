@@ -25,6 +25,16 @@ export class SqliteModelBudget {
         CREATE INDEX IF NOT EXISTS model_cost_by_month
           ON model_cost_reservations (month);
       `);
+      this.db.exec("BEGIN IMMEDIATE");
+      const columns = this.db
+        .prepare("PRAGMA table_info(model_cost_reservations)")
+        .all();
+      if (!columns.some((column) => column.name === "day")) {
+        this.db.exec(
+          "ALTER TABLE model_cost_reservations ADD COLUMN day TEXT NOT NULL DEFAULT ''",
+        );
+      }
+      this.db.exec("COMMIT");
     } catch (error) {
       this.db.close();
       throw error;
@@ -37,22 +47,40 @@ export class SqliteModelBudget {
     cost: number,
     labCap: number,
     monthCap: number,
+    day = "",
+    dayCap = monthCap,
   ): number | bigint | undefined {
-    // One write checks both balances and reserves the cost across all workers.
+    // One write checks every balance and reserves the cost across all workers.
     const result = this.db
       .prepare(
         `
-      INSERT INTO model_cost_reservations (lab_id, month, cost_micro_usd)
-      SELECT ?, ?, ?
+      INSERT INTO model_cost_reservations (lab_id, month, cost_micro_usd, day)
+      SELECT ?, ?, ?, ?
       WHERE COALESCE((
         SELECT SUM(cost_micro_usd) FROM model_cost_reservations WHERE lab_id = ?
       ), 0) <= ?
       AND COALESCE((
         SELECT SUM(cost_micro_usd) FROM model_cost_reservations WHERE month = ?
       ), 0) <= ?
+      AND COALESCE((
+        SELECT SUM(cost_micro_usd) FROM model_cost_reservations
+        WHERE month = ? AND day IN (?, '')
+      ), 0) <= ?
     `,
       )
-      .run(labId, month, cost, labId, labCap - cost, month, monthCap - cost);
+      .run(
+        labId,
+        month,
+        cost,
+        day,
+        labId,
+        labCap - cost,
+        month,
+        monthCap - cost,
+        month,
+        day,
+        dayCap - cost,
+      );
     return result.changes === 1 ? result.lastInsertRowid : undefined;
   }
 

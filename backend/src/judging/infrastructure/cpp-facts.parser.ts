@@ -13,7 +13,9 @@ export function parseCppFacts(output: string): readonly CppFact[] | undefined {
         kind !== "reference" &&
         kind !== "type" &&
         kind !== "statement" &&
-        kind !== "header") ||
+        kind !== "header" &&
+        kind !== "address" &&
+        kind !== "opaque") ||
       !Number.isSafeInteger(line) ||
       line < 1 ||
       (library !== "0" && library !== "1") ||

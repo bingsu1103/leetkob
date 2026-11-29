@@ -1,6 +1,8 @@
 import type { Constraint } from "../../constraints/domain/constraint.model.js";
 import type { JudgeCase } from "../../judging/domain/judge.model.js";
 
+export const MAX_LABS_PER_CLASS = 200;
+
 interface LabDefinition {
   title: string;
   statement: string;

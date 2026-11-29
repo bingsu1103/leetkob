@@ -4,12 +4,26 @@ import { resolve } from "node:path";
 import { createHttpApi } from "./http-api.factory.js";
 import { judgeDatabasePath } from "./judge-database.configuration.js";
 import { SqliteLabRepository } from "../labs/infrastructure/sqlite-lab.repository.js";
+import { MIN_SECRET_LENGTH } from "../shared/presentation/http/access-code.js";
 import { SqliteSubmissionQueue } from "../submissions/infrastructure/sqlite-submission-queue.adapter.js";
 
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
 const host = process.env.HOST ?? "127.0.0.1";
 if (host !== "127.0.0.1" && host !== "::1") {
   throw new Error("The development API requires a loopback interface");
+}
+
+const accessCodeSecret = process.env.ACCESS_CODE_SECRET || undefined;
+if (process.env.NODE_ENV === "production" && accessCodeSecret === undefined) {
+  throw new Error("A production API requires ACCESS_CODE_SECRET");
+}
+if (
+  accessCodeSecret !== undefined &&
+  accessCodeSecret.length < MIN_SECRET_LENGTH
+) {
+  throw new Error(
+    `ACCESS_CODE_SECRET needs at least ${MIN_SECRET_LENGTH} characters`,
+  );
 }
 
 process.umask(0o077);
@@ -41,6 +55,7 @@ const app = await createHttpApi({
   queue,
   reviews: queue.reviews,
   logger: true,
+  ...(accessCodeSecret === undefined ? {} : { accessCodeSecret }),
   ...(existsSync(staticRoot) ? { staticRoot } : {}),
 });
 app.enableShutdownHooks();

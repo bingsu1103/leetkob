@@ -6,6 +6,7 @@ import { judgeNextSubmission } from "../judging/application/judge-next-submissio
 import {
   analyzeCppInDocker,
   judgeInDocker,
+  removeStaleContainers,
 } from "../judging/infrastructure/docker-cpp-sandbox.adapter.js";
 import { SqliteSubmissionQueue } from "../submissions/infrastructure/sqlite-submission-queue.adapter.js";
 import { judgeDatabasePath } from "./judge-database.configuration.js";
@@ -27,10 +28,23 @@ const stop = () => {
 };
 process.once("SIGINT", stop);
 process.once("SIGTERM", stop);
+const CLEANUP_MS = 60_000;
+let nextCleanup = 0;
+async function cleanUp() {
+  if (Date.now() < nextCleanup) return;
+  nextCleanup = Date.now() + CLEANUP_MS;
+  try {
+    await removeStaleContainers();
+  } catch (error) {
+    console.error("Could not remove stale sandbox containers.", error);
+  }
+}
+
 console.info("Judge worker ready");
 
 try {
   while (!stopping) {
+    await cleanUp();
     try {
       if (await judgeNextSubmission(queue, judgeInDocker, checkConstraints))
         continue;

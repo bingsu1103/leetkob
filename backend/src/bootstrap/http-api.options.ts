@@ -9,4 +9,5 @@ export interface HttpApiOptions {
   queue?: SubmissionRepository;
   reviews?: ReviewRepository;
   staticRoot?: string;
+  accessCodeSecret?: string;
 }

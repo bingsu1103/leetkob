@@ -45,6 +45,21 @@ See [the backend structure and submission flow](docs/architecture.md).
 The local demo uses deterministic authorization, such as
 `Authorization: Bearer student:demo-student`.
 
+A public deployment must set `ACCESS_CODE_SECRET` to a random value of at
+least 32 characters in the API's secret store. The API then accepts only
+signed access codes and rejects the plain development identities with `401`.
+Without a secret the API refuses to start under `NODE_ENV=production` and
+ignores identities on requests that carry `X-Forwarded-For` or `Forwarded`.
+After a build, print the codes for the demo accounts with:
+
+```bash
+ACCESS_CODE_SECRET=... node scripts/access-code.mjs ta:demo-ta student:demo-student
+```
+
+Codes do not expire. Changing the secret revokes all of them. Terminate TLS
+in a reverse proxy that forwards to the loopback API, and limit request rate,
+concurrent uploads, and body-read time there.
+
 ## PA#3 queue, worker and sandbox
 
 Build the C++17 image on a Linux Docker Engine with cgroup v2 and CPU, memory,
@@ -115,7 +130,10 @@ after an `AC` verdict. The GCC plugin reads resolved C++ declarations and
 statement nodes inside the existing Docker sandbox. It matches backticked
 names in `Do not use` and `Do not call` constraints and records exact source
 lines. It resolves direct calls and local function pointers with an unchanged
-initializer. More general indirect targets may remain unresolved. The student
+initializer. Code that can hide a banned call yields `unsure`: the address of
+a banned function, assembler names and symbol aliases, assembly, dynamic
+symbol lookup, and internal variants of a banned library function. A sentence
+that lists an exception beside backticked names is also `unsure`. The student
 status API exposes the judging verdict. Constraint decisions stay in the
 [TA review and grade workflow](docs/contract/pa3-review.md).
 
@@ -197,7 +215,8 @@ local ledger reserves spend before each request. Configure
 up to `5`, and `MODEL_SPENDING_CAP_USD_PER_LAB` up to `0.50`. The worker and
 host checker use the same SQLite ledger when they share `JUDGE_DB_PATH`.
 The adapter reserves USD 0.309216 per call for the largest billable request.
-A cap below this reservation keeps semantic verdicts at `unsure`. Verified
+One day can reserve at most a fifth of the monthly cap, and at least USD 1,
+so new labs cannot spend the month at once. A cap below this reservation keeps semantic verdicts at `unsure`. Verified
 usage replaces the reservation after the request. Use `MODEL_OFF=1` for offline
 runs.
 

@@ -7,6 +7,7 @@ import {
 } from "@nestjs/platform-express";
 
 import type { HttpApiOptions } from "./http-api.options.js";
+import { requireClassTa } from "../labs/application/create-lab.use-case.js";
 import { LabsModule } from "../labs/labs.module.js";
 import { ReviewsModule } from "../reviews/reviews.module.js";
 import { HealthController } from "../shared/presentation/http/health.controller.js";
@@ -34,7 +35,12 @@ export async function createHttpApi(
     bodyParser: false,
     ...(options.logger ? {} : { logger: false }),
   });
-  configureHttpServer(app, options.staticRoot);
+  configureHttpServer(app, {
+    staticRoot: options.staticRoot,
+    accessCodeSecret: options.accessCodeSecret,
+    authorizeLabCreation: (user, classId) =>
+      requireClassTa(store, user, classId),
+  });
   await app.init();
   return app;
 }

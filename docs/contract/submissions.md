@@ -18,6 +18,12 @@ snapshots that lab's judge tests. A published lab is closed to new
 submissions. A request received before the deadline remains eligible to
 be judged after the deadline.
 
+A student may have five attempts waiting per lab, 50 waiting across labs,
+and 50 attempts per lab in total. At most 1,000 attempts may wait across the service. A new key
+beyond a limit returns `429` and creates no row. A replay of a known key
+is never limited. The worker takes turns and serves the student and lab
+that have waited longest since their last turn.
+
 An accepted request and a replay with the same source both return
 `202 Accepted` and the original receipt, including after the deadline.
 Keys are scoped to a student and lab. Reusing a key with changed source
@@ -71,6 +77,7 @@ identifies the request path.
 | `lab-not-found`           | 404         | The lab is absent or outside the student's classes.   |
 | `submission-not-found`    | 404         | The submission is absent or outside visibility.       |
 | `invalid-submission`      | 400         | The source, body shape or idempotency key is invalid. |
+| `submission-limit`        | 429         | A waiting or total attempt limit is reached.          |
 | `submissions-closed`      | 409         | The deadline has passed or the lab is published.      |
 | `judging-unavailable`     | 409         | The lab has no judge tests.                           |
 | `idempotency-conflict`    | 409         | The key belongs to a different source.                |

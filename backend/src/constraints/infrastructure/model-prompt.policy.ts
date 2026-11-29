@@ -115,7 +115,14 @@ function redactCppNames(source: string): string {
           : token.startsWith('"')
             ? token.slice(1, -1)
             : "";
-      return name.test(contents.trim())
+      // Student numbers hide in identifiers, and prose in literals can name anyone.
+      if (/^[a-zA-Z_]/.test(token) && !/["']/.test(token))
+        return original.replace(/\d{7,}/g, "redacted");
+      const prose = contents.match(/\p{L}{2,}/gu)?.length ?? 0;
+      return name.test(contents.trim()) ||
+        prose >= 5 ||
+        /(?<!\d)(?:\+84|0)\d(?:[ .-]?\d){8}(?!\d)/.test(contents) ||
+        (prose > 0 && /\d{7,}/.test(contents))
         ? '"[redacted]"' + original.replace(/[^\r\n]/g, "")
         : original;
     },
@@ -149,7 +156,8 @@ function stripIdentities(
   );
   return redactMatches(
     maskedFields,
-    /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu,
+    // The lookbehind keeps a long run without an @ linear.
+    /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}|(?<!\d)(?:\+84|0)(?:[ .-]?\d){9}(?!\d)/gu,
     cpp,
     (original) => original.replace(/[^\r\n]+/g, "[redacted]"),
   );

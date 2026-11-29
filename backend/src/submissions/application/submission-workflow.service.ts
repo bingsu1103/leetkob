@@ -1,6 +1,9 @@
 import { submissionsClosed } from "../../labs/domain/lab-lifecycle.policy.js";
 import type { SubmissionStatus } from "../domain/submission.model.js";
-import { isValidSource } from "../domain/submission.policy.js";
+import {
+  isValidSource,
+  SUBMISSION_LIMITS,
+} from "../domain/submission.policy.js";
 import type { AuthenticatedUser } from "../../shared/domain/user.model.js";
 import { ApplicationError } from "../../shared/application/application.error.js";
 import type { LabRepository } from "../../labs/application/lab-repository.port.js";
@@ -61,6 +64,7 @@ export class SubmissionWorkflowService {
         lab.tests,
         lab.constraints,
         lab.statement,
+        SUBMISSION_LIMITS,
       );
     }
     if (!receipt.matches) throw new ApplicationError("idempotency-conflict");
