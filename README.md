@@ -230,6 +230,17 @@ beside provider request IDs, model, token counts, latency, and estimated cost.
 
 Model credentials live only in the deployment secret store. They must never enter Git history, logs, prompts, or the code-judging sandbox.
 
+For the local 9Router route, set `MODEL_PROVIDER=9router` and
+`MODEL_NAME=cx/gpt-6.1-sol`. The worker sends requests to loopback port
+20128 and uses the 9Router API key supplied as `MODEL_API_KEY`. Verify that
+the router lists this model and configure its upstream account's spending
+limit before using it. Use the direct model route with upstream fallback
+disabled. The worker retains the same monthly and per-lab caps and reserves
+USD 0.470480 per call, using upper estimates of USD 2.50 per million input
+tokens and USD 10 per million output tokens. Router accounting is an estimate,
+not an upstream bill. Record any missing request ID as missing and verify
+upstream request IDs separately for PA#3 evidence.
+
 ## Branch gate
 
 `main` must require the GitHub Actions check named `quality-gate`, require a pull request and one approval, dismiss stale approvals, require conversation resolution, block force pushes/deletion, and apply the rule to administrators. Evidence links belong in `PA2.md`.
