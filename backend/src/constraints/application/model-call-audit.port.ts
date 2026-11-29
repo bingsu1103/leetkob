@@ -15,5 +15,6 @@ export interface ModelCallAudit {
     | "invalid-response"
     | "provider-error"
     | "timeout"
+    | "input-too-large"
     | "budget-exhausted";
 }

@@ -32,6 +32,7 @@ const reasonLabels: Record<string, string> = {
   "model-timeout": "Mô hình trả lời quá thời gian.",
   "model-budget-exhausted": "Đã hết ngân sách gọi mô hình.",
   "model-provider-error": "Dịch vụ mô hình gặp lỗi.",
+  "model-input-too-large": "Dữ liệu vượt giới hạn gửi tới mô hình.",
   "missing-model-context": "Thiếu dữ liệu để gọi mô hình.",
 };
 
