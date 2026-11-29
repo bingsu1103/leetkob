@@ -1,5 +1,12 @@
 # AI-LOG.md — CSC13114
 
+## 2026-11-29 — PA#3 submission preparation
+
+Tool: OpenAI Codex with Superpowers.
+Changed: recorded the public deployment and demo video, bundled the exact published dev-set tree, and reran the offline checker and local Docker suite. Public HTTPS probes and YouTube metadata confirmed reachability and the recording length.
+Rejected: treating demo account identities as signed deployment codes, and treating router activity without upstream request IDs as a completed live dev-set eval.
+Verified: the rebuilt Docker suite passed 193 tests. The offline checker reproduced all 102 official predictions and routing records byte for byte.
+
 ## 2026-11-29 — AWS demo deployment
 
 Tool: OpenAI Codex.

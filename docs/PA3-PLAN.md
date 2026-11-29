@@ -54,4 +54,11 @@ Lần eval đầu tiên cần báo cáo trung thực. Ngưỡng eval cho toàn c
 - [x] Chuẩn bị hướng dẫn local, báo cáo tự chấm dự thảo và [bằng chứng model-off](evidence/pa3-model-off/). Xem [PA3.md](../PA3.md).
 - [x] Rà soát cuối, chạy build, 89 test mặc định và 114 test với Docker. Chia thay đổi thành các commit local theo từng phần.
 - [ ] Chạy model thật và lưu request ID, chi phí đo được cùng báo cáo eval khi có project và cấu hình đã được duyệt.
-- [ ] Chốt tag CI, deployment, video và ZIP khi chuyển sang giai đoạn nộp. Đợt này chỉ chạy local.
+- [ ] Chốt tag CI và ZIP khi hoàn tất hồ sơ nộp.
+
+## Chuẩn bị hồ sơ 2026-11-29
+
+- [x] Xác nhận deployment trả HTTP 200 và video dài 4 phút 48 giây. Ghi hai liên kết vào [PA3.md](../PA3.md).
+- [x] Đóng gói [dev set chính thức](../dev-set/) nguyên cây Git ở commit `552c811` và kiểm lại Docker checker model-off.
+- [ ] Xác minh năm mã demo có chữ ký của deployment để giảng viên dùng thử.
+- [ ] Bổ sung bằng chứng eval model thật với request ID từ upstream khi có.

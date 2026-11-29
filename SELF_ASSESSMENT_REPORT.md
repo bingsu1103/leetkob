@@ -1,21 +1,21 @@
-# Self-assessment draft — PA#3
+# Self-assessment — PA#3
 
-Local assessment draft. Final submission points depend on the actual
-tag, CI, deployment, and recorded provider run.
+Team 23120205, 23120207, and 23120231.
 
-| Criterion                        |     Max | Draft claim | Evidence                                                                                                                                                                                                  |
-| -------------------------------- | ------: | ----------: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. End-to-end flow               |      15 |          10 | [Local demo](PA3.md#run-the-local-flow) creates the official lab via HTTP and judges three submissions, shows the TA review view, and checks cross-class 404.                                             |
-| 2. Queue and sandbox             |      20 |          16 | [Sandbox tests](test/sandbox.test.ts) cover nine probes and worker recovery locally. [CI configuration](.github/workflows/ci.yml) enables the Docker suite, with the tag run pending.                     |
-| 3. Hard rules first              |      15 |          15 | [Model-off evidence](docs/evidence/pa3-model-off/) has 55/55 decided ban-list pairs, 15 violations with valid evidence, and 0 wrongful deductions.                                                        |
-| 4. Semantic model                |      20 |           0 | [Provider and budget tests](test/model-constraints.test.ts) use fake responses and offline transport. The live provider run is pending.                                                                   |
-| 5. Limits and review queue       |      10 |          10 | [Model tests](test/model-constraints.test.ts) cover invalid schema and timeout; [review contract tests](test/review-contract.test.ts) verify TA-only visibility, evidence validation, and Publish gating. |
-| 6. Checker and first eval        |      10 |           7 | [Offline image](checker/Dockerfile), [first offline run](docs/evidence/pa3-model-off/), and [five synthetic cases](eval-cases/). Live rescoring evidence is pending.                                      |
-| 7. Tests first and split commits |       5 |           2 | Sandbox, queue and hard rules have distinct commits. The later local commits group the model, judging output, review workflow, and offline checker with their tests.                                      |
-| 8. AI log                        |       5 |           5 | [AI-LOG.md](AI-LOG.md) records concrete decisions, regressions, and checks.                                                                                                                               |
-| **Total**                        | **100** |      **65** | Provisional local assessment.                                                                                                                                                                             |
+| Criterion                        |     Max |  Claim | Evidence                                                                                                                                                                                                      |
+| -------------------------------- | ------: | -----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. End-to-end flow               |      15 |     10 | [Public deployment and recording](PA3.md), [health and video metadata](docs/evidence/pa3-submission-verification.md), and [local workflow through Publish](docs/evidence/pa3-model-off/local-demo.txt).       |
+| 2. Queue and sandbox             |      20 |     16 | [Sandbox tests](test/sandbox.test.ts) cover the nine probes and worker recovery; [local and CI evidence](docs/evidence/pa3-submission-verification.md).                                                       |
+| 3. Hard rules first              |      15 |     15 | [Official model-off run](docs/evidence/pa3-model-off/) decides all 55 ban-list pairs, finds 15 violations with valid evidence, and records zero wrongful deductions.                                          |
+| 4. Semantic model                |      20 |      0 | [Router integration and deployment log](AI-LOG.md#2026-11-29--aws-demo-deployment) and [offline model tests](test/model-constraints.test.ts). The recorded dev-set run with upstream request IDs is pending.  |
+| 5. Limits and review queue       |      10 |     10 | [Model tests](test/model-constraints.test.ts) exercise schema and timeout; [review contract tests](test/review-contract.test.ts) exercise TA-only access and Publish gating.                                  |
+| 6. Checker and first eval        |      10 |      7 | [Offline image](checker/Dockerfile), [official scorer report](docs/evidence/pa3-model-off/eval.txt), [pinned dev set](dev-set/), and [five synthetic cases](eval-cases/). Live rescoring evidence is pending. |
+| 7. Tests first and split commits |       5 |      2 | The history includes distinct queue, sandbox, hard rules, and semantic model commits with tests, including `8d6ca06`, `2a6d435`, `9657656`, and `b260c88`.                                                    |
+| 8. AI log                        |       5 |      5 | [AI-LOG.md](AI-LOG.md) records tools, specific regressions, rejected proposals, and verification.                                                                                                             |
+| **Total**                        | **100** | **65** |                                                                                                                                                                                                               |
 
-## Pending evidence
+## What remains open
 
-Live model requests and a measured cost profile, public deployment and video,
-tag CI, and the submission archive remain pending.
+Signed public demo codes and the upstream-request-ID dev-set report remain
+pending. The report uses verified model-off metrics and the published
+deployment and recording links.

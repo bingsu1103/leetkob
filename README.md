@@ -33,6 +33,10 @@ npm test
 
 Or run the complete local gate with `npm run check`. `npm test` enforces coverage thresholds in addition to running tests.
 
+After `npm ci`, the default checks and production build run offline. Prepare
+the pinned Docker base images before disconnecting to run the sandbox or the
+offline checker image.
+
 ## Architecture
 
 The application is split into a NestJS backend in `backend/`, a React frontend in
@@ -137,15 +141,13 @@ that lists an exception beside backticked names is also `unsure`. The student
 status API exposes the judging verdict. Constraint decisions stay in the
 [TA review and grade workflow](docs/contract/pa3-review.md).
 
-Reproduce the hard-rule run using the
-[official dev set](https://github.com/fithcmus/awad-leetkob-eval).
+Reproduce the hard-rule run using the bundled [official dev set](dev-set/)
+at upstream commit `552c811db2d35a23d641bc4fdffc1ac120be1a28`.
 
 ```bash
-git clone https://github.com/fithcmus/awad-leetkob-eval.git /tmp/leetkob-eval
-git -C /tmp/leetkob-eval checkout --detach 552c811db2d35a23d641bc4fdffc1ac120be1a28
 docker build --tag leetkob-sandbox:pa3 sandbox
-MODEL_OFF=1 npm run check:constraints -- /tmp/leetkob-eval /tmp/leetkob-predictions.jsonl /tmp/leetkob-call-log.jsonl
-node /tmp/leetkob-eval/eval.mjs --data /tmp/leetkob-eval --predictions /tmp/leetkob-predictions.jsonl
+MODEL_OFF=1 npm run check:constraints -- dev-set /tmp/leetkob-predictions.jsonl /tmp/leetkob-call-log.jsonl
+node dev-set/eval.mjs --data dev-set --predictions /tmp/leetkob-predictions.jsonl
 ```
 
 The checker reads each problem's statement and constraints and the C++ source.
@@ -168,8 +170,8 @@ run the checker with the network disabled.
 ```bash
 npm run build
 docker build --network none -f checker/Dockerfile -t leetkob-checker:pa3 .
-node checker/run.mjs /tmp/leetkob-eval /tmp/leetkob-predictions.jsonl /tmp/leetkob-call-log.jsonl
-node /tmp/leetkob-eval/eval.mjs --data /tmp/leetkob-eval --predictions /tmp/leetkob-predictions.jsonl
+node checker/run.mjs dev-set /tmp/leetkob-predictions.jsonl /tmp/leetkob-call-log.jsonl
+node dev-set/eval.mjs --data dev-set --predictions /tmp/leetkob-predictions.jsonl
 ```
 
 The wrapper streams dataset inputs to a non-root checker container with no
@@ -185,7 +187,7 @@ the same public dataset.
 ```bash
 docker build --tag leetkob-sandbox:pa3 sandbox
 npm run build
-node scripts/demo-pa3.mjs /tmp/leetkob-eval
+node scripts/demo-pa3.mjs dev-set
 ```
 
 The script creates the `sort-merge` lab through the TA API, enqueues three
