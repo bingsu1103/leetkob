@@ -1,0 +1,7 @@
+[
+  {
+    "id": "C1",
+    "text": "Compute the sum with the closed-form formula n*(n+1)/2 or an algebraically equivalent expression. Iterating over individual integers or recursively summing them violates this constraint.",
+    "deduction": 2
+  }
+]
