@@ -249,3 +249,9 @@ Verified: the Docker-enabled suite passed 188 tests. Model-off predictions and t
 - **Rejected** Treating an integration branch's model-off CI report as proof
   of PA#4 live results. The workflow configuration and its documented
   baseline show why the reports measure different behavior.
+
+- **Changed** The functional judge returned WA for the ten new source
+  fixtures because their last output line had no newline. The fixtures now
+  emit it, and the sandbox test checks all ten. Loading the Docker adapter
+  inside the sandbox-enabled test kept the default coverage gate valid
+  when Docker tests are disabled.

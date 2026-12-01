@@ -278,8 +278,9 @@ the real Docker sandbox tests, first build `leetkob-sandbox:pa3`, then run
 `JUDGE_SANDBOX_TEST=1 npm test`. The tests use fake model responses.
 
 The `constraint-eval` job checks fresh predictions from both `dev-set` and
-`pa4-cases` using the published `dev-set/eval.mjs`. It takes the OpenAI
-project key from the Actions secret `PA4_MODEL_API_KEY`. To reproduce it on a
+`pa4-cases` using the published `dev-set/eval.mjs`. It takes the provider key from the
+Actions secret `PA4_MODEL_API_KEY` and the provider and HTTPS URL from
+`PA4_MODEL_PROVIDER` and `PA4_MODEL_ENDPOINT`. To reproduce it on a
 trusted host with the sandbox image available and the key already injected,
 run `npm run build` and `bash scripts/eval-pa4.sh tmp/pa4-eval 3`.
 
@@ -299,10 +300,20 @@ The model container makes semantic checks without GCC or the Docker socket.
 The launcher itself needs Docker access. If the marking harness runs the
 launcher inside a container, it needs a way to start the two sibling containers.
 
-The model host is `api.openai.com:443`. For a restricted marking network, set
-`PA4_MODEL_NETWORK` to the Docker network name with that egress policy.
-Inject `MODEL_PROVIDER=openai`, `MODEL_API_KEY`,
-`MODEL_SPENDING_CAP_USD_PER_LAB=0.50`, and
-`MODEL_MONTHLY_SPENDING_CAP_USD=5` from the separately supplied marking
-environment. Use `MODEL_OFF=1` for an entirely offline smoke test.
-See [PA4.md](PA4.md) for the evidence and current release status.
+The model host for marking is `leetkob.18-143-117-147.sslip.io:443`.
+Use the Docker network that the marking harness allows to reach that host
+by setting `PA4_MODEL_NETWORK` when needed. Inject these values from
+`marking.env`, attached separately to the submission:
+
+```dotenv
+MODEL_PROVIDER=9router
+MODEL_NAME=cx/gpt-6.1-sol
+MODEL_9ROUTER_ENDPOINT=https://leetkob.18-143-117-147.sslip.io/pa4-model/v1/chat/completions
+MODEL_SPENDING_CAP_USD_PER_LAB=0.50
+MODEL_MONTHLY_SPENDING_CAP_USD=5
+```
+
+Add `MODEL_API_KEY` to the separate marking environment using a dedicated
+9Router key. The endpoint requires a bearer key and accepts only the model
+call. The dashboard stays on EC2 loopback. Use `MODEL_OFF=1` for an entirely
+offline smoke test. See [PA4.md](PA4.md) for the evidence and release status.

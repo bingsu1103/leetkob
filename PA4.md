@@ -16,16 +16,31 @@
   review, a maintainer can mirror the revision to a trusted internal branch
   and replace the fork PR with an internal PR.
 
-Three live runs of the same PA#4 revision, their changed-pair counts, recall
-and unsure ranges, actual provider cost per run, and the `pa4` tag CI link
-are pending. The workflow has a three-repeat mode and writes these statistics
-from fresh predictions and provider usage. Each run evaluates both datasets
-independently and fails if either misses a published threshold.
+### Three runs of the same revision
+
+All three provider-backed runs used commit
+[`cd39dd9`](https://github.com/bingsu1103/leetkob/commit/cd39dd99f078818a6b78113f8b76974d6f05e792),
+9Router on EC2, and the `cx/gpt-6.1-sol` route. Each run recorded usage and
+distinct provider request IDs for 47 published-set semantic calls and 10
+independent-case calls. The unchanged evaluator returned 0 for both datasets
+in all three runs. [Aggregate evidence](docs/evidence/pa4-ec2-9router/summary.json)
+
+| Dataset                | Wrongful per run | Recall min–max    | Unsure min–max | Pairs with a changed verdict |
+| ---------------------- | ---------------: | ----------------- | -------------- | ---------------------------: |
+| Published dev set      |                0 | 100%–100% (37/37) | 0%–0% (0/102)  |                            0 |
+| Independent PA#4 cases |                0 | 100%–100% (6/6)   | 0%–0% (0/10)   |                            0 |
+
+The estimated provider cost for one two-dataset gate run, using metered
+usage at the configured route rates, was USD 0.101091, 0.101021 and 0.100821
+across these runs. The mean was USD 0.100978. The independent cases later
+received terminal newlines to match the functional judge. Their labels and
+constraint evidence lines are unchanged.
 
 ## Marking run
 
 The entrypoint and build commands are in the [README](README.md#pa4-evaluation-and-marking).
-The only model host required is `api.openai.com:443`. This command
+The model host is `leetkob.18-143-117-147.sslip.io:443`. Marking uses the
+HTTPS chat-completion route with a dedicated bearer key. This command
 was tested with `MODEL_OFF=1` on the published set and the ten independent
 cases. All 112 pairs received a prediction.
 
@@ -37,7 +52,8 @@ cases. All 112 pairs received a prediction.
 The [PA#3 9Router run](docs/evidence/pa3-live-9router/eval.txt) reported
 0 wrongful deductions, 37/37 recall and 0/102 unsure on the same published
 dev set. That result precedes the PA#4 schema change and uses a different
-provider route. PA#4 live performance on the dev or held-out set is unverified.
+provider route. The three PA#4 EC2 runs provide a current dev-set estimate. Course staff
+run the held-out set separately.
 
 ## Guardrails
 
