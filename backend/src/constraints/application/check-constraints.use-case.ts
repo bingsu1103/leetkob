@@ -55,9 +55,6 @@ export function createConstraintChecker({
             reason: "model-provider-error",
           };
         }
-        if (verdict.verdict === "violation") {
-          verdict = { verdict: "unsure", evidence: [], reason: "model-unsure" };
-        }
         decisions.push({
           constraint: constraint.id,
           method: "model",
