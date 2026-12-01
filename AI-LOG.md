@@ -1,5 +1,17 @@
 # AI-LOG.md — CSC13114
 
+## 2026-12-01 — Product rollout plan
+
+Tool: OpenAI Codex with Superpowers writing-plans and test-driven-development.
+Asked for: plan the complete product roadmap, including backend and frontend tests.
+Changed: documented four releases with API interfaces, data migration rules,
+test-first tasks and acceptance checks for the classroom workflows.
+Rejected: starting with infrastructure changes before the classroom flows and
+load baseline. Kept the current API, worker and SQLite topology in the plan.
+Verified: traced each proposed feature to a task and checked the plan against
+the existing contracts and test setup. The coverage review surfaced a missing
+student dashboard read path, which the lab and submission plan now specifies.
+
 ## 2026-11-29 — Upstream audit and PA#3 real-model evaluation
 
 Tool: OpenAI Codex.
