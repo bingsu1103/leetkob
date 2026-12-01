@@ -1,5 +1,12 @@
 export type ApplicationErrorCode =
   | "authentication-required"
+  | "invalid-credentials"
+  | "authentication-rate-limit"
+  | "invalid-origin"
+  | "admin-role-required"
+  | "invalid-account"
+  | "account-conflict"
+  | "account-not-found"
   | "ta-role-required"
   | "student-role-required"
   | "ta-lab-not-found"

@@ -16,6 +16,7 @@ import { sourceLines } from "./problem-files.js";
 import {
   attempts,
   rememberAttempt,
+  sessionScope,
   resolveSubmission,
   submissionKey,
   type Session,
@@ -88,7 +89,8 @@ function GradeView({ grade }: { grade: Grade }) {
 
 export function StudentLab({ lab, session }: { lab: Lab; session: Session }) {
   const { token } = session;
-  const [history, setHistory] = useState(() => attempts(token, lab.id));
+  const scope = sessionScope(session);
+  const [history, setHistory] = useState(() => attempts(scope, lab.id));
   const [tracked, setTracked] = useState(history[0]);
   const [submission, setSubmission] = useState<Submission>();
   const [source, setSource] = useState("");
@@ -190,11 +192,11 @@ export function StudentLab({ lab, session }: { lab: Lab; session: Session }) {
     if (sending) return;
     setSending(true);
     setSendError("");
-    const key = submissionKey(token, lab.id, source);
+    const key = submissionKey(scope, lab.id, source);
     try {
       const receipt = await submitCode(lab.id, token, source, key);
-      resolveSubmission(token, lab.id, source);
-      setHistory(rememberAttempt(token, lab.id, receipt.id));
+      resolveSubmission(scope, lab.id, source);
+      setHistory(rememberAttempt(scope, lab.id, receipt.id));
       track(receipt.id);
       setSubmission(receipt);
     } catch (error) {
@@ -203,7 +205,7 @@ export function StudentLab({ lab, session }: { lab: Lab; session: Session }) {
         error.status >= 400 &&
         error.status < 500
       )
-        resolveSubmission(token, lab.id, source);
+        resolveSubmission(scope, lab.id, source);
       setSendError(errorMessage(error));
     } finally {
       setSending(false);

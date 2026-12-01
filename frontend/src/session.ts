@@ -1,7 +1,7 @@
 const TOKEN_KEY = "leetkob:token";
 const LIMIT = 10;
 
-const roleLabels = {
+export const roleLabels = {
   ta: "Trợ giảng",
   student: "Sinh viên",
   admin: "Quản trị",
@@ -11,6 +11,20 @@ export interface Session {
   token: string;
   role: keyof typeof roleLabels;
   label: string;
+  accountId?: string;
+}
+
+export function profileSession(profile: SessionProfile): Session {
+  return {
+    token: "",
+    accountId: profile.id,
+    role: profile.role,
+    label: `${roleLabels[profile.role]} ${profile.displayName}`,
+  };
+}
+
+export function sessionScope(session: Session): string {
+  return session.accountId ? `account:${session.accountId}` : session.token;
 }
 
 export function parseToken(value: string): Session | undefined {
@@ -40,7 +54,7 @@ export function loadSession() {
 export function saveSession(session: Session | undefined) {
   if (!session) forgetUnresolved();
   attempt(() =>
-    session
+    session?.token
       ? sessionStorage.setItem(TOKEN_KEY, session.token)
       : sessionStorage.removeItem(TOKEN_KEY),
   );
@@ -140,3 +154,4 @@ export function resolveSubmission(token: string, lab: string, source: string) {
     ),
   );
 }
+import type { SessionProfile } from "./api.js";

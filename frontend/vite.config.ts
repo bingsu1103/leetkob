@@ -10,6 +10,8 @@ export default defineConfig({
   server: {
     host: "127.0.0.1",
     proxy: {
+      "/auth": api,
+      "/admin": api,
       "/classes": api,
       "/labs": api,
       "/submissions": api,

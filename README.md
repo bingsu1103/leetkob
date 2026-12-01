@@ -64,6 +64,13 @@ Codes do not expire. Changing the secret revokes all of them. Terminate TLS
 in a reverse proxy that forwards to the loopback API, and limit request rate,
 concurrent uploads, and body-read time there.
 
+For browser accounts, build the app and run `npm run provision:admin -- <username> "<display name>"`
+on the API host against the same SQLite path as the API. Give the one-time
+activation code to the intended administrator through an approved channel.
+They use **Kích hoạt tài khoản** and set a password, then manage accounts in
+**Tài khoản**. Read the [session and account contract](docs/contract/identity.md)
+for expiry and revocation behavior.
+
 ## PA#3 queue, worker and sandbox
 
 Build the C++17 image on a Linux Docker Engine with cgroup v2 and CPU, memory,

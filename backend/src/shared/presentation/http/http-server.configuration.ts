@@ -5,6 +5,7 @@ import {
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { NextFunction, Request, Response } from "express";
 
+import { ApplicationError } from "../../application/application.error.js";
 import type { AuthenticatedUser } from "../../domain/user.model.js";
 import { verifyAccessCode } from "./access-code.js";
 import { parseDevelopmentBearerToken } from "./development-bearer-token.parser.js";
@@ -82,6 +83,13 @@ function setSecurityHeaders(
 export interface HttpServerOptions {
   staticRoot?: string | undefined;
   accessCodeSecret?: string | undefined;
+  sessionAuthentication?:
+    | {
+        secure: boolean;
+        hasCookie: (cookie: string | undefined) => boolean;
+        user: (cookie: string | undefined) => AuthenticatedUser | undefined;
+      }
+    | undefined;
   authorizeLabCreation: (
     user: AuthenticatedUser | null,
     classId: string,
@@ -90,7 +98,12 @@ export interface HttpServerOptions {
 
 export function configureHttpServer(
   app: NestExpressApplication,
-  { staticRoot, accessCodeSecret, authorizeLabCreation }: HttpServerOptions,
+  {
+    staticRoot,
+    accessCodeSecret,
+    authorizeLabCreation,
+    sessionAuthentication,
+  }: HttpServerOptions,
 ): void {
   function requireAccessCode(
     request: Request,
@@ -111,6 +124,38 @@ export function configureHttpServer(
       );
       if (identity === undefined) delete request.headers.authorization;
       else request.headers.authorization = identity;
+    }
+    next();
+  }
+
+  function readSession(
+    request: Request,
+    _response: Response,
+    next: NextFunction,
+  ): void {
+    if (!sessionAuthentication) {
+      next();
+      return;
+    }
+    const cookie = request.headers.cookie;
+    const requiresOrigin = sessionAuthentication.hasCookie(cookie);
+    const isMutation = !["GET", "HEAD", "OPTIONS"].includes(request.method);
+    const origin = request.headers.origin;
+    if (
+      isMutation &&
+      (requiresOrigin || (origin && request.path.startsWith("/auth/")))
+    ) {
+      const expected = `${sessionAuthentication.secure ? "https" : "http"}://${request.get("host") ?? ""}`;
+      if (origin !== expected) {
+        next(new ApplicationError("invalid-origin"));
+        return;
+      }
+    }
+    if (!request.headers.authorization) {
+      const user = sessionAuthentication.user(cookie);
+      // Only a verified session can enter the existing HTTP identity path.
+      if (user)
+        request.headers.authorization = `Bearer ${user.role}:${user.id}`;
     }
     next();
   }
@@ -141,6 +186,7 @@ export function configureHttpServer(
   app.useGlobalFilters(new ProblemDetailsFilter());
   app.use(setSecurityHeaders);
   app.use(requireAccessCode);
+  app.use(readSession);
   app.use(authorizeLargeBody);
   app.use(checkBodyType);
   app.useBodyParser("json", {

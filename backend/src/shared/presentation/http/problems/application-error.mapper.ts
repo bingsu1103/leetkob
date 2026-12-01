@@ -10,6 +10,41 @@ const PROBLEMS = {
     title: "Authentication required",
     detail: "Supply a valid bearer token.",
   },
+  "invalid-credentials": {
+    status: 401,
+    title: "Sign-in failed",
+    detail: "The credentials are invalid or expired.",
+  },
+  "authentication-rate-limit": {
+    status: 429,
+    title: "Too many attempts",
+    detail: "Wait before trying again.",
+  },
+  "invalid-origin": {
+    status: 403,
+    title: "Invalid application origin",
+    detail: "Open the application to make this request.",
+  },
+  "admin-role-required": {
+    status: 403,
+    title: "Administrator role required",
+    detail: "Only administrators can perform this operation.",
+  },
+  "invalid-account": {
+    status: 400,
+    title: "Invalid account request",
+    detail: "Check the submitted account fields.",
+  },
+  "account-conflict": {
+    status: 409,
+    title: "Account conflict",
+    detail: "This account change conflicts with an existing account.",
+  },
+  "account-not-found": {
+    status: 404,
+    title: "Account not found",
+    detail: "No available account has that identifier.",
+  },
   "ta-role-required": {
     status: 403,
     title: "TA role required",

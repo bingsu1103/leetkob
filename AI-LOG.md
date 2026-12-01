@@ -1,5 +1,15 @@
 # AI-LOG.md — CSC13114
 
+## 2026-12-01 — Browser identity
+
+Tool: OpenAI Codex with Superpowers executing-plans and TDD.
+Changed: added SQLite-backed accounts, single-use activation, cookie sessions,
+revocation and the admin account UI. Preserved the PA#3 bearer path.
+Verified: contract tests caught missing authentication routes at RED. Browser
+tests check that an administrator can revoke a student's session in another
+browser context. Extracted the session gate from lab views so session component
+tests exercise authentication in isolation and browser tests exercise routing.
+
 ## 2026-12-01 — Product test harness
 
 Tool: OpenAI Codex with Superpowers executing-plans and test-driven-development.

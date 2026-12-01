@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 
-import { parseToken, type Session } from "./session.js";
+import { activateAccount, errorMessage, startSession } from "./api.js";
+import { parseToken, profileSession, type Session } from "./session.js";
 import { CodeLine, ErrorText, Underlined } from "./ui.js";
 
 const accounts = [
@@ -25,14 +26,48 @@ export function LoginPage({
 }: {
   onSignIn: (session: Session) => void;
 }) {
-  const [token, setToken] = useState<string>(accounts[0][0]);
+  const [mode, setMode] = useState<"login" | "activation" | "code">("login");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [token, setToken] = useState("");
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const session = parseToken(token);
-    if (session) onSignIn(session);
-    else setError("Mã truy cập có dạng ta:tên, student:tên hoặc admin:tên.");
+    setError("");
+    setNotice("");
+    if (mode === "code") {
+      const session = parseToken(token);
+      if (session) onSignIn(session);
+      else setError("Mã truy cập có dạng ta:tên, student:tên hoặc admin:tên.");
+      return;
+    }
+    setPending(true);
+    try {
+      if (mode === "activation") {
+        await activateAccount(token.trim(), password);
+        setMode("login");
+        setPassword("");
+        setToken("");
+        setNotice("Tài khoản đã kích hoạt. Bạn có thể đăng nhập.");
+      } else {
+        onSignIn(profileSession(await startSession(username, password)));
+      }
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function choose(next: typeof mode) {
+    setMode(next);
+    setError("");
+    setNotice("");
+    setToken("");
+    setPassword("");
   }
 
   return (
@@ -51,36 +86,117 @@ export function LoginPage({
             Soát ràng buộc trên bài C++ đã được chấp nhận. Trợ giảng xem từng
             dòng code rồi mới quyết định.
           </p>
-          <form onSubmit={submit}>
-            <fieldset>
-              <legend>Chọn tài khoản demo</legend>
-              <div className="accounts">
-                {accounts.map(([value, role]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={token === value}
-                    onClick={() => setToken(value)}
-                  >
-                    {value.split(":")[1]} <span className="soft">{role}</span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <label htmlFor="token">Mã truy cập</label>
-            <div className="go">
-              <input
-                id="token"
-                required
-                autoComplete="off"
-                spellCheck={false}
-                value={token}
-                onChange={(event) => setToken(event.target.value)}
-              />
-              <button className="primary">Đăng nhập</button>
+          <form
+            className="stack"
+            onSubmit={(event) => {
+              void submit(event);
+            }}
+          >
+            {mode === "code" && import.meta.env.DEV && (
+              <fieldset>
+                <legend>Chọn tài khoản demo</legend>
+                <div className="accounts">
+                  {accounts.map(([value, role]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={token === value}
+                      onClick={() => setToken(value)}
+                    >
+                      {value.split(":")[1]} <span className="soft">{role}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {mode === "login" ? (
+              <>
+                <label htmlFor="username">Tên đăng nhập</label>
+                <input
+                  id="username"
+                  name="username"
+                  required
+                  autoComplete="username"
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                />
+              </>
+            ) : (
+              <>
+                <label htmlFor="token">
+                  {mode === "activation" ? "Mã kích hoạt" : "Mã truy cập"}
+                </label>
+                <input
+                  id="token"
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={token}
+                  onChange={(event) => setToken(event.target.value)}
+                />
+              </>
+            )}
+            {mode !== "code" && (
+              <>
+                <label htmlFor="password">Mật khẩu</label>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  required
+                  minLength={mode === "activation" ? 12 : undefined}
+                  autoComplete={
+                    mode === "activation" ? "new-password" : "current-password"
+                  }
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </>
+            )}
+            <div className="actions">
+              <button className="primary" disabled={pending}>
+                {pending
+                  ? "Đang xử lý…"
+                  : mode === "activation"
+                    ? "Kích hoạt"
+                    : "Đăng nhập"}
+              </button>
             </div>
             {error && <ErrorText>{error}</ErrorText>}
+            {notice && <p role="status">{notice}</p>}
           </form>
+          <div className="actions">
+            {mode !== "login" && (
+              <button
+                className="plain"
+                type="button"
+                disabled={pending}
+                onClick={() => choose("login")}
+              >
+                Về đăng nhập
+              </button>
+            )}
+            {mode !== "activation" && (
+              <button
+                className="plain"
+                type="button"
+                disabled={pending}
+                onClick={() => choose("activation")}
+              >
+                Kích hoạt tài khoản
+              </button>
+            )}
+            {mode !== "code" && (
+              <button
+                className="plain"
+                type="button"
+                disabled={pending}
+                onClick={() => choose("code")}
+              >
+                Dùng mã truy cập PA#3
+              </button>
+            )}
+          </div>
         </section>
         <div className="device" aria-hidden="true">
           <p className="device-title">Ví dụ một bài được duyệt</p>

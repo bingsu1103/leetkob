@@ -1,20 +1,17 @@
 import { useState, type FormEvent } from "react";
 
-import { recentLabs, type Session } from "./session.js";
+import { recentLabs, sessionScope, type Session } from "./session.js";
 import { Title } from "./ui.js";
 
 export function HomePage({ session }: { session: Session }) {
   const [lab, setLab] = useState("");
-  const recent = recentLabs(session.token);
+  const recent = recentLabs(sessionScope(session));
 
   if (session.role === "admin")
     return (
       <main className="narrow">
         <Title>Tài khoản quản trị</Title>
-        <p className="lead">
-          Vai trò này chưa có thao tác nào. Đăng nhập bằng trợ giảng để tạo và
-          duyệt lab, hoặc sinh viên để nộp bài.
-        </p>
+        <a href="#/admin/accounts">Quản lý tài khoản</a>
       </main>
     );
 

@@ -55,6 +55,8 @@ const app = await createHttpApi({
   queue,
   reviews: queue.reviews,
   logger: true,
+  identityDatabasePath: judgeDatabasePath,
+  identitySecureCookies: accessCodeSecret !== undefined,
   ...(accessCodeSecret === undefined ? {} : { accessCodeSecret }),
   ...(existsSync(staticRoot) ? { staticRoot } : {}),
 });

@@ -1,16 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { errorMessage, readLab, type Lab } from "./api.js";
+import { AccountManagementPage } from "./AccountManagementPage.js";
 import { CreateLabPage } from "./CreateLabPage.js";
 import { HomePage } from "./HomePage.js";
-import { LoginPage } from "./LoginPage.js";
+import { SessionGate } from "./SessionGate.js";
 import { ReviewLab } from "./ReviewLab.js";
-import {
-  loadSession,
-  rememberLab,
-  saveSession,
-  type Session,
-} from "./session.js";
+import { rememberLab, sessionScope, type Session } from "./session.js";
 import { StudentLab } from "./StudentLab.js";
 import { ErrorText, TopBar } from "./ui.js";
 
@@ -33,19 +29,20 @@ function LabPage({ id, session }: { id: string; session: Session }) {
   const [lab, setLab] = useState<Lab>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const scope = sessionScope(session);
 
   useEffect(() => {
     const controller = new AbortController();
     readLab(id, session.token, controller.signal)
       .then((next) => {
-        rememberLab(session.token, next.id);
+        rememberLab(scope, next.id);
         setLab(next);
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setError(errorMessage(reason));
       });
     return () => controller.abort();
-  }, [id, session.token, attempt]);
+  }, [id, session.token, attempt, scope]);
 
   if (lab)
     return session.role === "ta" ? (
@@ -80,30 +77,35 @@ function LabPage({ id, session }: { id: string; session: Session }) {
 }
 
 export function App() {
+  return (
+    <SessionGate>
+      {(session, signOut) => <Workspace session={session} signOut={signOut} />}
+    </SessionGate>
+  );
+}
+
+function Workspace({
+  session,
+  signOut,
+}: {
+  session: Session;
+  signOut: () => void;
+}) {
   const hash = useSyncExternalStore(subscribe, () => location.hash);
-  const [session, setSession] = useState(loadSession);
-
-  function change(next: Session | undefined) {
-    saveSession(next);
-    setSession(next);
-  }
-
-  if (!session) return <LoginPage onSignIn={change} />;
-
   const id = labIdOf(hash);
   return (
     <>
-      <TopBar
-        session={session}
-        onSignOut={() => {
-          location.hash = "#/";
-          change(undefined);
-        }}
-      />
+      <TopBar session={session} onSignOut={signOut} />
       {id ? (
-        <LabPage key={`${session.token} ${id}`} id={id} session={session} />
+        <LabPage
+          key={`${sessionScope(session)} ${id}`}
+          id={id}
+          session={session}
+        />
       ) : hash === "#/new" && session.role === "ta" ? (
         <CreateLabPage session={session} />
+      ) : hash === "#/admin/accounts" && session.role === "admin" ? (
+        <AccountManagementPage session={session} />
       ) : (
         <HomePage session={session} />
       )}

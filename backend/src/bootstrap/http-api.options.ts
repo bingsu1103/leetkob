@@ -10,4 +10,6 @@ export interface HttpApiOptions {
   reviews?: ReviewRepository;
   staticRoot?: string;
   accessCodeSecret?: string;
+  identityDatabasePath?: string;
+  identitySecureCookies?: boolean;
 }

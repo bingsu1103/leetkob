@@ -1,5 +1,27 @@
 export type Verdict = "AC" | "WA" | "TLE" | "MLE" | "RE";
 
+export type Role = "ta" | "student" | "admin";
+export interface SessionProfile {
+  id: string;
+  role: Role;
+  displayName: string;
+  expiresAt: string;
+}
+
+export interface Account {
+  id: string;
+  username: string;
+  displayName: string;
+  role: Role;
+  active: boolean;
+  activated: boolean;
+}
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
 export type Submission =
   | { id: string; status: "queued" | "running" }
   | {
@@ -82,6 +104,12 @@ export class ApiError extends Error {
 
 const problemMessages: Record<string, string> = {
   "authentication-required": "Mã truy cập không hợp lệ. Hãy đăng nhập lại.",
+  "invalid-credentials": "Thông tin đăng nhập hoặc mã kích hoạt không hợp lệ.",
+  "authentication-rate-limit": "Bạn đã thử nhiều lần. Hãy đợi rồi thử lại.",
+  "invalid-account": "Kiểm tra tên đăng nhập, tên hiển thị và mật khẩu.",
+  "account-conflict":
+    "Tên đăng nhập đã tồn tại hoặc thay đổi này chưa áp dụng được.",
+  "account-not-found": "Không tìm thấy tài khoản.",
   "ta-role-required": "Chỉ trợ giảng được làm việc này.",
   "student-role-required": "Chỉ sinh viên được làm việc này.",
   "lab-not-found": "Không tìm thấy lab này trong lớp của bạn.",
@@ -119,7 +147,7 @@ function problemMessage(problem: unknown): string | undefined {
 }
 
 interface RequestOptions {
-  method?: "GET" | "POST" | "PUT";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   key?: string;
   signal?: AbortSignal | undefined;
@@ -143,14 +171,17 @@ async function request<T>(
     response = await fetch(path, {
       method,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...(key === undefined ? {} : { "Idempotency-Key": key }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
-    if (response.ok) return (await response.json()) as T;
+    if (response.ok)
+      return response.status === 204
+        ? (undefined as T)
+        : ((await response.json()) as T);
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError(
@@ -165,6 +196,13 @@ async function request<T>(
     ?.includes("application/problem+json")
     ? await response.json().catch(() => undefined)
     : undefined;
+  if (
+    response.status === 401 &&
+    !path.startsWith("/auth/") &&
+    typeof window !== "undefined"
+  ) {
+    window.dispatchEvent(new Event("leetkob:session-expired"));
+  }
   throw new ApiError(
     problemMessage(problem) ?? "Máy chủ từ chối yêu cầu. Hãy thử lại.",
     response.status,
@@ -177,6 +215,70 @@ export function errorMessage(error: unknown): string {
   return error instanceof ApiError
     ? error.message
     : "Có lỗi xảy ra. Hãy thử lại.";
+}
+
+export function readSession(signal?: AbortSignal) {
+  return request<SessionProfile>("/auth/session", "", { signal });
+}
+
+export function startSession(username: string, password: string) {
+  return request<SessionProfile>("/auth/sessions", "", {
+    method: "POST",
+    body: { username, password },
+  });
+}
+
+export function endSession() {
+  return request<void>("/auth/session", "", { method: "DELETE" });
+}
+
+export function activateAccount(code: string, password: string) {
+  return request<void>("/auth/activate", "", {
+    method: "POST",
+    body: { code, password },
+  });
+}
+
+export function listAccounts(
+  token: string,
+  cursor: string | null,
+  signal?: AbortSignal,
+) {
+  return request<Page<Account>>(
+    `/admin/accounts${cursor ? `?cursor=${id(cursor)}` : ""}`,
+    token,
+    { signal },
+  );
+}
+
+export function addAccount(
+  token: string,
+  body: Pick<Account, "username" | "displayName" | "role">,
+) {
+  return request<{
+    account: Account;
+    activationCode: string;
+    expiresAt: string;
+  }>("/admin/accounts", token, { method: "POST", body });
+}
+
+export function changeAccount(
+  token: string,
+  accountId: string,
+  body: Partial<Pick<Account, "active" | "role">>,
+) {
+  return request<Account>(`/admin/accounts/${id(accountId)}`, token, {
+    method: "PATCH",
+    body,
+  });
+}
+
+export function revokeAccountSessions(token: string, accountId: string) {
+  return request<void>(
+    `/admin/accounts/${id(accountId)}/revoke-sessions`,
+    token,
+    { method: "POST" },
+  );
 }
 
 export function createLab(classId: string, token: string, lab: NewLab) {
