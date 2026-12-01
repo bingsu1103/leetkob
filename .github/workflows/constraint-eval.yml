@@ -42,6 +42,8 @@ jobs:
 
       - name: Verify the published evaluator and labels
         run: |
+          test "$(git rev-parse HEAD:dev-set)" = 738d7fbe63b358c952ea3169f44d395e56ee736e
+
           sha256sum -c <<'HASHES'
           c836edd8713521bbbd3c9c8299b5f0893cdbac0efab2209d6ae4397234516aa7  dev-set/eval.mjs
           262cda7b0ef5612e192cd6197e1df31a4e8af52c8da0ccceeb75f2b1e56ca47f  dev-set/labels.jsonl

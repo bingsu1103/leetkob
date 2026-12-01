@@ -1,3 +1,5 @@
+import { log } from "node:console";
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
@@ -63,7 +65,7 @@ for (const dataset of ["dev-set", "pa4-cases"]) {
     unsureRate: range("unsureRate"),
   };
 }
-console.log(
+log(
   JSON.stringify(
     { reports, costUsdByRun: costs.map((cost) => cost / 1e6) },
     null,
