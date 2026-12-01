@@ -8,3 +8,5 @@ coverage/
 *.zip
 .DS_Store
 tmp/
+test-results/
+playwright-report/

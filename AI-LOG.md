@@ -1,5 +1,16 @@
 # AI-LOG.md — CSC13114
 
+## 2026-12-01 — Product test harness
+
+Tool: OpenAI Codex with Superpowers executing-plans and test-driven-development.
+Changed: separated Node and React component suites in Vitest, added a local
+Chromium smoke test and wired it into CI.
+Verified: the new test commands initially failed because the scripts were
+missing. On Node 22, lint, formatting, typecheck, build, 155 offline tests
+and one Chromium smoke test passed. Explicit test discovery avoids collecting
+old suites under `tmp/`. The dependency audit also flagged the pre-existing
+`cross-spawn@7.0.6` pulled in by ESLint.
+
 ## 2026-12-01 — Product rollout plan
 
 Tool: OpenAI Codex with Superpowers writing-plans and test-driven-development.
