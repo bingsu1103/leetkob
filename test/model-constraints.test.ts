@@ -196,6 +196,17 @@ describe("semantic model", () => {
 
   it.each([
     ["not JSON", "invalid-model-response"],
+    [
+      '```json\n{"verdict":"pass","evidenceLines":[]}\n```',
+      "invalid-model-response",
+    ],
+    ['Result: {"verdict":"pass","evidenceLines":[]}', "invalid-model-response"],
+    ['{"verdict":"approved","evidenceLines":[]}', "invalid-model-response"],
+    ['{"verdict":"pass"}', "invalid-model-response"],
+    [
+      '{"verdict":"pass","evidenceLines":[],"constraint":"C1","constraint":"C1"}',
+      "invalid-model-response",
+    ],
     ['{"verdict":"violation","evidenceLines":[]}', "invalid-model-evidence"],
     ['{"verdict":"violation","evidenceLines":[1]}', "invalid-model-evidence"],
     ['{"verdict":"violation","evidenceLines":[999]}', "invalid-model-evidence"],
