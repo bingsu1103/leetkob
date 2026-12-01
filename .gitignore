@@ -8,3 +8,6 @@ coverage/
 *.zip
 .DS_Store
 tmp/
+
+# PA4 marking credentials are attached separately.
+/marking.env
