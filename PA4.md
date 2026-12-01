@@ -6,9 +6,18 @@
 - [Required checks on main](https://github.com/bingsu1103/leetkob/settings/branches)
   include `quality-gate` and `constraint-eval`. Main requires approval and
   CODEOWNERS review where applicable.
-- [Fail-closed configuration run](https://github.com/bingsu1103/leetkob/actions/runs/46687862654)
-  stopped because the repository had no model key. A checker regression that
-  failed the published metrics and its subsequent fix are still pending.
+- [Green provider-backed CI run](https://github.com/bingsu1103/leetkob/actions/runs/46691909992)
+  caught 37/37 published violations and 6/6 independent violations, with
+  0 wrongful deductions and 0 unsure pairs. The job made 57 provider calls,
+  at a metered estimate of USD 0.101351.
+- [Controlled regression PR #8](https://github.com/bingsu1103/leetkob/pull/8)
+  removed semantic violation verdicts after calling the model. The
+  [red CI run](https://github.com/bingsu1103/leetkob/actions/runs/46692143660)
+  scored 15/37 published violations (40.5% recall), causing the required
+  `constraint-eval` check to fail while `quality-gate` passed. GitHub
+  reported the merge blocked. The [fixing commit](https://github.com/bingsu1103/leetkob/commit/e1c94c5a721d9926d5f0d846a2c35d605dbc2912)
+  restored the checker, leaving the evaluator, cases and labels intact.
+- [CI for the `pa4` tag](https://github.com/bingsu1103/leetkob/actions?query=branch%3Apa4).
 - Ten independent cases entered history in `d1bb6ee`. They cover four trap
   passes, three comment-injection violations, and three disguised violations.
 - The published dev-set Git tree and both rubric SHA-256 hashes are checked
@@ -54,6 +63,16 @@ The [PA#3 9Router run](docs/evidence/pa3-live-9router/eval.txt) reported
 dev set. That result precedes the PA#4 schema change and uses a different
 provider route. The three PA#4 EC2 runs provide a current dev-set estimate. Course staff
 run the held-out set separately.
+
+## Deployment
+
+The [LeeTKOB HTTPS site](https://leetkob.18-143-117-147.sslip.io/) serves the
+staged PA#4 revision `48004b4`. API and worker were restarted into that
+checkout after verifying that they shared the same external SQLite
+database. Public HTTPS returned 200 after restart. The marking endpoint
+returned 401 for missing or invalid keys, 405 for GET and 404 for a sibling
+dashboard path. The GitHub Actions run exercised an authorized model call
+through the same endpoint.
 
 ## Guardrails
 

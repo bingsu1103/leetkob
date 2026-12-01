@@ -255,3 +255,9 @@ Verified: the Docker-enabled suite passed 188 tests. Model-off predictions and t
   emit it, and the sandbox test checks all ten. Loading the Docker adapter
   inside the sandbox-enabled test kept the default coverage gate valid
   when Docker tests are disabled.
+
+- **Changed** The gate evidence used a separate controlled-regression PR
+  that still made real provider calls. The unchanged scorer measured
+  40.5% recall and GitHub marked the required job failed. The corrective
+  commit reverted the checker change. The release branch did not contain
+  the simulated regression.
