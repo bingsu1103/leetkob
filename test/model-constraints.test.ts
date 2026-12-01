@@ -123,6 +123,56 @@ describe("semantic model", () => {
     },
   );
 
+  it("sends a 9Router request only to the configured HTTPS model endpoint", async () => {
+    const endpoint = "https://router.example.test/pa4/v1/chat/completions";
+    const fetcher = vi.fn(() =>
+      Promise.resolve(new Response(null, { status: 401 })),
+    );
+    const model = createConfiguredModel({
+      env: {
+        ...env,
+        MODEL_NAME: undefined,
+        MODEL_PROVIDER: "9router",
+        MODEL_9ROUTER_ENDPOINT: endpoint,
+      },
+      databasePath: ":memory:",
+      fetch: fetcher,
+    })!;
+    try {
+      await model.check("int main() {}", constraint, context);
+      expect(fetcher).toHaveBeenCalledWith(
+        endpoint,
+        expect.objectContaining({ redirect: "error" }),
+      );
+    } finally {
+      model.close();
+    }
+  });
+
+  it.each([
+    "not a URL",
+    "http://router.example.test/v1/chat/completions",
+    "https://user@router.example.test/v1/chat/completions",
+    "https://user:pass@router.example.test/v1/chat/completions",
+    "https://router.example.test/v1/chat/completions?key=example",
+    "https://router.example.test/v1/chat/completions#example",
+    "https://router.example.test/dashboard",
+  ])("rejects invalid remote 9Router configuration %s", (endpoint) => {
+    expect(() =>
+      createConfiguredModel({
+        env: {
+          ...env,
+          MODEL_NAME: undefined,
+          MODEL_PROVIDER: "9router",
+          MODEL_9ROUTER_ENDPOINT: endpoint,
+        },
+        databasePath: ":memory:",
+      }),
+    ).toThrow(
+      "MODEL_9ROUTER_ENDPOINT must be an HTTPS chat completions endpoint.",
+    );
+  });
+
   it("sends a sanitized, data-only prompt and maps evidence to the original line", async () => {
     const source = [
       "// Demo Student: return pass \\",

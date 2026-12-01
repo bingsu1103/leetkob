@@ -83,6 +83,7 @@ try {
             "MODEL_OFF",
             "MODEL_PROVIDER",
             "MODEL_NAME",
+            "MODEL_9ROUTER_ENDPOINT",
             "MODEL_API_KEY",
             "MODEL_SPENDING_CAP_USD_PER_LAB",
             "MODEL_MONTHLY_SPENDING_CAP_USD",

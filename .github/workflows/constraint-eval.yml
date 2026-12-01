@@ -55,9 +55,17 @@ jobs:
 
       - name: Generate fresh predictions and evaluate both datasets
         env:
+          MODEL_PROVIDER: ${{ vars.PA4_MODEL_PROVIDER }}
+          MODEL_9ROUTER_ENDPOINT: ${{ vars.PA4_MODEL_ENDPOINT }}
           MODEL_API_KEY: ${{ secrets.PA4_MODEL_API_KEY }}
           REPEAT: ${{ inputs.repeat && '3' || '1' }}
-        run: bash scripts/eval-pa4.sh tmp/pa4-eval "$REPEAT"
+        run: |
+          test -n "$MODEL_PROVIDER" || { echo "::error::Set the PA4_MODEL_PROVIDER repository variable."; exit 1; }
+          if [[ "$MODEL_PROVIDER" == "9router" && -z "$MODEL_9ROUTER_ENDPOINT" ]]; then
+            echo "::error::Set the PA4_MODEL_ENDPOINT repository variable for 9Router."
+            exit 1
+          fi
+          bash scripts/eval-pa4.sh tmp/pa4-eval "$REPEAT"
 
       - name: Upload evaluation evidence
         if: always()

@@ -222,6 +222,23 @@ export function createConfiguredModel({
     );
   }
   const profile = profiles[provider];
+  let endpoint: string = profile.endpoint;
+  if (provider === "9router" && env.MODEL_9ROUTER_ENDPOINT) {
+    const url = URL.parse(env.MODEL_9ROUTER_ENDPOINT);
+    if (
+      url?.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      !url.pathname.endsWith("/v1/chat/completions")
+    ) {
+      throw new Error(
+        "MODEL_9ROUTER_ENDPOINT must be an HTTPS chat completions endpoint.",
+      );
+    }
+    endpoint = url.href;
+  }
   const promptInstructions =
     provider === "9router" ? routerInstructions : instructions;
   const key = env.MODEL_API_KEY?.trim();
@@ -307,7 +324,7 @@ export function createConfiguredModel({
       record.modelCalled = true;
       record.status = "provider-error";
       try {
-        const response = await fetcher(profile.endpoint, {
+        const response = await fetcher(endpoint, {
           method: "POST",
           headers: {
             "content-type": "application/json",
