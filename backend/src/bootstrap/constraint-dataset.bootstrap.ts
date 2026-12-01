@@ -20,10 +20,10 @@ try {
   const auditRunId = process.env.MODEL_AUDIT_RUN_ID;
   if (
     requireLiveAudit &&
-    (modelOff || !process.env.MODEL_PROVIDER || !args[2] || !recordPrompts)
+    (modelOff || !process.env.MODEL_PROVIDER || !args[2])
   ) {
     throw new Error(
-      "Live audit requires a model provider, a call-log path, and MODEL_AUDIT_PROMPTS=1.",
+      "Live audit requires a model provider and a call-log path.",
     );
   }
   if (

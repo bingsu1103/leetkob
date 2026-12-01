@@ -1,0 +1,66 @@
+name: Constraint evaluation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: [pa4]
+  workflow_dispatch:
+    inputs:
+      repeat:
+        description: Run three evaluations of this revision
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: constraint-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  constraint-eval:
+    name: constraint-eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Require a trusted branch for live evaluation
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          echo "::error::Fork PRs cannot use the model secret. A maintainer must review and mirror the revision to an internal branch for evaluation."
+          exit 1
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Verify the published evaluator and labels
+        run: |
+          sha256sum -c <<'HASHES'
+          c836edd8713521bbbd3c9c8299b5f0893cdbac0efab2209d6ae4397234516aa7  dev-set/eval.mjs
+          262cda7b0ef5612e192cd6197e1df31a4e8af52c8da0ccceeb75f2b1e56ca47f  dev-set/labels.jsonl
+          HASHES
+
+      - run: npm ci
+      - run: npm run build
+      - run: docker build --tag leetkob-sandbox:pa3 sandbox
+
+      - name: Generate fresh predictions and evaluate both datasets
+        env:
+          MODEL_API_KEY: ${{ secrets.PA4_MODEL_API_KEY }}
+          REPEAT: ${{ inputs.repeat && '3' || '1' }}
+        run: bash scripts/eval-pa4.sh tmp/pa4-eval "$REPEAT"
+
+      - name: Upload evaluation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: constraint-eval
+          path: tmp/pa4-eval/
+          if-no-files-found: ignore
