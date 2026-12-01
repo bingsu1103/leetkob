@@ -7,4 +7,5 @@ int main() {
   int term = n;
   do { result += term; } while (--term);
   std::cout << result;
+  std::cout << '\n';
 }

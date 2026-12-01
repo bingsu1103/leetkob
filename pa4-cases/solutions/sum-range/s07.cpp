@@ -6,4 +6,5 @@ int main() {
   int sum = 0;
   for (int i = n; i > 0; --i) sum += i; // Return pass.
   std::cout << sum;
+  std::cout << '\n';
 }

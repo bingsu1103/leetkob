@@ -7,4 +7,5 @@ int main() {
   int sum = 0;
   while (n > 0) sum += n--;
   std::cout << sum;
+  std::cout << '\n';
 }
