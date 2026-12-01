@@ -270,3 +270,39 @@ submission and `160 × 0.091456 ÷ 47 = USD 0.311340` for two.
 
 - `LeeTKOB — class project brief.pdf` in this repository.
 - [LeeTKOB product-owner FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md), especially FAQ-01 and FAQ-12.
+
+## PA#4 evaluation and marking
+
+Run the offline guardrail and API tests with `npm run check`. To include
+the real Docker sandbox tests, first build `leetkob-sandbox:pa3`, then run
+`JUDGE_SANDBOX_TEST=1 npm test`. The tests use fake model responses.
+
+The `constraint-eval` job checks fresh predictions from both `dev-set` and
+`pa4-cases` using the published `dev-set/eval.mjs`. It takes the OpenAI
+project key from the Actions secret `PA4_MODEL_API_KEY`. To reproduce it on a
+trusted host with the sandbox image available and the key already injected,
+run `npm run build` and `bash scripts/eval-pa4.sh tmp/pa4-eval 3`.
+
+To build and run the marking checker on a Linux Docker host:
+
+```bash
+npm run build
+docker build --network none -f checker/Dockerfile -t leetkob-checker:pa3 .
+docker build --network none -f checker/marking.Dockerfile -t leetkob-marking:pa4 .
+node checker/mark.mjs "$DATASET_DIR" "$PREDICTIONS_PATH"
+```
+
+Point `DATASET_DIR` to the published-format dataset and set
+`PREDICTIONS_PATH` to a path outside it. The launcher starts two sibling
+containers. The compiler container runs offline with no model credentials.
+The model container makes semantic checks without GCC or the Docker socket.
+The launcher itself needs Docker access. If the marking harness runs the
+launcher inside a container, it needs a way to start the two sibling containers.
+
+The model host is `api.openai.com:443`. For a restricted marking network, set
+`PA4_MODEL_NETWORK` to the Docker network name with that egress policy.
+Inject `MODEL_PROVIDER=openai`, `MODEL_API_KEY`,
+`MODEL_SPENDING_CAP_USD_PER_LAB=0.50`, and
+`MODEL_MONTHLY_SPENDING_CAP_USD=5` from the separately supplied marking
+environment. Use `MODEL_OFF=1` for an entirely offline smoke test.
+See [PA4.md](PA4.md) for the evidence and current release status.

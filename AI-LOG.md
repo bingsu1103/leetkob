@@ -229,3 +229,23 @@ Changed: existing tests rejected two first attempts, a sanitizer that masked num
 Changed: a second Codex review of these fixes found a missing rollback on Node 22.12, a path mismatch that bypassed body authorization, unfair turns after a completed claim, and several migration and parsing gaps. The fixes and their regressions are included.
 Rejected: the review's claim that eval fixtures were missing. They were left out of the copy under review. Hiding per-test verdicts was also rejected, as it would remove a documented student result. The attempt limit bounds that disclosure.
 Verified: the Docker-enabled suite passed 188 tests. Model-off predictions and the routing log for the official dev set at `552c811db2d35a23d641bc4fdffc1ac120be1a28` stayed byte for byte identical.
+
+## PA4 evaluation and human review
+
+- **Tool and part** Codex helped implement and verify CI scoring, marking
+  packaging, fake-provider tests, and direct Publish HTTP tests.
+- **Changed** The 9Router adapter accepted Markdown-fenced JSON. A new
+  fake-provider case failed on that behavior, then passed after the adapter
+  began requiring plain JSON on both routes. The existing request ID tests
+  still validate both supported headers using plain JSON.
+- **Changed** The marking launcher runs compiler analysis offline and keeps
+  provider credentials in a separate model-only image. Smoke tests on both
+  datasets wrote one prediction per pair. The official scorer's exit 1
+  exposed the model-off recall and unsure limits.
+- **Rejected** Reusing the PA#3 provider-backed prediction file as the CI
+  input. The live runner generates predictions in the job and requires
+  provider request IDs and usage for semantic calls. A run with an unset
+  Actions key failed before the checker, as expected.
+- **Rejected** Treating an integration branch's model-off CI report as proof
+  of PA#4 live results. The workflow configuration and its documented
+  baseline show why the reports measure different behavior.
