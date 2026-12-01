@@ -87,6 +87,12 @@ try {
             "MODEL_API_KEY",
             "MODEL_SPENDING_CAP_USD_PER_LAB",
             "MODEL_MONTHLY_SPENDING_CAP_USD",
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "NO_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "no_proxy",
           ].includes(name),
         )
         .flatMap((name) => ["--env", name]);

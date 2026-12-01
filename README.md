@@ -302,7 +302,8 @@ launcher inside a container, it needs a way to start the two sibling containers.
 
 The model host for marking is `leetkob.18-143-117-147.sslip.io:443`.
 Use the Docker network that the marking harness allows to reach that host
-by setting `PA4_MODEL_NETWORK` when needed. Inject these values from
+by setting `PA4_MODEL_NETWORK` when needed. The launcher passes standard
+HTTP(S) proxy settings to the model container only. Inject these values from
 `marking.env`, attached separately to the submission:
 
 ```dotenv

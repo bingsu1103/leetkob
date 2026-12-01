@@ -6,4 +6,4 @@ COPY dist/bootstrap/marking-constraint-dataset.bootstrap.js ./dist/bootstrap/
 COPY dist/constraints/ ./dist/constraints/
 
 USER 65532:65532
-ENTRYPOINT ["/usr/bin/timeout", "--signal=KILL", "19m", "node", "dist/bootstrap/marking-constraint-dataset.bootstrap.js"]
+ENTRYPOINT ["/usr/bin/timeout", "--signal=KILL", "19m", "node", "--use-env-proxy", "dist/bootstrap/marking-constraint-dataset.bootstrap.js"]
