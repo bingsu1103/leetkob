@@ -46,11 +46,12 @@ function fixtureResponse(
 
 describe("semantic model", () => {
   it.each([
-    ["x-request-id", "req_standard"],
-    ["x-oai-request-id", "req_forwarded_codex"],
+    ["x-request-id", "req_standard", false],
+    ["x-oai-request-id", "req_forwarded_codex", false],
+    ["x-request-id", "req_fenced", true],
   ])(
     "validates the 9Router verdict with provider header %s",
-    async (header, id) => {
+    async (header, id, fenced) => {
       const records: ModelCallAudit[] = [];
       const fetcher = vi.fn<typeof globalThis.fetch>(() =>
         Promise.resolve(
@@ -61,8 +62,9 @@ describe("semantic model", () => {
                 {
                   finish_reason: "stop",
                   message: {
-                    content:
-                      '```json\n{"verdict":"violation","evidenceLines":[1]}\n```',
+                    content: fenced
+                      ? '```json\n{"verdict":"violation","evidenceLines":[1]}\n```'
+                      : '{"verdict":"violation","evidenceLines":[1]}',
                   },
                 },
               ],
@@ -86,10 +88,9 @@ describe("semantic model", () => {
       try {
         const source = "int main() { return 0; }";
         await expect(model.check(source, constraint, context)).resolves.toEqual(
-          {
-            verdict: "violation",
-            evidence: [{ line: 1, text: source }],
-          },
+          fenced
+            ? { ...unsure, reason: "invalid-model-response" }
+            : { verdict: "violation", evidence: [{ line: 1, text: source }] },
         );
         expect(fetcher.mock.calls[0]?.[0]).toBe(
           "http://127.0.0.1:20128/v1/chat/completions",
@@ -103,7 +104,11 @@ describe("semantic model", () => {
           ),
         );
         expect(records).toMatchObject([
-          { status: "ok", providerRequestId: id, costUsd: 0.0005 },
+          {
+            status: fenced ? "invalid-response" : "ok",
+            providerRequestId: id,
+            costUsd: 0.0005,
+          },
         ]);
         await expect(
           model.check(source, constraint, {

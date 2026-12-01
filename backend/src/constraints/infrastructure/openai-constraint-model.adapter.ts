@@ -158,7 +158,6 @@ function readVerdict(
   reply: Record<string, unknown>,
   source: string,
   visibleEvidenceLines: readonly boolean[],
-  allowJsonFence: boolean,
 ): ConstraintVerdict {
   const choice: unknown =
     Array.isArray(reply.choices) && reply.choices.length === 1
@@ -173,11 +172,7 @@ function readVerdict(
   )
     return unsure("invalid-model-response");
 
-  const content = choice.message.content.trim();
-  const fencedJson = allowJsonFence
-    ? /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(content)?.[1]
-    : undefined;
-  const value: unknown = JSON.parse(fencedJson ?? content);
+  const value: unknown = JSON.parse(choice.message.content);
   if (!isRecord(value) || Object.keys(value).length !== 2) {
     return unsure("invalid-model-response");
   }
@@ -347,12 +342,7 @@ export function createConfiguredModel({
         // A router can omit the upstream ID. Leave it null in the audit.
         if (provider === "openai" && !record.providerRequestId)
           return unsure("invalid-model-response");
-        const verdict = readVerdict(
-          reply,
-          source,
-          visibleEvidenceLines,
-          provider === "9router",
-        );
+        const verdict = readVerdict(reply, source, visibleEvidenceLines);
         if (performance.now() - started >= timeoutMs) {
           record.status = "timeout";
           return unsure("model-timeout");
