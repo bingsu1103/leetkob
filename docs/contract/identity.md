@@ -26,3 +26,11 @@ duplicate usernames get `409`. Errors use RFC 9457 Problem Details.
 
 Existing PA#3 bearer authentication remains available in the deployment
 configurations that already support it.
+Cookie clients can send `X-Leetkob-Account` with the ID returned by the sign-in
+profile. If the cookie does not authenticate that account, the request returns
+`401` before reading or modifying protected resources.
+
+`PUT /admin/accounts/{accountId}/legacy-identity` links an existing PA#3
+identity with `{ legacyId }`. The linked account retains its account ID and
+can access the same classes and attempts as the legacy identity. Duplicate
+links and incompatible identities return `409`.

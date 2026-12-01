@@ -71,6 +71,30 @@ They use **Kích hoạt tài khoản** and set a password, then manage accounts 
 **Tài khoản**. Read the [session and account contract](docs/contract/identity.md)
 for expiry and revocation behavior.
 
+## Classroom workspaces
+
+- **Quản trị** creates terms and classes, assigns teaching assistants and
+  manages accounts. Link an existing PA#3 identity before giving the new
+  account its first membership to keep the original scoped history.
+- **Trợ giảng** imports a roster, drafts a lab, previews the student view,
+  runs a preflight in the C++ sandbox and opens submissions. The review inbox
+  supports assignment and versioned decisions. Publish releases the grades,
+  then the gradebook supports CSV and the TA can resolve deduction appeals.
+- **Sinh viên** opens assigned classes, submits or uploads C++ source, and
+  sees the server-side attempt history and the counted submission on any
+  browser. Published grades, appeals, calendar and notifications each have
+  their own view.
+- **Vận hành** shows queue depth, worker health, traces and budget. Set
+  `OPS_REPORT_DIR` to an operator-managed report directory, or use
+  `tmp/operations`. The [operations runbooks](docs/operations/) describe
+  the load, evaluation and recovery report producers.
+
+Run `npm run test:frontend` for React components. For browser tests, install
+Chromium with `npm exec -- playwright install chromium` and run
+`npm run test:e2e`. The browser tests use a local API instance, temporary
+SQLite and synthetic accounts. See the [class and authoring contract](docs/contract/classes-and-authoring.md)
+and [grading and operations contract](docs/contract/product-workflows.md).
+
 ## PA#3 queue, worker and sandbox
 
 Build the C++17 image on a Linux Docker Engine with cgroup v2 and CPU, memory,
@@ -208,9 +232,9 @@ See [PA3.md](PA3.md) for local accounts, endpoints, and evidence.
 
 The semantic adapter targets OpenAI
 [`gpt-5.4-mini-2026-03-17`](https://developers.openai.com/api/docs/models/gpt-5.4-mini).
-Only the statement, one constraint, and sanitized C++ may be sent. The
-sanitizer strips comments and masks known identities, labelled fields, and
-name-like literals. The adapter validates a structured verdict and evidence
+Only the statement, one constraint with its optional rubric clarification, and
+sanitized C++ may be sent. The sanitizer strips comments and masks known
+identities, labelled fields, and name-like literals. The adapter validates a structured verdict and evidence
 against lines visible to the model. Invalid output, timeout,
 or exhausted budget yields `unsure`. The TA decides all deductions.
 

@@ -1,5 +1,24 @@
 # AI-LOG.md — CSC13114
 
+## 2026-12-01 — Classroom product workflows and operations
+
+Tool: OpenAI Codex with Superpowers executing-plans, test-driven-development,
+and independent code review.
+Changed: implemented classroom administration and roster import, lab authoring
+and test preflight, rubric revisions, submission history, TA review, grade
+publication and appeals, calendars and notifications, and operational tooling.
+Kept the Nest API and worker on the shared SQLite database and preserved the
+PA#3 access-code and HTTP paths. The owner selected local-only work and offline
+evaluation.
+Verified: regression tests exposed cross-role inbox access on shared legacy
+IDs, stale browser tabs using a replacement cookie, and preview invalidating an
+unchanged draft's preflight report. Added a role check, an account assertion
+bound to each tab, and a no-write path for unchanged drafts. A recovery test
+also caught the omission of empty product classes from restored counts.
+Offline eval kept wrongful deductions at zero on both datasets and fell below
+the recall and unsure quality gates. Recorded the load and recovery drill using
+synthetic fixtures.
+
 ## 2026-12-01 — Browser identity
 
 Tool: OpenAI Codex with Superpowers executing-plans and TDD.

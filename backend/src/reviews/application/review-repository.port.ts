@@ -12,13 +12,32 @@ export interface ReviewItem extends Omit<ConstraintDecision, "constraint"> {
   review?: HumanReview;
 }
 
+export interface VersionedReviewItem extends ReviewItem {
+  assigneeId: string | null;
+  version: number;
+}
+
+export interface ReviewAssignment {
+  submissionId: string;
+  constraintId: string;
+  assigneeId: string | null;
+  version: number;
+}
+
+export interface ReviewAssignmentChange {
+  assigneeId: string | null;
+  expectedVersion: number;
+  assignedBy: string;
+  assignedAt: string;
+}
+
 export interface ReviewSubmission {
   source: string;
-  items: readonly ReviewItem[];
+  items: readonly VersionedReviewItem[];
 }
 
 export interface ReviewRepository {
-  listReviews(labId: string): readonly ReviewItem[];
+  listReviews(labId: string): readonly VersionedReviewItem[];
   findSubmission(
     labId: string,
     submissionId: string,
@@ -29,7 +48,21 @@ export interface ReviewRepository {
     submissionId: string,
     constraintId: string,
     review: HumanReview,
+    expectedVersion?: number,
   ): ReviewItem | undefined;
+  recordVersionedReview(
+    labId: string,
+    submissionId: string,
+    constraintId: string,
+    review: HumanReview,
+    expectedVersion: number,
+  ): VersionedReviewItem | undefined;
+  assignReview(
+    labId: string,
+    submissionId: string,
+    constraintId: string,
+    change: ReviewAssignmentChange,
+  ): ReviewAssignment | undefined;
   listConfirmedDeductions(
     labId: string,
     submissionId: string,

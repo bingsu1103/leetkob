@@ -106,6 +106,30 @@ export class AccountManagementService {
     return updated;
   }
 
+  linkLegacy(
+    actor: AuthenticatedUser | null,
+    accountId: string,
+    body: unknown,
+  ) {
+    const admin = administrator(actor);
+    if (
+      !body ||
+      typeof body !== "object" ||
+      !("legacyId" in body) ||
+      typeof body.legacyId !== "string" ||
+      !/^[a-zA-Z0-9._-]{1,128}$/.test(body.legacyId)
+    )
+      throw new ApplicationError("invalid-account");
+    const outcome = this.accounts.linkLegacy(
+      accountId,
+      body.legacyId,
+      admin.id,
+      this.now().getTime(),
+    );
+    if (outcome === "missing") throw new ApplicationError("account-not-found");
+    if (outcome === "conflict") throw new ApplicationError("account-conflict");
+  }
+
   revoke(actor: AuthenticatedUser | null, accountId: string) {
     const admin = administrator(actor);
     if (

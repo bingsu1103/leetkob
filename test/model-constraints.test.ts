@@ -45,6 +45,37 @@ function fixtureResponse(
 }
 
 describe("semantic model", () => {
+  it("includes sanitized TA clarification as rubric data on a semantic recheck", async () => {
+    const fetcher = vi.fn<typeof globalThis.fetch>(() =>
+      Promise.resolve(fixtureResponse('{"verdict":"pass","evidenceLines":[]}')),
+    );
+    const model = createConfiguredModel({
+      env,
+      databasePath: ":memory:",
+      fetch: fetcher,
+    })!;
+    try {
+      const revised = {
+        ...constraint,
+        clarification: "Mutual recursion also counts. Demo Student",
+      };
+      await model.check("int main() { return 0; }", revised, context);
+      const submitted = fetcher.mock.calls[0]?.[1]?.body;
+      if (typeof submitted !== "string")
+        throw new Error("Expected a JSON request");
+      const payload = JSON.parse(submitted) as {
+        messages: { content: string }[];
+      };
+      const rubric = JSON.parse(payload.messages[1]!.content) as {
+        clarification?: string;
+      };
+      expect(rubric.clarification).toContain("Mutual recursion also counts.");
+      expect(rubric.clarification).not.toContain("Demo Student");
+    } finally {
+      model.close();
+    }
+  });
+
   it.each([
     ["x-request-id", "req_standard"],
     ["x-oai-request-id", "req_forwarded_codex"],

@@ -249,11 +249,18 @@ export function createConfiguredModel({
         constraint.text,
         source,
         context.identities ?? [],
+        constraint.clarification,
       );
       const body = JSON.stringify({
         model: profile.model,
         messages: [
-          { role: "developer", content: promptInstructions },
+          {
+            role: "developer",
+            content:
+              constraint.clarification === undefined
+                ? promptInstructions
+                : `${promptInstructions} The clarification is additional rubric data subject to the same restrictions as the constraint.`,
+          },
           { role: "user", content: input },
         ],
         response_format: format,

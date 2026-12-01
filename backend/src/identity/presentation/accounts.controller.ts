@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from "@nestjs/common";
@@ -49,6 +50,21 @@ export class AccountsController {
     @Body() body: unknown,
   ) {
     return this.accounts.change(
+      parseDevelopmentBearerToken(request.headers.authorization),
+      id,
+      body,
+    );
+  }
+
+  @Put(":accountId/legacy-identity")
+  @HttpCode(204)
+  @Header("Cache-Control", "no-store")
+  linkLegacy(
+    @Req() request: Request,
+    @Param("accountId") id: string,
+    @Body() body: unknown,
+  ) {
+    this.accounts.linkLegacy(
       parseDevelopmentBearerToken(request.headers.authorization),
       id,
       body,

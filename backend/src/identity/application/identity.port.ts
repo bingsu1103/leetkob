@@ -1,3 +1,4 @@
+import type { AuthenticatedUser } from "../../shared/domain/user.model.js";
 import type {
   Account,
   CredentialAccount,
@@ -13,6 +14,13 @@ export interface IdentityCrypto {
 }
 
 export interface IdentityRepository {
+  principal(profile: SessionProfile): AuthenticatedUser;
+  linkLegacy(
+    id: string,
+    legacyId: string,
+    actor: string,
+    now: number,
+  ): "linked" | "missing" | "conflict";
   create(
     account: Account,
     digest: string,

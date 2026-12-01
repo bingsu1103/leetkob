@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   BadRequestException,
   UnsupportedMediaTypeException,
@@ -52,8 +53,22 @@ function labCreationClass(request: {
   url?: string | undefined;
 }): string | undefined {
   return request.method === "POST"
-    ? /^\/classes\/([^/]+)\/labs$/.exec(request.url?.split("?")[0] ?? "")?.[1]
+    ? /^\/classes\/([^/]+)\/(?:labs|lab-drafts)$/.exec(
+        request.url?.split("?")[0] ?? "",
+      )?.[1]
     : undefined;
+}
+
+function draftUpload(request: {
+  method?: string | undefined;
+  url?: string | undefined;
+}) {
+  const path = request.url?.split("?")[0] ?? "";
+  if (request.method === "PATCH")
+    return /^\/lab-drafts\/([^/]+)$/.exec(path)?.[1];
+  if (request.method === "POST")
+    return /^\/lab-drafts\/([^/]+)\/preflight-runs$/.exec(path)?.[1];
+  return undefined;
 }
 
 const CONTENT_SECURITY_POLICY = [
@@ -83,17 +98,25 @@ function setSecurityHeaders(
 export interface HttpServerOptions {
   staticRoot?: string | undefined;
   accessCodeSecret?: string | undefined;
+  logReceipt?:
+    | ((traceId: string, requestId: string, durationMs: number) => void)
+    | undefined;
   sessionAuthentication?:
     | {
         secure: boolean;
         hasCookie: (cookie: string | undefined) => boolean;
-        user: (cookie: string | undefined) => AuthenticatedUser | undefined;
+        account: (
+          cookie: string | undefined,
+        ) => { accountId: string; user: AuthenticatedUser } | undefined;
       }
     | undefined;
   authorizeLabCreation: (
     user: AuthenticatedUser | null,
     classId: string,
   ) => void;
+  authorizeDraft?:
+    | ((user: AuthenticatedUser | null, id: string) => unknown)
+    | undefined;
 }
 
 export function configureHttpServer(
@@ -102,6 +125,8 @@ export function configureHttpServer(
     staticRoot,
     accessCodeSecret,
     authorizeLabCreation,
+    authorizeDraft,
+    logReceipt,
     sessionAuthentication,
   }: HttpServerOptions,
 ): void {
@@ -138,6 +163,7 @@ export function configureHttpServer(
       return;
     }
     const cookie = request.headers.cookie;
+    const expectedAccount = request.headers["x-leetkob-account"];
     const requiresOrigin = sessionAuthentication.hasCookie(cookie);
     const isMutation = !["GET", "HEAD", "OPTIONS"].includes(request.method);
     const origin = request.headers.origin;
@@ -151,11 +177,20 @@ export function configureHttpServer(
         return;
       }
     }
-    if (!request.headers.authorization) {
-      const user = sessionAuthentication.user(cookie);
+    if (expectedAccount !== undefined || !request.headers.authorization) {
+      const account = sessionAuthentication.account(cookie);
+      if (
+        expectedAccount !== undefined &&
+        account?.accountId !== expectedAccount
+      ) {
+        next(new ApplicationError("authentication-required"));
+        return;
+      }
       // Only a verified session can enter the existing HTTP identity path.
-      if (user)
+      if (account) {
+        const { user } = account;
         request.headers.authorization = `Bearer ${user.role}:${user.id}`;
+      }
     }
     next();
   }
@@ -167,11 +202,17 @@ export function configureHttpServer(
     next: NextFunction,
   ): void {
     const classId = labCreationClass(request);
+    const draftId = draftUpload(request);
     try {
       if (classId !== undefined)
         authorizeLabCreation(
           parseDevelopmentBearerToken(request.headers.authorization),
           decodeURIComponent(classId),
+        );
+      if (draftId !== undefined && authorizeDraft)
+        authorizeDraft(
+          parseDevelopmentBearerToken(request.headers.authorization),
+          decodeURIComponent(draftId),
         );
       next();
     } catch (error) {
@@ -185,6 +226,29 @@ export function configureHttpServer(
   app.enable("strict routing");
   app.useGlobalFilters(new ProblemDetailsFilter());
   app.use(setSecurityHeaders);
+  if (logReceipt) {
+    app.use((request: Request, response: Response, next: NextFunction) => {
+      const requestId = randomUUID();
+      const started = Date.now();
+      response.setHeader("X-Request-ID", requestId);
+      if (request.method === "POST")
+        response.once("finish", () => {
+          const location = response.getHeader("Location");
+          if (response.statusCode !== 202 || typeof location !== "string")
+            return;
+          const receipt = /^\/submissions\/([a-zA-Z0-9_-]{1,128})$/.exec(
+            location,
+          )?.[1];
+          if (!receipt) return;
+          try {
+            logReceipt(receipt, requestId, Math.max(0, Date.now() - started));
+          } catch {
+            console.error("Could not record the submission receipt event");
+          }
+        });
+      next();
+    });
+  }
   app.use(requireAccessCode);
   app.use(readSession);
   app.use(authorizeLargeBody);
@@ -193,7 +257,8 @@ export function configureHttpServer(
     limit: LAB_CREATION_BODY_LIMIT,
     strict: false,
     type: (request) =>
-      labCreationClass(request) !== undefined &&
+      (labCreationClass(request) !== undefined ||
+        (authorizeDraft !== undefined && draftUpload(request) !== undefined)) &&
       request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() ===
         "application/json",
   });

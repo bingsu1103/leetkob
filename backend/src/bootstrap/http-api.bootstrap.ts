@@ -14,6 +14,7 @@ if (host !== "127.0.0.1" && host !== "::1") {
 }
 
 const accessCodeSecret = process.env.ACCESS_CODE_SECRET || undefined;
+const labBudgetCap = Number(process.env.MODEL_SPENDING_CAP_USD_PER_LAB ?? 0.5);
 if (process.env.NODE_ENV === "production" && accessCodeSecret === undefined) {
   throw new Error("A production API requires ACCESS_CODE_SECRET");
 }
@@ -56,7 +57,13 @@ const app = await createHttpApi({
   reviews: queue.reviews,
   logger: true,
   identityDatabasePath: judgeDatabasePath,
+  classDatabasePath: judgeDatabasePath,
   identitySecureCookies: accessCodeSecret !== undefined,
+  labBudgetCapUsd:
+    Number.isFinite(labBudgetCap) && labBudgetCap >= 0 ? labBudgetCap : 0.5,
+  ...(process.env.OPS_REPORT_DIR
+    ? { operationsReportDirectory: process.env.OPS_REPORT_DIR }
+    : {}),
   ...(accessCodeSecret === undefined ? {} : { accessCodeSecret }),
   ...(existsSync(staticRoot) ? { staticRoot } : {}),
 });

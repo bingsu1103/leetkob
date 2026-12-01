@@ -109,6 +109,13 @@ export class SessionService {
       : undefined;
   }
 
+  authenticatedAccount(token: string | undefined) {
+    const profile = this.current(token);
+    return profile
+      ? { accountId: profile.id, user: this.accounts.principal(profile) }
+      : undefined;
+  }
+
   end(token: string | undefined): void {
     if (token) this.accounts.endSession(this.crypto.digest(token));
   }

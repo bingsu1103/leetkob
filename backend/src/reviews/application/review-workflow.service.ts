@@ -67,6 +67,59 @@ export class ReviewWorkflowService {
     constraintId: string,
     body: unknown,
   ) {
+    const { review, version } = this.prepareDecision(
+      user,
+      labId,
+      submissionId,
+      constraintId,
+      body,
+      false,
+    );
+    const updated = this.reviews.recordReview(
+      labId,
+      submissionId,
+      constraintId,
+      review,
+      version,
+    );
+    if (!updated) throw new ApplicationError("review-not-found");
+    return updated;
+  }
+
+  submitDecision(
+    user: AuthenticatedUser | null,
+    labId: string,
+    submissionId: string,
+    constraintId: string,
+    body: unknown,
+  ) {
+    const { review, version } = this.prepareDecision(
+      user,
+      labId,
+      submissionId,
+      constraintId,
+      body,
+      true,
+    );
+    const updated = this.reviews.recordVersionedReview(
+      labId,
+      submissionId,
+      constraintId,
+      review,
+      version,
+    );
+    if (!updated) throw new ApplicationError("review-not-found");
+    return updated;
+  }
+
+  private prepareDecision(
+    user: AuthenticatedUser | null,
+    labId: string,
+    submissionId: string,
+    constraintId: string,
+    body: unknown,
+    requireVersion: boolean,
+  ) {
     const { lab, ta } = this.requireLab(user, labId);
     if (lab.publishedAt !== null) throw new ApplicationError("reviews-closed");
 
@@ -77,6 +130,19 @@ export class ReviewWorkflowService {
     if (!submission || !item) throw new ApplicationError("review-not-found");
 
     const { decision, reason, lines } = readInput(body);
+    if (requireVersion) {
+      const expected =
+        typeof body === "object" && body !== null && "expectedVersion" in body
+          ? body.expectedVersion
+          : undefined;
+      if (
+        typeof expected !== "number" ||
+        !Number.isSafeInteger(expected) ||
+        expected < 1
+      )
+        throw new ApplicationError("invalid-review");
+      if (item.version !== expected) throw new ApplicationError("stale-review");
+    }
     const verdict = decision === "confirm" ? "violation" : "pass";
     const suggested = item.verdict === "violation" ? item.evidence : [];
     const evidence =
@@ -85,20 +151,16 @@ export class ReviewWorkflowService {
         : [];
     if (!evidence) throw new ApplicationError("invalid-review");
 
-    const review = this.reviews.recordReview(
-      labId,
-      submissionId,
-      constraintId,
-      {
+    return {
+      version: item.version,
+      review: {
         verdict,
         evidence,
         reason,
         reviewedBy: ta.id,
         reviewedAt: this.now().toISOString(),
-      },
-    );
-    if (!review) throw new ApplicationError("review-not-found");
-    return review;
+      } as const,
+    };
   }
 
   private requireLab(user: AuthenticatedUser | null, labId: string) {

@@ -2,6 +2,7 @@ export interface Constraint {
   id: string;
   text: string;
   deduction: number;
+  clarification?: string;
 }
 
 export interface Evidence {

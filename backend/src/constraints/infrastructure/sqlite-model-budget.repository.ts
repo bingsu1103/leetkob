@@ -34,6 +34,11 @@ export class SqliteModelBudget {
           "ALTER TABLE model_cost_reservations ADD COLUMN day TEXT NOT NULL DEFAULT ''",
         );
       }
+      if (!columns.some((column) => column.name === "settled")) {
+        this.db.exec(
+          "ALTER TABLE model_cost_reservations ADD COLUMN settled INTEGER CHECK (settled IN (0, 1))",
+        );
+      }
       this.db.exec("COMMIT");
     } catch (error) {
       this.db.close();
@@ -54,8 +59,8 @@ export class SqliteModelBudget {
     const result = this.db
       .prepare(
         `
-      INSERT INTO model_cost_reservations (lab_id, month, cost_micro_usd, day)
-      SELECT ?, ?, ?, ?
+      INSERT INTO model_cost_reservations (lab_id, month, cost_micro_usd, day, settled)
+      SELECT ?, ?, ?, ?, 0
       WHERE COALESCE((
         SELECT SUM(cost_micro_usd) FROM model_cost_reservations WHERE lab_id = ?
       ), 0) <= ?
@@ -87,7 +92,7 @@ export class SqliteModelBudget {
   settle(id: number | bigint, cost: number): void {
     this.db
       .prepare(
-        "UPDATE model_cost_reservations SET cost_micro_usd = ? WHERE id = ?",
+        "UPDATE model_cost_reservations SET cost_micro_usd = ?, settled = 1 WHERE id = ?",
       )
       .run(cost, id);
   }

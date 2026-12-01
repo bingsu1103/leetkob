@@ -9,6 +9,7 @@ import { ApplicationError } from "../../shared/application/application.error.js"
 import type { LabRepository } from "../../labs/application/lab-repository.port.js";
 import type { ReviewRepository } from "../../reviews/application/review-repository.port.js";
 import type { SubmissionRepository } from "./submission-repository.port.js";
+import type { GradeRepository } from "../../grades/application/grade-repository.port.js";
 
 function requireStudent(user: AuthenticatedUser | null): AuthenticatedUser {
   if (user === null) throw new ApplicationError("authentication-required");
@@ -26,6 +27,7 @@ export class SubmissionWorkflowService {
       ReviewRepository,
       "listConfirmedDeductions"
     >,
+    private readonly grades?: Pick<GradeRepository, "read">,
   ) {}
 
   submit(
@@ -52,7 +54,8 @@ export class SubmissionWorkflowService {
 
     let receipt = this.submissions.findRequest(lab.id, student.id, key, source);
     if (receipt === undefined) {
-      if (submissionsClosed(lab, this.now)) {
+      const receivedAt = this.now();
+      if (submissionsClosed(lab, () => receivedAt)) {
         throw new ApplicationError("submissions-closed");
       }
       if (!lab.tests?.length) throw new ApplicationError("judging-unavailable");
@@ -65,6 +68,7 @@ export class SubmissionWorkflowService {
         lab.constraints,
         lab.statement,
         SUBMISSION_LIMITS,
+        receivedAt.getTime(),
       );
     }
     if (!receipt.matches) throw new ApplicationError("idempotency-conflict");
@@ -87,6 +91,11 @@ export class SubmissionWorkflowService {
     );
     if (lab.publishedAt === null || submission.status !== "judged") {
       throw new ApplicationError("submission-not-found");
+    }
+    if (this.grades) {
+      const grade = this.grades.read(submissionId);
+      if (!grade) throw new ApplicationError("submission-not-found");
+      return { submissionId, score: grade.score, deductions: grade.deductions };
     }
     const deductions = this.reviews?.listConfirmedDeductions(
       lab.id,

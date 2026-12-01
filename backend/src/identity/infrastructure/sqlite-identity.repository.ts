@@ -46,6 +46,11 @@ export class SqliteIdentityRepository implements IdentityRepository {
         activation_digest TEXT UNIQUE,
         activation_expires_at INTEGER
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS account_legacy_identities (
+        account_id TEXT PRIMARY KEY NOT NULL REFERENCES accounts(id),
+        legacy_id TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('student', 'ta')),
+        UNIQUE(legacy_id, role)
+      ) STRICT;
       CREATE TABLE IF NOT EXISTS account_sessions (
         digest TEXT PRIMARY KEY NOT NULL,
         account_id TEXT NOT NULL REFERENCES accounts(id),
@@ -117,6 +122,22 @@ export class SqliteIdentityRepository implements IdentityRepository {
     return row && publicAccount(row);
   }
 
+  studentAliases(studentId: string): string[] {
+    const student = this.database
+      .prepare(
+        `
+      SELECT username, display_name AS displayName FROM accounts
+      WHERE role = 'student' AND (id = ? OR id = (
+        SELECT account_id FROM account_legacy_identities WHERE role = 'student' AND legacy_id = ?
+      ))
+    `,
+      )
+      .get(studentId, studentId) as
+      | { username: string; displayName: string }
+      | undefined;
+    return student ? [student.username, student.displayName] : [];
+  }
+
   listAccounts(cursor: string): Page<Account> {
     const rows = this.database
       .prepare(
@@ -186,6 +207,81 @@ export class SqliteIdentityRepository implements IdentityRepository {
       | (Omit<SessionProfile, "expiresAt"> & { expiresAt: number })
       | undefined;
     return row && { ...row, expiresAt: new Date(row.expiresAt).toISOString() };
+  }
+
+  principal(profile: SessionProfile) {
+    const alias = this.database
+      .prepare(
+        "SELECT legacy_id AS id FROM account_legacy_identities WHERE account_id = ? AND role = ?",
+      )
+      .get(profile.id, profile.role) as { id: string } | undefined;
+    return { id: alias?.id ?? profile.id, role: profile.role };
+  }
+
+  linkLegacy(
+    id: string,
+    legacyId: string,
+    actor: string,
+    now: number,
+  ): "linked" | "missing" | "conflict" {
+    return this.atomic(() => {
+      const account = this.getAccount(id);
+      const membership = this.database
+        .prepare("SELECT 1 FROM sqlite_schema WHERE name = 'lab_class_members'")
+        .get();
+      if (
+        !account ||
+        account.role === "admin" ||
+        !membership ||
+        !this.database
+          .prepare(
+            "SELECT 1 FROM lab_class_members WHERE user_id = ? AND role = ?",
+          )
+          .get(legacyId, account.role)
+      )
+        return "missing";
+      const existing = this.database
+        .prepare(
+          "SELECT account_id, legacy_id, role FROM account_legacy_identities WHERE account_id = ? OR (legacy_id = ? AND role = ?)",
+        )
+        .all(id, legacyId, account.role) as unknown as {
+        account_id: string;
+        legacy_id: string;
+        role: string;
+      }[];
+      if (
+        existing.some(
+          (row) =>
+            row.account_id === id &&
+            row.legacy_id === legacyId &&
+            row.role === account.role,
+        )
+      )
+        return "linked";
+      if (
+        existing.length > 0 ||
+        this.database
+          .prepare(
+            "SELECT 1 FROM lab_class_members WHERE user_id = ? AND role = ?",
+          )
+          .get(id, account.role)
+      )
+        return "conflict";
+      this.database
+        .prepare("INSERT INTO account_legacy_identities VALUES (?, ?, ?)")
+        .run(id, legacyId, account.role);
+      this.database
+        .prepare("UPDATE accounts SET version = version + 1 WHERE id = ?")
+        .run(id);
+      this.database
+        .prepare("DELETE FROM account_sessions WHERE account_id = ?")
+        .run(id);
+      this.audit(id, actor, "legacy_linked", now, {
+        legacyId,
+        role: account.role,
+      });
+      return "linked";
+    });
   }
 
   endSession(digest: string): void {
