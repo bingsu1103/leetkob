@@ -387,6 +387,26 @@ describe("semantic model", () => {
     }
   });
 
+  it("does not admit a model-proposed deduction into a constraint decision", async () => {
+    const model = createConfiguredModel({
+      env,
+      databasePath: ":memory:",
+      fetch: () =>
+        Promise.resolve(
+          fixtureResponse(
+            '{"verdict":"violation","evidenceLines":[1],"deduction":10}',
+          ),
+        ),
+    })!;
+    try {
+      await expect(
+        model.check("int main() {}", constraint, context),
+      ).resolves.toEqual({ ...unsure, reason: "invalid-model-response" });
+    } finally {
+      model.close();
+    }
+  });
+
   it("preserves spending across connections and checks both caps before making a new request", async () => {
     const directory = mkdtempSync(join(tmpdir(), "leetkob-budget-"));
     const databasePath = join(directory, "budget.sqlite");
