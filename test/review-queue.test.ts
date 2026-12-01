@@ -92,16 +92,26 @@ describe("persistent TA review queue", () => {
   });
 
   it("selects exactly a rounded-up 10% of pass pairs per lab and keeps the sample after reopening", () => {
-    for (let index = 0; index < 11; index++) {
-      enqueue(`student-${index}`);
+    queue.close();
+    let seed = 42;
+    queue = new SqliteSubmissionQueue(filename, () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed.toString(16).padStart(8, "0");
+    });
+    const submissions = Array.from({ length: 11 }, (_, index) => {
+      const id = enqueue(`student-${index}`);
       complete([pass]);
-    }
+      return id;
+    });
     enqueue("student-other", "first", "lab-b");
     complete([pass]);
 
     const required = queue.reviews
       .listReviews("lab-a")
       .filter(({ required }) => required);
+    expect(required.map(({ submissionId }) => submissionId)).toEqual(
+      expect.arrayContaining([submissions[1], submissions[5]]),
+    );
     expect(required).toHaveLength(2);
     expect(queue.reviews.countPending("lab-a")).toBe(2);
     expect(queue.reviews.countPending("lab-b")).toBe(1);

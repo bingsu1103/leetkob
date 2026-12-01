@@ -54,6 +54,8 @@ it("keeps review data visible only to the assigned TA until Publish", async () =
     const url = await app.getUrl();
     const reviews = "/labs/lab-a/reviews";
     const details = `${reviews}/${submissionId}`;
+    const grade = `/submissions/${submissionId}/grade`;
+    const publish = "/labs/lab-a/publish";
     function request(path: string, actor: string, options?: RequestInit) {
       return fetch(url + path, {
         ...options,
@@ -90,7 +92,13 @@ it("keeps review data visible only to the assigned TA until Publish", async () =
     });
     const detail = await request(details, "ta:ta-a");
     expect(await detail.json()).toMatchObject({ source });
-    const blocked = await request("/labs/lab-a/publish", "ta:ta-a", {
+    expect(
+      (await request(publish, "ta:ta-other", { method: "POST" })).status,
+    ).toBe(404);
+    expect(
+      (await request(publish, "student:student-a", { method: "POST" })).status,
+    ).toBe(403);
+    const blocked = await request(publish, "ta:ta-a", {
       method: "POST",
     });
     expect(blocked.status).toBe(409);
@@ -112,13 +120,21 @@ it("keeps review data visible only to the assigned TA until Publish", async () =
       },
     });
 
-    const published = await request("/labs/lab-a/publish", "ta:ta-a", {
+    expect((await request(grade, "student:student-a")).status).toBe(404);
+    const published = await request(publish, "ta:ta-a", {
       method: "POST",
     });
     expect(published.status).toBe(200);
     expect(await published.json()).toMatchObject({
       status: "published",
       publishedAt: now.toISOString(),
+    });
+    const releasedGrade = await request(grade, "student:student-a");
+    expect(releasedGrade.status).toBe(200);
+    expect(await releasedGrade.json()).toMatchObject({
+      submissionId,
+      score: 8,
+      deductions: [{ constraint: "C1", deduction: 2 }],
     });
     const locked = await request(`${details}/C1`, "ta:ta-a", {
       method: "PUT",
