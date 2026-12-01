@@ -1,0 +1,58 @@
+name: Checker evaluation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checker-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checker-eval:
+    name: checker-eval (${{ matrix.dataset }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dataset: dev-set
+            report: eval-dev-set
+          - dataset: eval-cases
+            report: eval-extra
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - name: Verify the published dataset
+        run: git diff --exit-code c24e20e98ce6eb2d954ef94bcf17dd38cc75c30a HEAD -- dev-set/
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install exact dependencies
+        run: npm ci
+      - name: Build checker inputs
+        run: npm run build
+      - name: Build the isolated checker
+        run: docker build --network none --file checker/Dockerfile --tag leetkob-checker:pa3 .
+      - name: Evaluate fresh predictions
+        env:
+          EVAL_DATASET: ${{ matrix.dataset }}
+          EVAL_COMMIT: ${{ github.sha }}
+          EVAL_REPORT: ${{ matrix.report }}
+        run: |
+          mkdir -p tmp/operations
+          npm run eval:gate -- --data "$EVAL_DATASET" --report "tmp/operations/$EVAL_REPORT.json" --commit "$EVAL_COMMIT" --repeats 3
+      - name: Retain aggregate evaluation report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: checker-eval-${{ matrix.dataset }}
+          path: tmp/operations/*.json
+          if-no-files-found: warn

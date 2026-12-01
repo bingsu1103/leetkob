@@ -23,6 +23,10 @@
     "test:frontend": "vitest run --project frontend",
     "pretest:e2e": "npm run build",
     "test:e2e": "playwright test",
+    "perf:submissions": "node scripts/load-submissions.mjs",
+    "eval:gate": "node scripts/run-ci-eval.mjs",
+    "ops:backup": "node scripts/backup-judge-db.mjs",
+    "ops:verify-restore": "node scripts/verify-judge-restore.mjs",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
     "dev:web": "vite --config frontend/vite.config.ts",
     "check:constraints": "tsx backend/src/bootstrap/constraint-dataset.bootstrap.ts"
