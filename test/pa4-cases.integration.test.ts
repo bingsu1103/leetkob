@@ -5,11 +5,13 @@ import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 
 import { readConstraintDataset } from "../backend/src/constraints/presentation/constraint-dataset.command.js";
-import { judgeInDocker } from "../backend/src/judging/infrastructure/docker-cpp-sandbox.adapter.js";
 
 it.runIf(process.env.JUDGE_SANDBOX_TEST === "1")(
   "accepts all ten PA4 cases against their functional tests",
   async () => {
+    const { judgeInDocker } = await import(
+      "../backend/src/judging/infrastructure/docker-cpp-sandbox.adapter.js"
+    );
     const root = fileURLToPath(new URL("../pa4-cases/", import.meta.url));
     const directory = join(root, "problems", "sum-range", "tests");
     const names = (await readdir(directory))
