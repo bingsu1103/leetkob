@@ -1,0 +1,14 @@
+**
+!package.json
+!dist/
+!dist/bootstrap/
+!dist/bootstrap/marking-constraint-dataset.bootstrap.js
+!dist/constraints/
+!dist/constraints/application/
+!dist/constraints/application/*.js
+!dist/constraints/domain/
+!dist/constraints/domain/*.js
+!dist/constraints/infrastructure/
+!dist/constraints/infrastructure/*.js
+!dist/constraints/presentation/
+!dist/constraints/presentation/*.js
