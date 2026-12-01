@@ -87,3 +87,23 @@ Sau A1, `npm run test:backend -- test/<file>.test.ts`, `npm run test:frontend --
 - [ ] Trước phát hành, một người rà lại quyền trực tiếp qua API và kiểm tra E2E luồng tương ứng, xác nhận có thể sao lưu/khôi phục và đối chiếu số liệu quan sát.
 
 Kế hoạch giả định phiên local bằng cookie và một role chính cho mỗi tài khoản, chữ ký mã truy cập cũ dành cho ngữ cảnh tương thích được cấu hình rõ, phân công TA theo lớp, và sửa điểm ứng với khoản trừ qua khiếu nại. Tách triển khai thành bốn đợt để có bản dùng được sau từng phần. Khi bắt đầu viết code, ưu tiên chạy từng task theo thứ tự vì các module cùng dùng quyền theo lớp và trạng thái lab.
+
+## Kết quả triển khai local
+
+| Đợt | Luồng đã kiểm chứng                                                                                                                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A   | Đăng nhập, thu hồi phiên, tạo lớp, phân công TA và nhập roster qua các phiên trình duyệt tách riêng.                                             |
+| B   | Nháp riêng tư, cảnh báo preflight, mở lab với retry, nộp C++ và đọc lịch sử từ trình duyệt thứ hai. Ca nộp bài cũng chạy qua worker Docker thực. |
+| C   | Hai TA gửi quyết định trên cùng phiên bản, kiểm tra điều kiện Publish, khiếu nại từng khoản trừ và tải CSV kèm điểm mới.                         |
+| D   | Thông báo và deeplink, phân quyền dashboard khôi phục, tải 80 lượt nộp, đánh giá offline hai bộ dữ liệu và sao lưu SQLite.                       |
+
+Gate local trên Node 22.23.5 gồm lint, format, typecheck và build. Suite Vitest
+offline chạy 363 ca qua và 47 ca Docker được kích hoạt ở lần chạy riêng. Suite
+Docker qua đủ 410 ca. Coverage offline đạt 92.93% lines và 85.17% branches,
+đạt cả bốn ngưỡng hiện tại. Chromium qua bảy luồng, gồm biến thể dùng worker
+thật cho bài C++.
+
+Eval offline có 0 khoản trừ sai trên hai bộ dữ liệu. Recall đạt 40.5% ở dev-set,
+42.9% ở eval-cases, unsure lần lượt 46.1% và 50.0%. Bước bật model thật,
+chạy CI từ nhánh remote và diễn tập staging vẫn cần một quyết định phát hành
+riêng. [Kết quả eval](../../operations/eval.md) · [Báo cáo tải](../../operations/load-test.md) · [Diễn tập khôi phục](../../operations/recovery-drill.md)

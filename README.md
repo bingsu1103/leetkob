@@ -92,7 +92,8 @@ for expiry and revocation behavior.
 Run `npm run test:frontend` for React components. For browser tests, install
 Chromium with `npm exec -- playwright install chromium` and run
 `npm run test:e2e`. The browser tests use a local API instance, temporary
-SQLite and synthetic accounts. See the [class and authoring contract](docs/contract/classes-and-authoring.md)
+SQLite and synthetic accounts. Set `LEETKOB_E2E_DOCKER=1` to run the student
+submission journey with the actual Docker worker. See the [class and authoring contract](docs/contract/classes-and-authoring.md)
 and [grading and operations contract](docs/contract/product-workflows.md).
 
 ## PA#3 queue, worker and sandbox

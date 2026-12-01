@@ -67,16 +67,17 @@ receipt and verdict checks.
 Both runs on 2026-12-01 used an Apple M2 arm64 host with eight logical CPUs
 and 8 GiB RAM, Node 22.23.5, one worker, a 60-second lease, and model
 usage disabled. The checkout had uncommitted changes over HEAD
-`a3bea3641c7ab0aefd62387949d7b8a6ce80a115`. The image was
+`4953fc6a5e7ea74def4bb72dd8d63ebcab3442d8`. Git reported the workspace as dirty
+due to local untracked files and documentation edits. The image was
 `leetkob-sandbox:pa3` with ID
-`sha256:14167fd851ff6c4ba5eb97d4f1ccba040bcf043418c537b949bbbb4d51809fa2`.
+`sha256:3613b8c3fd3ac53f1b8d68973f538393f507a50e302027bb75b9ad35a0961dd1`.
 
-| Run (UTC)                | Accepted | Distinct receipts | Final `AC` | Retries | p95 receipt |  p95 queue | p95 judge |
-| ------------------------ | -------: | ----------------: | ---------: | ------: | ----------: | ---------: | --------: |
-| Baseline, 09:30:09       |    80/80 |                80 |         80 |       0 |       68 ms |  73,027 ms |  1,605 ms |
-| Worker restart, 09:31:34 |    80/80 |                80 |         80 |       1 |       70 ms | 109,418 ms |  3,085 ms |
+| Run (UTC)                | Accepted | Distinct receipts | Final `AC` | Retries | p95 receipt | p95 queue | p95 judge |
+| ------------------------ | -------: | ----------------: | ---------: | ------: | ----------: | --------: | --------: |
+| Baseline, 11:09:36       |    80/80 |                80 |         80 |       0 |       60 ms | 46,083 ms |    716 ms |
+| Worker restart, 11:10:26 |    80/80 |                80 |         80 |       1 |       52 ms | 49,091 ms |    944 ms |
 
 Both commands exited successfully and both receipt p95 values were below
 the proposed 2-second pilot target. The complete local reports are
-`tmp/submission-load/baseline.json` and
-`tmp/submission-load/worker-restart.json`.
+`tmp/submission-load/final-baseline.json` and
+`tmp/submission-load/final-worker-restart.json`.

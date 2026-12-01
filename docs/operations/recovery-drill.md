@@ -2,8 +2,8 @@
 
 The drill used synthetic classes, accounts and C++ sources in disposable SQLite
 databases. The reference host was an Apple M2 with 8 GiB RAM and Node 22.23.5.
-Checker model calls were disabled. No deployed service or student database was
-involved.
+Checker model calls were disabled. All services and records belonged to the
+local test fixtures.
 
 ## Worker interruption
 
@@ -11,7 +11,7 @@ The load fixture accepted 80 submissions. It stopped the first worker after
 one queue claim, started a replacement and waited for the 60-second lease to
 expire. The replacement reclaimed that receipt once. The final database and
 student HTTP reads showed 80 distinct receipts and 80 final `AC` results. The
-receipt p95 was 70 ms. [Run configuration and comparison](load-test.md)
+receipt p95 was 52 ms. [Run configuration and comparison](load-test.md)
 
 ## API and delivery restart
 

@@ -18,6 +18,12 @@ also caught the omission of empty product classes from restored counts.
 Offline eval kept wrongful deductions at zero on both datasets and fell below
 the recall and unsure quality gates. Recorded the load and recovery drill using
 synthetic fixtures.
+Final verification on Node 22.23.5 passed lint, formatting, type checking, build,
+363 offline tests and all four coverage thresholds. The Docker suite passed
+410 tests. Chromium passed seven journeys with either the fixture judge or
+the Docker worker for student submissions. The final two load runs each
+accepted 80 distinct submissions and produced 80 AC verdicts. The replacement
+worker reclaimed one job after its lease expired.
 
 ## 2026-12-01 — Browser identity
 
