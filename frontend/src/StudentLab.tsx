@@ -3,16 +3,20 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   ApiError,
   errorMessage,
+  listLabSubmissions,
   readGrade,
   readLab,
   readSubmission,
   submitCode,
   type Grade,
   type Lab,
+  type MySubmissionSummary,
   type Submission,
   type Verdict,
 } from "./api.js";
 import { sourceLines } from "./problem-files.js";
+import { LabRubricHistory } from "./LabRubricHistory.js";
+import { SubmissionHistory } from "./SubmissionHistory.js";
 import {
   attempts,
   rememberAttempt,
@@ -87,11 +91,20 @@ function GradeView({ grade }: { grade: Grade }) {
   );
 }
 
-export function StudentLab({ lab, session }: { lab: Lab; session: Session }) {
+export function StudentLab({
+  lab,
+  session,
+  initialReceipt,
+}: {
+  lab: Lab;
+  session: Session;
+  initialReceipt?: string | undefined;
+}) {
   const { token } = session;
   const scope = sessionScope(session);
   const [history, setHistory] = useState(() => attempts(scope, lab.id));
-  const [tracked, setTracked] = useState(history[0]);
+  const [tracked, setTracked] = useState(initialReceipt);
+  const [serverHistory, setServerHistory] = useState<MySubmissionSummary[]>();
   const [submission, setSubmission] = useState<Submission>();
   const [source, setSource] = useState("");
   const [sending, setSending] = useState(false);
@@ -105,6 +118,39 @@ export function StudentLab({ lab, session }: { lab: Lab; session: Session }) {
   const judged = submission?.status === "judged" && submission.id === tracked;
 
   useEffect(() => {
+    const controller = new AbortController();
+    void listLabSubmissions(token, lab.id, null, controller.signal).then(
+      ({ items }) => {
+        if (controller.signal.aborted) return;
+        setServerHistory(items);
+        setTracked((current) => current ?? items[0]?.id);
+      },
+      () => {
+        if (!controller.signal.aborted)
+          setTracked((current) => current ?? history[0]);
+      },
+    );
+    return () => controller.abort();
+  }, [token, lab.id, history, judged]);
+
+  async function attach(file: File) {
+    setSendError("");
+    if (file.size > LIMIT || !/\.cpp$/i.test(file.name)) {
+      setSendError("Chọn tệp .cpp không quá 64 KiB.");
+      return;
+    }
+    try {
+      setSource(
+        new TextDecoder("utf-8", { fatal: true }).decode(
+          await file.arrayBuffer(),
+        ),
+      );
+    } catch {
+      setSendError("Không đọc được tệp. Hãy dùng tệp UTF-8.");
+    }
+  }
+
+  useEffect(() => {
     if (!tracked) return;
     const id = tracked;
     const controller = new AbortController();
@@ -113,6 +159,7 @@ export function StudentLab({ lab, session }: { lab: Lab; session: Session }) {
     async function poll() {
       try {
         const next = await readSubmission(id, token, controller.signal);
+        if (controller.signal.aborted) return;
         setSubmission(next);
         setPollError("");
         if (next.status === "judged") return;
@@ -218,6 +265,9 @@ export function StudentLab({ lab, session }: { lab: Lab; session: Session }) {
         <div>
           <Title>{lab.title}</Title>
           <p className="soft">Hạn nộp {formatTime(lab.deadline)}</p>
+          <a href={`#/labs/${encodeURIComponent(lab.id)}/history`}>
+            Xem mọi lần nộp
+          </a>
         </div>
       </div>
       <div className="student">
@@ -233,6 +283,11 @@ export function StudentLab({ lab, session }: { lab: Lab; session: Session }) {
           <h2>Đề bài</h2>
           <p className="statement">{lab.statement}</p>
           <h2>Ràng buộc</h2>
+          <LabRubricHistory
+            labId={lab.id}
+            session={session}
+            published={publishedAt !== null}
+          />
           {lab.constraints.length === 0 && (
             <p className="soft">Lab này không có ràng buộc.</p>
           )}
@@ -253,6 +308,19 @@ export function StudentLab({ lab, session }: { lab: Lab; session: Session }) {
           >
             <div className="sheet-head">
               <label htmlFor="source">Mã nguồn C++17</label>
+              <label>
+                Tải tệp .cpp{" "}
+                <input
+                  type="file"
+                  accept=".cpp"
+                  disabled={sending}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void attach(file);
+                    event.target.value = "";
+                  }}
+                />
+              </label>
             </div>
             <div className="editor">
               <pre aria-hidden="true">
@@ -278,6 +346,12 @@ export function StudentLab({ lab, session }: { lab: Lab; session: Session }) {
                 bằng mô hình AI, sau khi bỏ chú thích và danh tính. Trợ giảng
                 quyết định mọi khoản trừ.
               </p>
+              {judged && submission.result.verdict === "AC" && (
+                <p className="soft">
+                  Nếu nộp lại, lần mới nhất trước hạn được tính kể cả khi
+                  verdict thay đổi.
+                </p>
+              )}
               <span id="size" className={bytes > LIMIT ? "error" : "soft"}>
                 {bytes.toLocaleString("vi-VN")} B / 64 KiB
               </span>
@@ -294,24 +368,34 @@ export function StudentLab({ lab, session }: { lab: Lab; session: Session }) {
             {submission && <Result submission={submission} />}
             {pollError && <p className="error inset">{pollError}</p>}
           </div>
-          {history.length > 0 && (
-            <div className="history">
-              <span className="soft">Các lần nộp, mới nhất trước</span>
-              {history.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="mono"
-                  title={id}
-                  aria-pressed={id === tracked}
-                  onClick={() => {
-                    if (id !== tracked) track(id);
-                  }}
-                >
-                  {id.slice(0, 8)}
-                </button>
-              ))}
-            </div>
+          {serverHistory ? (
+            <section className="history" aria-label="Lịch sử nộp bài">
+              <SubmissionHistory
+                items={serverHistory}
+                activeId={tracked}
+                onSelect={track}
+              />
+            </section>
+          ) : (
+            history.length > 0 && (
+              <div className="history">
+                <span className="soft">Các lần nộp, mới nhất trước</span>
+                {history.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="mono"
+                    title={id}
+                    aria-pressed={id === tracked}
+                    onClick={() => {
+                      if (id !== tracked) track(id);
+                    }}
+                  >
+                    {id.slice(0, 8)}
+                  </button>
+                ))}
+              </div>
+            )
           )}
         </div>
       </div>

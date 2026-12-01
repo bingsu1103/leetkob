@@ -5,6 +5,7 @@ import {
   changeAccount,
   errorMessage,
   listAccounts,
+  linkLegacyAccount,
   revokeAccountSessions,
   type Account,
   type Page,
@@ -195,6 +196,39 @@ export function AccountManagementPage({ session }: { session: Session }) {
                     Thu hồi phiên
                   </button>
                 </div>
+                {account.role !== "admin" && (
+                  <details>
+                    <summary>Liên kết mã PA#3</summary>
+                    <form
+                      className="stack"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const form = event.currentTarget;
+                        const value = new FormData(form).get("legacy-id");
+                        if (typeof value !== "string" || !value.trim()) return;
+                        void complete(async () => {
+                          await linkLegacyAccount(
+                            session.token,
+                            account.id,
+                            value.trim(),
+                          );
+                          form.reset();
+                          setStatus("Đã liên kết định danh PA#3.");
+                        });
+                      }}
+                    >
+                      <label>
+                        Mã định danh cũ{" "}
+                        <input name="legacy-id" required maxLength={128} />
+                      </label>
+                      <div className="actions">
+                        <button className="plain" disabled={busy}>
+                          Liên kết
+                        </button>
+                      </div>
+                    </form>
+                  </details>
+                )}
               </div>
             </li>
           ))}

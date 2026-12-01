@@ -12,6 +12,11 @@ export default defineConfig({
     proxy: {
       "/auth": api,
       "/admin": api,
+      "/me": api,
+      "/ops": api,
+      "/appeals": api,
+      "/lab-drafts": api,
+      "/lab-templates": api,
       "/classes": api,
       "/labs": api,
       "/submissions": api,

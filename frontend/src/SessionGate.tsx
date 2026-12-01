@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 
-import { endSession, errorMessage, readSession } from "./api.js";
+import { ApiError, endSession, errorMessage, readSession } from "./api.js";
 import { LoginPage } from "./LoginPage.js";
 import {
   loadSession,
@@ -39,10 +39,35 @@ export function SessionGate({
     function expire() {
       saveSession(undefined);
       setSession(undefined);
+      setSignOutError("");
     }
     addEventListener("leetkob:session-expired", expire);
     return () => removeEventListener("leetkob:session-expired", expire);
   }, []);
+
+  useEffect(() => {
+    if (!session?.accountId) return;
+    const { token } = session;
+    const controller = new AbortController();
+    function revalidate() {
+      if (document.visibilityState === "hidden") return;
+      void readSession(controller.signal, token).catch((failure: unknown) => {
+        if (
+          !controller.signal.aborted &&
+          failure instanceof ApiError &&
+          failure.status === 401
+        )
+          window.dispatchEvent(new Event("leetkob:session-expired"));
+      });
+    }
+    window.addEventListener("focus", revalidate);
+    const timer = setInterval(revalidate, 60_000);
+    return () => {
+      controller.abort();
+      window.removeEventListener("focus", revalidate);
+      clearInterval(timer);
+    };
+  }, [session]);
 
   function change(next: Session | undefined) {
     saveSession(next);
@@ -53,11 +78,12 @@ export function SessionGate({
     if (!session) return;
     setSignOutError("");
     try {
-      if (!session.token) await endSession();
+      if (session.accountId) await endSession(session.token);
       location.hash = "#/";
       change(undefined);
     } catch (error) {
-      setSignOutError(errorMessage(error));
+      if (error instanceof ApiError && error.status === 401) change(undefined);
+      else setSignOutError(errorMessage(error));
     }
   }
 

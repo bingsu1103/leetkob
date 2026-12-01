@@ -1,3 +1,115 @@
+export interface OperationsOverview {
+  generation?: string | number;
+  observedAt: string;
+  queueDepth: number;
+  oldestQueuedMs: number | null;
+  workers: { id: string; lastSeen: string; active: boolean }[];
+  retries: number;
+  judgeErrors: number;
+  providerSpend: number;
+  alerts: string[];
+}
+
+export interface OperationsBudget {
+  reserved: number;
+  spent: number;
+  cap: number;
+  unsureByReason: Record<string, number>;
+}
+
+export interface OperationEvent {
+  occurredAt: string;
+  kind: string;
+  traceId: string;
+  requestId: string | null;
+  durationMs: number | null;
+}
+
+interface IdentifiedReport {
+  id?: string;
+}
+
+export interface LoadOperationReport extends IdentifiedReport {
+  commit: string;
+  environment: {
+    observedAt?: string;
+    workingTreeDirty?: boolean;
+    platform?: string;
+    architecture?: string;
+    node?: string;
+    cpu?: string | null;
+    cpuCount?: number;
+    memoryBytes?: number;
+    sandboxImage?: string;
+    sandboxImageId?: string;
+    workerCount?: number;
+    leaseMs?: number;
+    modelOff?: boolean;
+    restartWorker?: boolean;
+  };
+  attempted: number;
+  accepted: number;
+  distinctReceipts: number;
+  completed: number;
+  p95AcceptMs?: number | null;
+  p95QueueMs?: number | null;
+  p95JudgeMs?: number | null;
+  retryCount: number;
+  finalVerdicts: Record<string, number>;
+  passed: boolean;
+}
+
+export interface EvaluationMetrics {
+  pairs: number;
+  violationLabels: number;
+  wrongful: number;
+  caught: number;
+  recall: number;
+  unsure: number;
+  unsureRate: number;
+}
+
+interface EvaluationRun {
+  runAt: string;
+  metrics: EvaluationMetrics | null;
+  exitCode: number;
+  cost: { modelCalls: number; costUsd: number } | null;
+  failure?: string;
+}
+
+export interface EvaluationOperationReport
+  extends EvaluationRun,
+    IdentifiedReport {
+  commit: string;
+  checkerVersion: string;
+  dataset: string;
+  repeatSummary?: {
+    runs: EvaluationRun[];
+    changedPairs: number | null;
+    recallRange: { min: number; max: number } | null;
+    unsureRateRange: { min: number; max: number } | null;
+  };
+}
+
+export interface RecoveryOperationReport extends IdentifiedReport {
+  backupAt: string;
+  restoreCheckedAt?: string | null;
+  integrity: "ok" | "invalid-manifest" | "failed" | null;
+  migrationVersion: number | null;
+  sampleChecks: {
+    classes: number | null;
+    submissions: number | null;
+    gradeRevisions: number | null;
+    appeals: number | null;
+  } | null;
+}
+
+export interface OperationReportMap {
+  load: LoadOperationReport;
+  eval: EvaluationOperationReport;
+  recovery: RecoveryOperationReport;
+}
+
 export type Verdict = "AC" | "WA" | "TLE" | "MLE" | "RE";
 
 export type Role = "ta" | "student" | "admin";
@@ -61,6 +173,8 @@ export interface Evidence {
 
 export interface ReviewItem {
   submissionId: string;
+  version?: number;
+  assigneeId?: string | null;
   constraint: Constraint;
   verdict: "pass" | "violation" | "unsure";
   evidence: Evidence[];
@@ -110,6 +224,29 @@ const problemMessages: Record<string, string> = {
   "account-conflict":
     "Tên đăng nhập đã tồn tại hoặc thay đổi này chưa áp dụng được.",
   "account-not-found": "Không tìm thấy tài khoản.",
+  "invalid-class": "Kiểm tra tên lớp, học kỳ và bộ lọc.",
+  "class-archived": "Lớp hoặc học kỳ đã lưu trữ.",
+  "class-archive-pending":
+    "Cần công bố điểm và chờ hết hạn khiếu nại trước khi lưu trữ.",
+  "invalid-roster": "Dùng CSV UTF-8 có tiêu đề username và tối đa 1.000 dòng.",
+  "roster-conflict": "Danh sách đã thay đổi hoặc còn lỗi. Hãy xem trước lại.",
+  "roster-not-found": "Bản xem trước đã hết hạn hoặc không còn khả dụng.",
+  "draft-not-found": "Không tìm thấy bản nháp trong lớp của bạn.",
+  "draft-version-conflict":
+    "Bản nháp đã thay đổi. Hãy mở lại để kiểm tra phiên bản mới.",
+  "invalid-preflight": "Kiểm tra bản nháp, lời giải chuẩn và từng mẫu sai.",
+  "preflight-limit": "Hãy đợi lượt kiểm định trước đó hoàn tất.",
+  "stale-review":
+    "Mục duyệt đã đổi. Hãy kiểm tra quyết định mới trước khi lưu lại.",
+  "review-assignee-not-found":
+    "Không tìm thấy trợ giảng được phép duyệt lớp này.",
+  "rubric-version-conflict":
+    "Ràng buộc đã có phiên bản mới. Hãy mở lại lịch sử.",
+  "rubric-change-not-allowed":
+    "Có thể làm rõ, giảm mức trừ hoặc gỡ ràng buộc hiện có.",
+  "appeal-window-closed": "Đã hết hạn gửi khiếu nại cho khoản trừ này.",
+  "appeal-conflict": "Khoản trừ này đã có khiếu nại hoặc đã được xử lý.",
+  "stale-appeal": "Khiếu nại đã được cập nhật.",
   "ta-role-required": "Chỉ trợ giảng được làm việc này.",
   "student-role-required": "Chỉ sinh viên được làm việc này.",
   "lab-not-found": "Không tìm thấy lab này trong lớp của bạn.",
@@ -152,6 +289,7 @@ interface RequestOptions {
   key?: string;
   signal?: AbortSignal | undefined;
   timeoutMs?: number;
+  responseMode?: "blob";
 }
 
 async function request<T>(
@@ -163,21 +301,29 @@ async function request<T>(
     key,
     signal,
     timeoutMs = 10_000,
+    responseMode,
   }: RequestOptions = {},
 ): Promise<T> {
   const timeout = AbortSignal.timeout(timeoutMs);
+  const accountId = token.startsWith("account:") ? token.slice(8) : undefined;
   let response: Response;
   try {
     response = await fetch(path, {
       method,
       headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(accountId !== undefined
+          ? { "X-Leetkob-Account": accountId }
+          : token
+            ? { Authorization: `Bearer ${token}` }
+            : {}),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...(key === undefined ? {} : { "Idempotency-Key": key }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
+    if (response.ok && responseMode === "blob")
+      return (await response.blob()) as T;
     if (response.ok)
       return response.status === 204
         ? (undefined as T)
@@ -217,8 +363,8 @@ export function errorMessage(error: unknown): string {
     : "Có lỗi xảy ra. Hãy thử lại.";
 }
 
-export function readSession(signal?: AbortSignal) {
-  return request<SessionProfile>("/auth/session", "", { signal });
+export function readSession(signal?: AbortSignal, token = "") {
+  return request<SessionProfile>("/auth/session", token, { signal });
 }
 
 export function startSession(username: string, password: string) {
@@ -228,8 +374,8 @@ export function startSession(username: string, password: string) {
   });
 }
 
-export function endSession() {
-  return request<void>("/auth/session", "", { method: "DELETE" });
+export function endSession(token = "") {
+  return request<void>("/auth/session", token, { method: "DELETE" });
 }
 
 export function activateAccount(code: string, password: string) {
@@ -364,5 +510,786 @@ export function publishLab(lab: string, token: string) {
     `/labs/${id(lab)}/publish`,
     token,
     { method: "POST" },
+  );
+}
+
+export interface Term {
+  id: string;
+  name: string;
+  status: "active" | "archived";
+}
+
+export interface ClassSummary extends Term {
+  termId: string;
+}
+
+export interface ClassMember {
+  id: string;
+  username: string | null;
+  displayName: string;
+  role: "ta" | "student";
+}
+
+export interface RosterPreview {
+  previewId: string;
+  rows: {
+    line: number;
+    username: string;
+    status: "ready" | "duplicate" | "unknown-account" | "invalid";
+    blocking: boolean;
+  }[];
+}
+
+export function listTerms(token: string, signal?: AbortSignal) {
+  return request<Page<Term>>("/admin/terms", token, { signal });
+}
+
+export function createTerm(token: string, name: string) {
+  return request<Term>("/admin/terms", token, {
+    method: "POST",
+    body: { name },
+  });
+}
+
+export function editTerm(
+  token: string,
+  termId: string,
+  status: Term["status"],
+) {
+  return request<Term>(`/admin/terms/${id(termId)}`, token, {
+    method: "PATCH",
+    body: { status },
+  });
+}
+
+export function listClasses(
+  token: string,
+  termId?: string,
+  signal?: AbortSignal,
+  cursor?: string | null,
+) {
+  const query = new URLSearchParams();
+  if (termId) query.set("termId", termId);
+  if (cursor) query.set("cursor", cursor);
+  return request<Page<ClassSummary>>(
+    `/classes${query.size ? "?" + query.toString() : ""}`,
+    token,
+    { signal },
+  );
+}
+
+export function readClass(
+  token: string,
+  classId: string,
+  signal?: AbortSignal,
+) {
+  return request<ClassSummary>(`/classes/${id(classId)}`, token, { signal });
+}
+
+export function createClass(token: string, termId: string, name: string) {
+  return request<ClassSummary>("/admin/classes", token, {
+    method: "POST",
+    body: { termId, name },
+  });
+}
+
+export function editClass(
+  token: string,
+  classId: string,
+  body: Partial<Pick<ClassSummary, "name" | "status">>,
+) {
+  return request<ClassSummary>(`/admin/classes/${id(classId)}`, token, {
+    method: "PATCH",
+    body,
+  });
+}
+
+export function classMembers(
+  token: string,
+  classId: string,
+  signal?: AbortSignal,
+  cursor?: string | null,
+) {
+  return request<Page<ClassMember>>(
+    `/classes/${id(classId)}/members${cursor ? "?cursor=" + id(cursor) : ""}`,
+    token,
+    {
+      signal,
+    },
+  );
+}
+
+export function editClassMember(
+  token: string,
+  classId: string,
+  accountId: string,
+  role: ClassMember["role"],
+  present: boolean,
+) {
+  const prefix = role === "ta" ? "/admin" : "";
+  const segment = role === "ta" ? "ta" : "students";
+  return request<void>(
+    `${prefix}/classes/${id(classId)}/${segment}/${id(accountId)}`,
+    token,
+    { method: present ? "PUT" : "DELETE" },
+  );
+}
+
+export function previewRoster(token: string, classId: string, csv: string) {
+  return request<RosterPreview>(
+    `/classes/${id(classId)}/roster-imports/preview`,
+    token,
+    { method: "POST", body: { csv } },
+  );
+}
+
+export function commitRoster(
+  token: string,
+  classId: string,
+  previewId: string,
+) {
+  return request<{ inserted: number; skipped: number }>(
+    `/classes/${id(classId)}/roster-imports/${id(previewId)}/commit`,
+    token,
+    { method: "POST" },
+  );
+}
+
+export interface LabDraft {
+  id: string;
+  classId: string;
+  version: number;
+  definition: NewLab;
+  openedLabId: string | null;
+}
+
+export interface LabSummary {
+  id: string;
+  classId: string;
+  title: string;
+  deadline: string;
+  status: "draft" | "open" | "closed" | "published";
+}
+
+export interface LabTemplate {
+  id: string;
+  title: string;
+  classId: string;
+  definition: NewLab;
+}
+
+type LabQuery = Partial<{
+  q: string;
+  status: LabSummary["status"];
+  dueBefore: string;
+  cursor: string;
+}>;
+
+export function listLabs(
+  token: string,
+  classId: string | null,
+  filters: LabQuery,
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams(filters);
+  const base = classId ? `/classes/${id(classId)}/labs` : "/me/labs";
+  return request<Page<LabSummary>>(
+    `${base}${query.size ? "?" + query.toString() : ""}`,
+    token,
+    { signal },
+  );
+}
+
+export function readDraft(
+  token: string,
+  draftId: string,
+  signal?: AbortSignal,
+) {
+  return request<LabDraft>(`/lab-drafts/${id(draftId)}`, token, { signal });
+}
+
+export function createDraft(
+  token: string,
+  classId: string,
+  body: { definition: NewLab } | { templateId: string },
+) {
+  return request<LabDraft>(`/classes/${id(classId)}/lab-drafts`, token, {
+    method: "POST",
+    body,
+    timeoutMs: 30_000,
+  });
+}
+
+export function saveDraft(
+  token: string,
+  draftId: string,
+  expectedVersion: number,
+  definition: NewLab,
+) {
+  return request<LabDraft>(`/lab-drafts/${id(draftId)}`, token, {
+    method: "PATCH",
+    body: { expectedVersion, definition },
+    timeoutMs: 30_000,
+  });
+}
+
+export function openDraft(
+  token: string,
+  draftId: string,
+  expectedVersion: number,
+) {
+  return request<{ id: string }>(`/lab-drafts/${id(draftId)}/open`, token, {
+    method: "POST",
+    body: { expectedVersion },
+  });
+}
+
+export function previewDraft(token: string, draftId: string) {
+  return request<Lab>(`/lab-drafts/${id(draftId)}/student-preview`, token);
+}
+
+export function listLabTemplates(
+  token: string,
+  q: string,
+  signal?: AbortSignal,
+) {
+  return request<Page<LabTemplate>>(`/lab-templates?q=${id(q)}`, token, {
+    signal,
+  });
+}
+
+export function addLabTemplate(
+  token: string,
+  origin: { labId: string } | { draftId: string },
+) {
+  return request<LabTemplate>("/lab-templates", token, {
+    method: "POST",
+    body: origin,
+  });
+}
+
+export interface PreflightResult {
+  status: "queued" | "running" | "retrying" | "completed";
+  draftVersion: number;
+  stale: boolean;
+  referenceVerdicts: {
+    verdict: Verdict | "CE";
+    tests: { test: number; verdict: Verdict }[];
+  } | null;
+  samples: {
+    label: string;
+    verdict: Verdict | "CE";
+    tests: { test: number; verdict: Verdict }[];
+  }[];
+  warnings: { code: "incorrect-sample-passed"; label: string }[];
+}
+
+export interface PreflightInput {
+  draftVersion: number;
+  referenceSource: string;
+  incorrectSamples: { label: string; source: string }[];
+}
+
+export function startPreflight(
+  token: string,
+  draftId: string,
+  key: string,
+  body: PreflightInput,
+) {
+  return request<{ id: string; status: "queued" }>(
+    `/lab-drafts/${id(draftId)}/preflight-runs`,
+    token,
+    { method: "POST", key, body },
+  );
+}
+
+export function readPreflight(
+  token: string,
+  draftId: string,
+  runId: string,
+  signal?: AbortSignal,
+) {
+  return request<PreflightResult>(
+    `/lab-drafts/${id(draftId)}/preflight-runs/${id(runId)}`,
+    token,
+    { signal },
+  );
+}
+
+export interface MySubmissionSummary {
+  id: string;
+  labId: string;
+  title: string;
+  submittedAt: string | null;
+  status: Submission["status"];
+  verdict?: Verdict | "CE";
+  isCounted: boolean;
+}
+
+type HistoryFilters = Partial<{
+  classId: string;
+  labId: string;
+  cursor: string;
+}>;
+
+export function listMySubmissions(
+  token: string,
+  filters: HistoryFilters = {},
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams(filters);
+  return request<Page<MySubmissionSummary>>(
+    `/me/submissions${query.size ? "?" + query.toString() : ""}`,
+    token,
+    { signal },
+  );
+}
+
+export function listLabSubmissions(
+  token: string,
+  labId: string,
+  cursor?: string | null,
+  signal?: AbortSignal,
+) {
+  return request<Page<MySubmissionSummary>>(
+    `/labs/${id(labId)}/my-submissions${cursor ? `?cursor=${id(cursor)}` : ""}`,
+    token,
+    { signal },
+  );
+}
+
+export interface PublicationReadiness {
+  classId: string;
+  deadline: string;
+  countedPendingJudge: number;
+  pendingReviews: number;
+  pendingRechecks: number;
+  canPublish: boolean;
+  publishedAt: string | null;
+}
+
+export interface GradeRevision {
+  revision: number;
+  previousScore: number | null;
+  score: number;
+  reason: string;
+  decidedAt: string;
+}
+
+export interface GradeRow {
+  submissionId: string;
+  labId: string;
+  studentId: string;
+  title: string;
+  score: number;
+  revision: number;
+  publishedAt: string;
+}
+
+export interface StudentGrade extends GradeRow {
+  classId: string;
+  deductions: Grade["deductions"];
+  history: GradeRevision[];
+  appeals?: Record<string, string>;
+}
+
+export interface Appeal {
+  id: string;
+  submissionId: string;
+  constraintId: string;
+  classId: string;
+  labId: string;
+  studentId: string;
+  deduction: Grade["deductions"][number];
+  reason: string;
+  state: "pending" | "accepted" | "rejected";
+  version: number;
+  filedAt: string;
+  appealDeadline: string;
+  decision: {
+    reason: string;
+    previousScore: number;
+    score: number;
+    gradeRevision: number;
+  } | null;
+}
+
+export function readPublicationReadiness(
+  labId: string,
+  token: string,
+  signal?: AbortSignal,
+) {
+  return request<PublicationReadiness>(
+    `/labs/${id(labId)}/publication-readiness`,
+    token,
+    { signal },
+  );
+}
+
+export function listMyGrades(
+  token: string,
+  classId?: string,
+  cursor?: string | null,
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams();
+  if (classId) query.set("classId", classId);
+  if (cursor) query.set("cursor", cursor);
+  return request<Page<StudentGrade>>(
+    `/me/grades${query.size ? "?" + query.toString() : ""}`,
+    token,
+    { signal },
+  );
+}
+
+export function listGradebook(
+  token: string,
+  classId: string,
+  labId?: string,
+  cursor?: string | null,
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams();
+  if (labId) query.set("labId", labId);
+  if (cursor) query.set("cursor", cursor);
+  return request<Page<GradeRow & { studentName: string }>>(
+    `/classes/${id(classId)}/gradebook${query.size ? "?" + query.toString() : ""}`,
+    token,
+    { signal },
+  );
+}
+
+export function downloadGradebook(
+  token: string,
+  classId: string,
+  labId?: string,
+) {
+  return request<Blob>(
+    `/classes/${id(classId)}/gradebook.csv${labId ? "?labId=" + id(labId) : ""}`,
+    token,
+    { responseMode: "blob" },
+  );
+}
+
+export function listAppeals(
+  token: string,
+  classId?: string,
+  cursor?: string | null,
+  signal?: AbortSignal,
+) {
+  const path = classId ? `/classes/${id(classId)}/appeals` : "/me/appeals";
+  return request<Page<Appeal>>(
+    `${path}${cursor ? "?cursor=" + id(cursor) : ""}`,
+    token,
+    { signal },
+  );
+}
+
+export function readAppeal(
+  token: string,
+  appealId: string,
+  signal?: AbortSignal,
+) {
+  return request<Appeal>(`/appeals/${id(appealId)}`, token, { signal });
+}
+
+export function fileAppeal(
+  token: string,
+  submissionId: string,
+  constraintId: string,
+  reason: string,
+) {
+  return request<Appeal>(
+    `/submissions/${id(submissionId)}/deductions/${id(constraintId)}/appeals`,
+    token,
+    { method: "POST", body: { reason } },
+  );
+}
+
+export function resolveAppeal(
+  token: string,
+  appealId: string,
+  expectedVersion: number,
+  decision: "accepted" | "rejected",
+  reason: string,
+) {
+  return request<Appeal>(`/appeals/${id(appealId)}/decision`, token, {
+    method: "PUT",
+    body: { expectedVersion, decision, reason },
+  });
+}
+
+export interface Notification {
+  id: string;
+  kind:
+    | "lab.published"
+    | "appeal.resolved"
+    | "lab-deadline-reminder"
+    | "appeal-deadline-reminder";
+  createdAt: string;
+  readAt: string | null;
+  target: {
+    kind: "lab" | "grade" | "appeal";
+    classId: string;
+    labId: string;
+    submissionId?: string;
+    appealId?: string;
+  } | null;
+}
+
+export interface CalendarMilestone {
+  id: string;
+  kind: "lab-deadline" | "appeal-deadline";
+  dueAt: string;
+  classId: string;
+  labId: string;
+  title: string;
+  submissionId?: string;
+}
+
+export function listNotifications(
+  token: string,
+  unread: boolean,
+  cursor?: string | null,
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams({ unread: String(unread) });
+  if (cursor) query.set("cursor", cursor);
+  return request<Page<Notification> & { unreadCount: number }>(
+    `/me/notifications?${query}`,
+    token,
+    { signal },
+  );
+}
+
+export function markNotificationRead(
+  token: string,
+  notificationId: string,
+  signal?: AbortSignal,
+) {
+  return request<Notification>(
+    `/me/notifications/${id(notificationId)}/read`,
+    token,
+    { method: "PUT", signal },
+  );
+}
+
+export function readCalendar(
+  token: string,
+  filter: { from: string; to: string; classId?: string | undefined },
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams({ from: filter.from, to: filter.to });
+  if (filter.classId) query.set("classId", filter.classId);
+  return request<{ items: CalendarMilestone[] }>(
+    `/me/calendar?${query}`,
+    token,
+    { signal },
+  );
+}
+
+export interface RubricRevision {
+  labId: string;
+  version: number;
+  changedAt: string | null;
+  reason: string | null;
+  constraints: (Constraint & { clarification?: string })[];
+}
+
+export function listRubricRevisions(
+  token: string,
+  labId: string,
+  signal?: AbortSignal,
+) {
+  return request<{ items: RubricRevision[] }>(
+    `/labs/${id(labId)}/rubric-revisions`,
+    token,
+    { signal },
+  );
+}
+
+export function reviseRubric(
+  token: string,
+  labId: string,
+  body: {
+    expectedVersion: number;
+    reason: string;
+    changes: {
+      constraintId: string;
+      deduction?: number;
+      clarification?: string;
+      remove?: true;
+    }[];
+  },
+) {
+  return request<RubricRevision>(`/labs/${id(labId)}/rubric`, token, {
+    method: "PATCH",
+    body,
+  });
+}
+
+export interface ReviewTask {
+  classId: string;
+  labId: string;
+  submissionId: string;
+  constraintId: string;
+  required: boolean;
+  proposedVerdict: ReviewItem["verdict"];
+  state: "pending" | "unsure" | "reviewed";
+  assigneeId: string | null;
+  version: number;
+}
+
+export interface LabSubmissionOverview {
+  submissionId: string;
+  studentId: string;
+  status: Submission["status"];
+  verdict: Verdict | "CE" | null;
+  counted: boolean;
+}
+
+export interface TaDashboardData {
+  classes: { id: string; name: string }[];
+  upcomingLabs: {
+    id: string;
+    classId: string;
+    title: string;
+    deadline: string;
+    publishedAt: string | null;
+  }[];
+  countsByLab: {
+    labId: string;
+    classId: string;
+    title: string;
+    deadline: string;
+    submitted: number;
+    missing: number;
+    attempts: number;
+    requiredPending: number;
+    unsure: number;
+    judgingPending: number;
+  }[];
+}
+
+export function readTaDashboard(token: string, signal?: AbortSignal) {
+  return request<TaDashboardData>("/me/ta-dashboard", token, { signal });
+}
+
+export function listReviewTasks(
+  token: string,
+  filters: Partial<{
+    classId: string;
+    state: ReviewTask["state"];
+    cursor: string;
+  }> = {},
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams(filters);
+  return request<Page<ReviewTask>>(
+    `/me/review-tasks${query.size ? "?" + query.toString() : ""}`,
+    token,
+    { signal },
+  );
+}
+
+export function readLabSubmissionOverview(
+  token: string,
+  labId: string,
+  filters: Partial<{ verdict: string; cursor: string }> = {},
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams(filters);
+  return request<
+    Page<LabSubmissionOverview> & {
+      roster: { total: number; submitted: number; missing: number };
+    }
+  >(
+    `/labs/${id(labId)}/submission-overview${query.size ? "?" + query.toString() : ""}`,
+    token,
+    { signal },
+  );
+}
+
+export function assignReview(
+  token: string,
+  labId: string,
+  submissionId: string,
+  constraintId: string,
+  assigneeId: string | null,
+  expectedVersion: number,
+) {
+  return request<{
+    submissionId: string;
+    constraintId: string;
+    assigneeId: string | null;
+    version: number;
+  }>(
+    `/labs/${id(labId)}/review-assignments/${id(submissionId)}/${id(constraintId)}`,
+    token,
+    { method: "PUT", body: { assigneeId, expectedVersion } },
+  );
+}
+
+export function decideVersionedReview(
+  token: string,
+  labId: string,
+  item: Pick<ReviewItem, "submissionId" | "constraint">,
+  decision: ReviewDecision,
+  expectedVersion: number,
+) {
+  return request<ReviewItem>(
+    `/labs/${id(labId)}/reviews/${id(item.submissionId)}/${id(item.constraint.id)}/decision`,
+    token,
+    { method: "PUT", body: { ...decision, expectedVersion } },
+  );
+}
+
+export function readOperations(token: string, signal?: AbortSignal) {
+  return request<OperationsOverview>("/ops/overview", token, { signal });
+}
+
+export function readOperationsBudget(
+  token: string,
+  labId: string,
+  signal?: AbortSignal,
+) {
+  return request<OperationsBudget>(`/ops/labs/${id(labId)}/budget`, token, {
+    signal,
+  });
+}
+
+export function readOperationReports<K extends keyof OperationReportMap>(
+  token: string,
+  kind: K,
+  signal?: AbortSignal,
+) {
+  return request<{ items: OperationReportMap[K][] }>(
+    `/ops/reports/${kind}`,
+    token,
+    { signal },
+  );
+}
+
+export function readOperationEvents(
+  token: string,
+  traceId?: string,
+  signal?: AbortSignal,
+) {
+  return request<{ items: OperationEvent[] }>(
+    `/ops/events${traceId ? "?traceId=" + id(traceId) : ""}`,
+    token,
+    { signal },
+  );
+}
+
+export function linkLegacyAccount(
+  token: string,
+  accountId: string,
+  legacyId: string,
+) {
+  return request<void>(
+    `/admin/accounts/${id(accountId)}/legacy-identity`,
+    token,
+    { method: "PUT", body: { legacyId } },
   );
 }

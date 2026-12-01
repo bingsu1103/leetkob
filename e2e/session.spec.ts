@@ -45,7 +45,13 @@ test("an administrator revokes a student's session in another browser context", 
     await admin.getByRole("button", { name: "Dùng mã truy cập PA#3" }).click();
     await admin.getByLabel("Mã truy cập").fill("admin:demo-admin");
     await admin.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-    await admin.getByRole("button", { name: "Thu hồi phiên" }).click();
+    await admin
+      .getByRole("listitem")
+      .filter({
+        has: admin.getByText("Sinh viên trình duyệt", { exact: true }),
+      })
+      .getByRole("button", { name: "Thu hồi phiên" })
+      .click();
     await expect(
       admin.getByText("Đã thu hồi phiên của Sinh viên trình duyệt."),
     ).toBeVisible();

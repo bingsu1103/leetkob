@@ -16,7 +16,7 @@ export interface Session {
 
 export function profileSession(profile: SessionProfile): Session {
   return {
-    token: "",
+    token: `account:${profile.id}`,
     accountId: profile.id,
     role: profile.role,
     label: `${roleLabels[profile.role]} ${profile.displayName}`,
@@ -54,7 +54,7 @@ export function loadSession() {
 export function saveSession(session: Session | undefined) {
   if (!session) forgetUnresolved();
   attempt(() =>
-    session?.token
+    session?.token && !session.accountId
       ? sessionStorage.setItem(TOKEN_KEY, session.token)
       : sessionStorage.removeItem(TOKEN_KEY),
   );

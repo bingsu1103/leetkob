@@ -782,3 +782,128 @@ dialog p {
     transition: none !important;
   }
 }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(180px, 216px) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--desk);
+}
+
+.workspace-sidebar,
+.workspace-header {
+  background: var(--paper);
+}
+
+.workspace-sidebar {
+  border-right: 1px solid var(--line);
+  padding: 24px 14px;
+}
+
+.workspace-sidebar > .logo {
+  display: block;
+  padding-inline: 12px;
+  margin-bottom: 28px;
+}
+
+.workspace-sidebar nav {
+  display: grid;
+  gap: 4px;
+}
+
+.workspace-sidebar nav a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.workspace-sidebar nav a:hover,
+.workspace-sidebar nav a[aria-current="page"] {
+  background: var(--wash);
+}
+
+.notification-count {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding-inline: 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-content {
+  min-width: 0;
+}
+
+.workspace-header,
+.workspace-context,
+.workspace-account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.workspace-header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 24px;
+}
+
+.class-picker select {
+  max-width: 210px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  overflow-wrap: anywhere;
+}
+
+.data-table th,
+.data-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.visually-hidden,
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace-sidebar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 8px;
+  }
+
+  .workspace-sidebar > .logo {
+    margin-bottom: 0;
+  }
+
+  .workspace-sidebar nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .workspace-header {
+    padding-inline: 16px;
+  }
+}
