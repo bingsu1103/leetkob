@@ -170,6 +170,8 @@ describe("session", () => {
   );
 
   it("works when storage is unavailable", () => {
+    vi.stubGlobal("sessionStorage", undefined);
+    vi.stubGlobal("localStorage", undefined);
     expect(() => saveSession(parseToken("ta:a"))).not.toThrow();
     expect(loadSession()).toBeUndefined();
     expect(recentLabs("ta:a")).toEqual([]);

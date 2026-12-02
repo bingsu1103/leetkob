@@ -42,6 +42,7 @@ export function TopBar({
       <nav aria-label="Chính">
         <a href="#/">Mở lab</a>
         {session.role === "ta" && <a href="#/new">Tạo lab</a>}
+        {session.role === "admin" && <a href="#/admin/accounts">Tài khoản</a>}
       </nav>
       <span className="soft">{session.label}</span>
       <button className="plain" onClick={onSignOut}>

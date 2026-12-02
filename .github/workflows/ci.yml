@@ -43,6 +43,12 @@ jobs:
       - name: Build the NestJS API and React app
         run: npm run build
 
+      - name: Prepare Chromium for browser tests
+        run: npm exec -- playwright install --with-deps chromium
+
+      - name: Run browser end-to-end tests
+        run: npm exec -- playwright test
+
       - name: Build the isolated C++ toolchain
         run: docker build --tag leetkob-sandbox:pa3 sandbox
 

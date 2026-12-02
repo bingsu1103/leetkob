@@ -6,9 +6,23 @@ import {
   type FormEvent,
 } from "react";
 
-import { ApiError, createLab, errorMessage, type NewLab } from "./api.js";
+import {
+  addLabTemplate,
+  ApiError,
+  createDraft,
+  createLab,
+  errorMessage,
+  openDraft,
+  previewDraft,
+  readDraft,
+  saveDraft,
+  type Lab,
+  type LabDraft,
+  type NewLab,
+} from "./api.js";
+import { LabPreflightPanel } from "./LabPreflightPanel.js";
 import { readProblemFiles } from "./problem-files.js";
-import { rememberLab, type Session } from "./session.js";
+import { rememberLab, sessionScope, type Session } from "./session.js";
 import { ErrorText, Title } from "./ui.js";
 
 const MAX_TESTS = 24;
@@ -20,8 +34,24 @@ function replace<T>(list: readonly T[], index: number, change: Partial<T>) {
   return list.map((item, at) => (at === index ? { ...item, ...change } : item));
 }
 
-export function CreateLabPage({ session }: { session: Session }) {
-  const [classId, setClassId] = useState("demo-class");
+function localDeadline(value: string) {
+  if (!value) return "";
+  const time = new Date(value);
+  return new Date(time.getTime() - time.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+export function CreateLabPage({
+  session,
+  initialClassId,
+  draftId,
+}: {
+  session: Session;
+  initialClassId?: string | undefined;
+  draftId?: string | undefined;
+}) {
+  const [classId, setClassId] = useState(initialClassId ?? "demo-class");
   const [deadline, setDeadline] = useState("");
   const [lab, setLab] = useState<Omit<NewLab, "deadline">>({
     title: "",
@@ -35,7 +65,32 @@ export function CreateLabPage({ session }: { session: Session }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [draft, setDraft] = useState<LabDraft>();
+  const [preview, setPreview] = useState<Lab>();
+  const [notice, setNotice] = useState("");
+  const [loadingDraft, setLoadingDraft] = useState(Boolean(draftId));
   const mounted = useRef(false);
+  useEffect(() => {
+    if (!draftId) return;
+    const controller = new AbortController();
+    void readDraft(session.token, draftId, controller.signal).then(
+      (saved) => {
+        if (controller.signal.aborted) return;
+        setDraft(saved);
+        const { deadline: value, ...definition } = saved.definition;
+        setLab(definition);
+        setDeadline(localDeadline(value));
+        setLoadingDraft(false);
+      },
+      (reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(errorMessage(reason));
+          setLoadingDraft(false);
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [draftId, session.token]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -80,29 +135,89 @@ export function CreateLabPage({ session }: { session: Session }) {
     }
   }
 
+  function definition(): NewLab {
+    const stored = draft?.definition.deadline ?? "";
+    return {
+      ...lab,
+      deadline:
+        !deadline || deadline === localDeadline(stored)
+          ? deadline
+            ? stored
+            : ""
+          : new Date(deadline).toISOString(),
+    };
+  }
+
+  async function updateDraft() {
+    const next = definition();
+    const current = draft?.definition;
+    if (
+      draft &&
+      current &&
+      next.title === current.title &&
+      next.statement === current.statement &&
+      next.deadline === current.deadline &&
+      next.outputComparison === current.outputComparison &&
+      JSON.stringify(next.tests) === JSON.stringify(current.tests) &&
+      JSON.stringify(next.constraints) === JSON.stringify(current.constraints)
+    )
+      return draft;
+    const saved = draft
+      ? await saveDraft(session.token, draft.id, draft.version, next)
+      : await createDraft(session.token, classId, { definition: next });
+    setDraft(saved);
+    setPreview(undefined);
+    return saved;
+  }
+
+  function prepare(action: () => Promise<void>) {
+    setSaving(true);
+    setError("");
+    setNotice("");
+    void action()
+      .catch((failure: unknown) => setError(errorMessage(failure)))
+      .finally(() => setSaving(false));
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving || importing) return;
     setSaving(true);
     setError("");
     try {
-      const { id } = await createLab(classId.trim(), session.token, {
-        ...lab,
-        deadline: new Date(deadline).toISOString(),
-      });
-      rememberLab(session.token, id);
+      const { id } = initialClassId
+        ? await (async () => {
+            const saved = await updateDraft();
+            return openDraft(session.token, saved.id, saved.version);
+          })()
+        : await createLab(classId.trim(), session.token, definition());
+      rememberLab(sessionScope(session), id);
       if (mounted.current) location.hash = `#/labs/${encodeURIComponent(id)}`;
     } catch (reason) {
       setError(
         reason instanceof ApiError &&
           (reason.status === 0 || reason.status >= 500)
-          ? "Chưa rõ lab đã được tạo hay chưa vì mất phản hồi. Tạo lại có thể sinh ra hai lab; hãy dùng mã lab mới nhất."
+          ? initialClassId
+            ? "Chưa nhận được xác nhận mở lab. Bấm Mở nhận bài để thử lại trên cùng bản nháp."
+            : "Chưa rõ lab đã được tạo hay chưa vì mất phản hồi. Tạo lại có thể sinh ra hai lab; hãy dùng mã lab mới nhất."
           : errorMessage(reason),
       );
       setSaving(false);
     }
   }
 
+  if (loadingDraft)
+    return (
+      <main className="narrow">
+        <p role="status">Đang tải bản nháp…</p>
+      </main>
+    );
+  if (draftId && !draft)
+    return (
+      <main className="narrow">
+        <ErrorText>{error}</ErrorText>
+      </main>
+    );
   return (
     <main>
       <form
@@ -111,8 +226,9 @@ export function CreateLabPage({ session }: { session: Session }) {
           void submit(event);
         }}
       >
-        <Title>Tạo lab mới</Title>
-        <fieldset disabled={saving || importing}>
+        <Title>{draft ? "Soạn lab" : "Tạo lab mới"}</Title>
+        {notice && <p role="status">{notice}</p>}
+        <fieldset disabled={saving || importing || Boolean(draft?.openedLabId)}>
           <section className="part">
             <div>
               <h2>Nhập đề có sẵn</h2>
@@ -383,14 +499,107 @@ export function CreateLabPage({ session }: { session: Session }) {
             <div className="stack">
               {error && <ErrorText>{error}</ErrorText>}
               <div>
+                {initialClassId && (
+                  <button
+                    type="button"
+                    className="plain"
+                    disabled={saving}
+                    onClick={() =>
+                      prepare(async () => {
+                        const saved = await updateDraft();
+                        setNotice("Đã lưu bản nháp.");
+                        if (!draftId)
+                          location.hash = `#/classes/${encodeURIComponent(saved.classId)}/drafts/${encodeURIComponent(saved.id)}`;
+                      })
+                    }
+                  >
+                    Lưu bản nháp
+                  </button>
+                )}
+                {draft && (
+                  <>
+                    <button
+                      type="button"
+                      className="plain"
+                      disabled={saving}
+                      onClick={() =>
+                        prepare(async () => {
+                          const saved = await updateDraft();
+                          setPreview(
+                            await previewDraft(session.token, saved.id),
+                          );
+                        })
+                      }
+                    >
+                      Xem như sinh viên
+                    </button>
+                    <button
+                      type="button"
+                      className="plain"
+                      disabled={saving}
+                      onClick={() =>
+                        prepare(async () => {
+                          const saved = await updateDraft();
+                          await addLabTemplate(session.token, {
+                            draftId: saved.id,
+                          });
+                          setNotice("Đã lưu vào kho đề.");
+                        })
+                      }
+                    >
+                      Lưu làm mẫu
+                    </button>
+                  </>
+                )}
                 <button className="primary" disabled={saving}>
-                  {saving ? "Đang tạo…" : "Tạo lab"}
+                  {saving
+                    ? "Đang xử lý…"
+                    : initialClassId
+                      ? "Mở nhận bài"
+                      : "Tạo lab"}
                 </button>
               </div>
             </div>
           </section>
         </fieldset>
       </form>
+      {draft?.openedLabId && (
+        <p className="narrow">
+          <a href={`#/labs/${encodeURIComponent(draft.openedLabId)}`}>
+            Mở lab đã giao
+          </a>
+        </p>
+      )}
+      {preview && (
+        <section className="narrow stack">
+          <h2>Bản xem trước của sinh viên</h2>
+          <h3>{preview.title || "Chưa có tiêu đề"}</h3>
+          <p className="statement">{preview.statement}</p>
+          <ul>
+            {preview.constraints.map((item) => (
+              <li key={item.id}>
+                {item.text} · Trừ {item.deduction} điểm
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="plain"
+            onClick={() => setPreview(undefined)}
+          >
+            Đóng bản xem trước
+          </button>
+        </section>
+      )}
+      {draft && !draft.openedLabId && (
+        <div className="create">
+          <LabPreflightPanel
+            draftId={draft.id}
+            version={draft.version}
+            token={session.token}
+          />
+        </div>
+      )}
     </main>
   );
 }

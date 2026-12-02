@@ -1,3 +1,8 @@
+import type { OperationEvent } from "../../operations/domain/operations.model.js";
+import {
+  migrateTelemetry,
+  writeOperationEvent,
+} from "../../operations/infrastructure/telemetry.adapter.js";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -15,6 +20,10 @@ import type {
   JudgeResult,
 } from "../../judging/domain/judge.model.js";
 import { SqliteReviewRepository } from "../../reviews/infrastructure/sqlite-review.repository.js";
+import {
+  enqueueCurrentRubricRecheck,
+  migrateRubricRechecks,
+} from "../../judging/infrastructure/sqlite-rubric-recheck.adapter.js";
 import { ApplicationError } from "../../shared/application/application.error.js";
 import type { SubmissionLimits } from "../domain/submission.policy.js";
 import type { SubmissionStatus } from "../domain/submission.model.js";
@@ -69,10 +78,23 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
       if (!columns.some((column) => column.name === "claimed_at")) {
         this.db.exec("ALTER TABLE submissions ADD COLUMN claimed_at INTEGER");
       }
+      if (!columns.some((column) => column.name === "submitted_at")) {
+        this.db.exec("ALTER TABLE submissions ADD COLUMN submitted_at INTEGER");
+      }
       this.db.exec(
         "CREATE INDEX IF NOT EXISTS submissions_waiting ON submissions (lab_id, student_id) WHERE result IS NULL",
       );
+      this.db.exec(
+        "CREATE INDEX IF NOT EXISTS submissions_student_lab ON submissions (student_id, lab_id)",
+      );
       this.reviews.migrate();
+      migrateRubricRechecks(this.db);
+      if (!columns.some((column) => column.name === "claim_count")) {
+        this.db.exec(
+          "ALTER TABLE submissions ADD COLUMN claim_count INTEGER NOT NULL DEFAULT 0",
+        );
+      }
+      migrateTelemetry(this.db);
       this.db.exec("COMMIT");
     } catch (error) {
       // Closing the connection rolls back an unfinished migration.
@@ -108,6 +130,7 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
     constraints: readonly Constraint[] = [],
     statement = "",
     limits?: SubmissionLimits,
+    submittedAt?: number,
   ): { id: string; matches: boolean } {
     this.db.exec("BEGIN IMMEDIATE");
     try {
@@ -125,6 +148,7 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
         tests,
         constraints,
         statement,
+        submittedAt,
       );
       this.db.exec("COMMIT");
       return receipt;
@@ -164,14 +188,15 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
     tests: readonly JudgeCase[],
     constraints: readonly Constraint[],
     statement: string,
+    submittedAt: number | undefined,
   ): { id: string; matches: boolean } {
     // JSON encoding preserves NULs, which node:sqlite truncates when reading TEXT.
     const encodedSource = JSON.stringify(source);
     const row = this.db
       .prepare(
         `
-      INSERT INTO submissions (id, lab_id, student_id, request_key, source, tests, constraints, statement)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO submissions (id, lab_id, student_id, request_key, source, tests, constraints, statement, submitted_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (lab_id, student_id, request_key)
       DO UPDATE SET request_key = excluded.request_key
       RETURNING id, source
@@ -186,6 +211,7 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
         JSON.stringify(tests),
         JSON.stringify(constraints),
         JSON.stringify(statement),
+        submittedAt ?? null,
       ) as {
       id: string;
       source: string;
@@ -227,7 +253,7 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
     const row = this.db
       .prepare(
         `
-      UPDATE submissions SET claim_token = ?, lease_until = ?, claimed_at = ?
+      UPDATE submissions SET claim_token = ?, lease_until = ?, claimed_at = ?, claim_count = claim_count + 1
       WHERE rowid = (
         SELECT rowid FROM submissions s
         WHERE result IS NULL AND (lease_until IS NULL OR lease_until <= ?)
@@ -237,7 +263,7 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
           WHERE turn.lab_id = s.lab_id AND turn.student_id = s.student_id
         ), rowid LIMIT 1
       )
-      RETURNING id, lab_id, student_id, source, tests, constraints, statement
+      RETURNING id, lab_id, student_id, source, tests, constraints, statement, claim_count
     `,
       )
       .get(token, now + leaseMs, now, now) as
@@ -249,8 +275,17 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
           tests: string;
           constraints: string;
           statement: string;
+          claim_count: number;
         }
       | undefined;
+    if (row)
+      this.observe({
+        kind: row.claim_count > 1 ? "judge.reclaimed" : "judge.claimed",
+        traceId: row.id,
+        requestId: null,
+        durationMs: null,
+        occurredAt: new Date(now).toISOString(),
+      });
     return (
       row && {
         id: row.id,
@@ -290,7 +325,7 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
       SET result = ?, constraint_decisions = ?, claim_token = NULL, lease_until = NULL,
           tests = '[]'
       WHERE id = ? AND claim_token = ? AND result IS NULL
-      RETURNING constraints
+      RETURNING constraints, claimed_at
     `,
         )
         .get(
@@ -298,7 +333,7 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
           JSON.stringify(decisions),
           claim.id,
           claim.token,
-        ) as { constraints: string } | undefined;
+        ) as { constraints: string; claimed_at: number | null } | undefined;
       if (updated) {
         this.reviews.saveDecisions(
           claim.id,
@@ -306,12 +341,31 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
           JSON.parse(updated.constraints) as Constraint[],
           decisions,
         );
+        enqueueCurrentRubricRecheck(this.db, claim.id);
+        const finished = Date.now();
+        this.observe({
+          kind: "judge.completed",
+          traceId: claim.id,
+          requestId: null,
+          occurredAt: new Date(finished).toISOString(),
+          durationMs:
+            updated.claimed_at === null
+              ? null
+              : Math.max(0, finished - updated.claimed_at),
+        });
       }
       this.db.exec("COMMIT");
       return updated !== undefined;
     } catch (error) {
       this.db.exec("ROLLBACK");
       throw error;
+    }
+  }
+  private observe(event: OperationEvent): void {
+    try {
+      writeOperationEvent(this.db, event);
+    } catch {
+      console.error("Could not record a worker event");
     }
   }
 }

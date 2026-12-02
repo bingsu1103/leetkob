@@ -171,6 +171,7 @@ export function prepareModelInput(
   constraint: string,
   source: string,
   identities: readonly string[],
+  clarification?: string,
 ): { input: string; visibleEvidenceLines: readonly boolean[] } {
   const lineBreak = /\r\n|\n|\r/;
   const commentlessSource = stripCppComments(source);
@@ -185,6 +186,9 @@ export function prepareModelInput(
     input: JSON.stringify({
       statement: stripIdentities(statement, identities),
       constraint: stripIdentities(constraint, identities),
+      ...(clarification === undefined
+        ? {}
+        : { clarification: stripIdentities(clarification, identities) }),
       source: sanitizedLines
         .map((line, index) => index + 1 + ": " + line)
         .join("\n"),

@@ -10,6 +10,13 @@ export default defineConfig({
   server: {
     host: "127.0.0.1",
     proxy: {
+      "/auth": api,
+      "/admin": api,
+      "/me": api,
+      "/ops": api,
+      "/appeals": api,
+      "/lab-drafts": api,
+      "/lab-templates": api,
       "/classes": api,
       "/labs": api,
       "/submissions": api,

@@ -24,6 +24,7 @@ export interface SubmissionRepository {
     constraints?: readonly Constraint[],
     statement?: string,
     limits?: SubmissionLimits,
+    submittedAt?: number,
   ): RequestReceipt;
   read(
     id: string,

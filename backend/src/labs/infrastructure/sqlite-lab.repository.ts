@@ -14,8 +14,14 @@ interface StoredLab extends Omit<Lab, "deadline" | "publishedAt"> {
   publishedAt: string | null;
 }
 
+export interface SqlitePublicationEffects {
+  pending: (db: DatabaseSync, labId: string) => number;
+  record: (db: DatabaseSync, lab: Lab) => void;
+}
+
 export class SqliteLabRepository implements LabRepository {
   private readonly db: DatabaseSync;
+  private effects?: SqlitePublicationEffects;
 
   constructor(filename: string) {
     if (filename !== ":memory:") {
@@ -59,25 +65,47 @@ export class SqliteLabRepository implements LabRepository {
     this.db.close();
   }
 
+  usePublicationEffects(effects: SqlitePublicationEffects): void {
+    this.effects = effects;
+  }
+
   create(definition: NewLab): Lab {
     const lab = { ...definition, id: randomUUID() };
-    const inserted = this.db
-      .prepare(
-        `
-      INSERT INTO labs(id, record, class_id)
-      SELECT ?, ?, ?
-      WHERE (SELECT COUNT(*) FROM labs WHERE class_id = ?) < ?
-    `,
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const hasClasses = this.db
+        .prepare("SELECT 1 FROM sqlite_schema WHERE name = 'classroom_classes'")
+        .get();
+      if (
+        hasClasses &&
+        this.db
+          .prepare(
+            "SELECT 1 FROM classroom_classes WHERE id = ? AND status = 'archived'",
+          )
+          .get(lab.classId)
       )
-      .run(
-        lab.id,
-        JSON.stringify(lab),
-        lab.classId,
-        lab.classId,
-        MAX_LABS_PER_CLASS,
-      );
-    if (inserted.changes !== 1) throw new ApplicationError("lab-limit");
-    return lab;
+        throw new ApplicationError("class-archived");
+      const inserted = this.db
+        .prepare(
+          `
+        INSERT INTO labs(id, record, class_id)
+        SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM labs WHERE class_id = ?) < ?
+      `,
+        )
+        .run(
+          lab.id,
+          JSON.stringify(lab),
+          lab.classId,
+          lab.classId,
+          MAX_LABS_PER_CLASS,
+        );
+      if (inserted.changes !== 1) throw new ApplicationError("lab-limit");
+      this.db.exec("COMMIT");
+      return lab;
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
   }
 
   seedLab(lab: Lab): void {
@@ -147,11 +175,23 @@ export class SqliteLabRepository implements LabRepository {
       const lab = this.findLab(labId);
       if (!lab) throw new Error("Cannot publish a lab that was removed");
       const firstAttempt = lab.publishedAt === null;
+      const queued =
+        firstAttempt && now >= lab.deadline
+          ? (this.effects?.pending(this.db, lab.id) ?? 0)
+          : 0;
+      if (queued > 0) {
+        this.db.exec("COMMIT");
+        return {
+          status: "reviews-pending",
+          pendingReviewCount: queued + lab.pendingReviewCount,
+        } as const;
+      }
       const outcome = publishLab(lab, taId, now);
       if (firstAttempt && outcome.status === "published") {
         this.db
           .prepare("UPDATE labs SET record = ? WHERE id = ?")
           .run(JSON.stringify(lab), labId);
+        this.effects?.record(this.db, lab);
       }
       this.db.exec("COMMIT");
       return outcome;

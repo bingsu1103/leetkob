@@ -3,9 +3,10 @@ import { createHttpApi } from "../../backend/src/bootstrap/http-api.factory.js";
 
 interface RequestOptions {
   url: string;
-  method?: "GET" | "POST" | "PUT";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   headers?: Record<string, string | undefined>;
   payload?: unknown;
+  sameOrigin?: boolean;
 }
 
 export function buildApp(options: HttpApiOptions) {
@@ -16,7 +17,13 @@ export function buildApp(options: HttpApiOptions) {
   });
 
   return {
-    async inject({ url, method, headers, payload }: RequestOptions) {
+    async inject({
+      url,
+      method,
+      headers,
+      payload,
+      sameOrigin,
+    }: RequestOptions) {
       const requestHeaders = new Headers();
       for (const [name, value] of Object.entries(headers ?? {})) {
         if (value !== undefined) requestHeaders.set(name, value);
@@ -28,7 +35,9 @@ export function buildApp(options: HttpApiOptions) {
       ) {
         requestHeaders.set("content-type", "application/json");
       }
-      const response = await fetch(new URL(url, await listening), {
+      const requestUrl = new URL(url, await listening);
+      if (sameOrigin) requestHeaders.set("origin", requestUrl.origin);
+      const response = await fetch(requestUrl, {
         method: method ?? "GET",
         headers: requestHeaders,
         ...(payload === undefined

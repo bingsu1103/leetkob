@@ -1,16 +1,25 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 
 import {
+  ApiError,
+  assignReview,
+  classMembers,
   decideReview,
+  decideVersionedReview,
   errorMessage,
   listReviews,
   publishLab,
   readLab,
+  readPublicationReadiness,
   readReview,
   type Lab,
+  type ClassMember,
   type ReviewDecision,
   type ReviewItem,
+  type PublicationReadiness,
 } from "./api.js";
+import { LabRubricHistory } from "./LabRubricHistory.js";
+import { PublishReadinessPanel } from "./PublishReadinessPanel.js";
 import { sourceLines } from "./problem-files.js";
 import type { Session } from "./session.js";
 import { CodeLine, ErrorText, formatTime, points, Title } from "./ui.js";
@@ -68,12 +77,13 @@ function ReviewSheet({
   item: ReviewItem;
   locked: boolean;
   saving: boolean;
-  onDecide: (decision: ReviewDecision) => Promise<void>;
+  onDecide: (decision: ReviewDecision, advance: boolean) => Promise<void>;
 }) {
   const initial = (item.review ?? item).evidence.map(({ line }) => line);
   const [anchor] = useState(Math.max(0, ...initial));
   const [selected, setSelected] = useState(initial);
   const [reason, setReason] = useState(item.review?.reason ?? "");
+  const [advance, setAdvance] = useState(false);
   const [error, setError] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -95,11 +105,14 @@ function ReviewSheet({
       return;
     }
     try {
-      await onDecide({
-        decision,
-        reason: reason.trim(),
-        ...(decision === "confirm" ? { lines: selected } : {}),
-      });
+      await onDecide(
+        {
+          decision,
+          reason: reason.trim(),
+          ...(decision === "confirm" ? { lines: selected } : {}),
+        },
+        advance,
+      );
     } catch (failure) {
       setError(errorMessage(failure));
     }
@@ -142,6 +155,14 @@ function ReviewSheet({
                 : "Chưa chọn dòng bằng chứng nào."}
             </p>
             {error && <ErrorText>{error}</ErrorText>}
+            <label>
+              <input
+                type="checkbox"
+                checked={advance}
+                onChange={(event) => setAdvance(event.target.checked)}
+              />{" "}
+              Lưu rồi chuyển mục tiếp theo
+            </label>
             <div className="actions">
               <button
                 type="button"
@@ -210,15 +231,28 @@ function ReviewSheet({
   );
 }
 
-export function ReviewLab({ lab, session }: { lab: Lab; session: Session }) {
+export function ReviewLab({
+  lab,
+  session,
+  initialSelection,
+}: {
+  lab: Lab;
+  session: Session;
+  initialSelection?:
+    | { submissionId: string; constraintId?: string }
+    | undefined;
+}) {
   const { token } = session;
   const [queue, setQueue] = useState<ReviewItem[]>();
   const [queueError, setQueueError] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const [selected, setSelected] = useState<{
-    submissionId: string;
-    constraintId?: string;
-  }>();
+  const [selected, setSelected] = useState<
+    | {
+        submissionId: string;
+        constraintId?: string;
+      }
+    | undefined
+  >(initialSelection);
   const [detail, setDetail] = useState<{
     id: string;
     source: string;
@@ -229,8 +263,35 @@ export function ReviewLab({ lab, session }: { lab: Lab; session: Session }) {
   const [publishedAt, setPublishedAt] = useState(lab.publishedAt);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState("");
+  const [readiness, setReadiness] = useState<PublicationReadiness>();
+  const [staff, setStaff] = useState<ClassMember[]>([]);
+  const [assignedError, setAssignedError] = useState("");
   const [saving, setSaving] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const currentClassId = readiness?.classId;
+
+  useEffect(() => {
+    if (!currentClassId) return;
+    const controller = new AbortController();
+    const classId = currentClassId;
+    async function load() {
+      const entries: ClassMember[] = [];
+      let cursor: string | null = null;
+      do {
+        const result = await classMembers(
+          token,
+          classId,
+          controller.signal,
+          cursor,
+        );
+        entries.push(...result.items.filter((entry) => entry.role === "ta"));
+        cursor = result.nextCursor;
+      } while (cursor && !controller.signal.aborted);
+      if (!controller.signal.aborted) setStaff(entries);
+    }
+    void load().catch(() => undefined);
+    return () => controller.abort();
+  }, [token, currentClassId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -238,11 +299,16 @@ export function ReviewLab({ lab, session }: { lab: Lab; session: Session }) {
 
     async function poll() {
       try {
-        const [{ items }, current] = await Promise.all([
+        const [{ items }, current, checks] = await Promise.all([
           listReviews(lab.id, token, controller.signal),
           readLab(lab.id, token, controller.signal),
+          readPublicationReadiness(lab.id, token, controller.signal).catch(
+            () => undefined,
+          ),
         ]);
+        if (controller.signal.aborted) return;
         setQueue(items);
+        setReadiness(checks);
         if (current.publishedAt) setPublishedAt(current.publishedAt);
         setQueueError("");
       } catch (error) {
@@ -296,12 +362,27 @@ export function ReviewLab({ lab, session }: { lab: Lab; session: Session }) {
   const olderOpened =
     opened && !groups.has(opened.id) && opened.items.length > 0;
 
-  async function decide(decision: ReviewDecision) {
+  async function decide(decision: ReviewDecision, advance: boolean) {
     if (!item || saving) return;
     setSaving(true);
     let updated: ReviewItem;
     try {
-      updated = await decideReview(lab.id, item, token, decision);
+      updated =
+        item.version === undefined
+          ? await decideReview(lab.id, item, token, decision)
+          : await decideVersionedReview(
+              token,
+              lab.id,
+              item,
+              decision,
+              item.version,
+            );
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 409) {
+        setSelected((current) => current && { ...current });
+        setRefresh((count) => count + 1);
+      }
+      throw failure;
     } finally {
       setSaving(false);
     }
@@ -314,18 +395,63 @@ export function ReviewLab({ lab, session }: { lab: Lab; session: Session }) {
         },
     );
     // Restart the detail read, which may have started before this save.
-    setSelected((current) => current && { ...current });
+    const next = advance ? pending.find((entry) => !same(entry)) : undefined;
+    if (next)
+      select({
+        submissionId: next.submissionId,
+        constraintId: next.constraint.id,
+      });
+    else setSelected((current) => current && { ...current });
     setRefresh((count) => count + 1);
   }
 
+  async function assign(assigneeId: string | null) {
+    if (!item || item.version === undefined || saving) return;
+    setSaving(true);
+    setAssignedError("");
+    try {
+      const result = await assignReview(
+        token,
+        lab.id,
+        item.submissionId,
+        item.constraint.id,
+        assigneeId,
+        item.version,
+      );
+      setDetail(
+        (current) =>
+          current && {
+            ...current,
+            items: current.items.map((entry) =>
+              keyOf(entry) === keyOf(item)
+                ? {
+                    ...entry,
+                    assigneeId: result.assigneeId,
+                    version: result.version,
+                  }
+                : entry,
+            ),
+          },
+      );
+      setRefresh((count) => count + 1);
+    } catch (failure) {
+      setAssignedError(errorMessage(failure));
+      setSelected((current) => current && { ...current });
+      setRefresh((count) => count + 1);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function publish() {
-    if (publishing) return;
+    if (publishing || !readiness?.canPublish) return;
     setPublishing(true);
     setPublishError("");
     try {
       setPublishedAt((await publishLab(lab.id, token)).publishedAt);
     } catch (error) {
       setPublishError(errorMessage(error));
+      setRefresh((count) => count + 1);
     } finally {
       setPublishing(false);
       dialog.current?.close();
@@ -369,6 +495,21 @@ export function ReviewLab({ lab, session }: { lab: Lab; session: Session }) {
             Mã lab <code>{lab.id}</code>
           </p>
           <p className="soft">Hạn nộp {formatTime(lab.deadline)}</p>
+          <div className="actions">
+            <a href={`#/labs/${encodeURIComponent(lab.id)}/submissions`}>
+              Bài nộp của lớp
+            </a>
+            {publishedAt && currentClassId && (
+              <a
+                href={`#/classes/${encodeURIComponent(currentClassId)}/gradebook`}
+              >
+                Mở sổ điểm
+              </a>
+            )}
+            <a href={`#/labs/${encodeURIComponent(lab.id)}/budget`}>
+              Ngân sách soát
+            </a>
+          </div>
         </div>
         {publishedAt ? (
           <p className="tag pass" role="status">
@@ -383,12 +524,26 @@ export function ReviewLab({ lab, session }: { lab: Lab; session: Session }) {
             )}
             <button
               className="primary"
+              disabled={!readiness?.canPublish}
               onClick={() => dialog.current?.showModal()}
             >
               Công bố điểm
             </button>
           </>
         )}
+      </div>
+      {readiness && (
+        <div className="narrow">
+          <PublishReadinessPanel readiness={readiness} />
+        </div>
+      )}
+      <div className="narrow">
+        <LabRubricHistory
+          labId={lab.id}
+          session={session}
+          published={publishedAt !== null}
+          onChange={() => setRefresh((count) => count + 1)}
+        />
       </div>
       {publishError && (
         <div className="banner">
@@ -506,14 +661,40 @@ export function ReviewLab({ lab, session }: { lab: Lab; session: Session }) {
             </>
           )}
           {opened && item && (
-            <ReviewSheet
-              key={keyOf(item)}
-              source={opened.source}
-              item={item}
-              locked={publishedAt !== null}
-              saving={saving}
-              onDecide={decide}
-            />
+            <>
+              {!publishedAt &&
+                item.version !== undefined &&
+                staff.length > 0 && (
+                  <div className="inset">
+                    <label>
+                      Trợ giảng phụ trách{" "}
+                      <select
+                        value={item.assigneeId ?? ""}
+                        disabled={saving}
+                        onChange={(event) => {
+                          void assign(event.target.value || null);
+                        }}
+                      >
+                        <option value="">Chưa phân công</option>
+                        {staff.map((entry) => (
+                          <option key={entry.id} value={entry.id}>
+                            {entry.displayName}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {assignedError && <ErrorText>{assignedError}</ErrorText>}
+                  </div>
+                )}
+              <ReviewSheet
+                key={keyOf(item)}
+                source={opened.source}
+                item={item}
+                locked={publishedAt !== null}
+                saving={saving}
+                onDecide={decide}
+              />
+            </>
           )}
         </section>
       </div>

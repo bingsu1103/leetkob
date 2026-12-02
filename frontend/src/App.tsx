@@ -1,18 +1,34 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { errorMessage, readLab, type Lab } from "./api.js";
+import { errorMessage, listNotifications, readLab, type Lab } from "./api.js";
+import { AccountManagementPage } from "./AccountManagementPage.js";
+import { AppealDetailPage, AppealsPage } from "./AppealsPage.js";
+import { CalendarPage } from "./CalendarPage.js";
+import { ClassDetailPage } from "./ClassDetailPage.js";
+import { ClassManagementPage } from "./ClassManagementPage.js";
+import { ClassLabsPage } from "./ClassLabsPage.js";
 import { CreateLabPage } from "./CreateLabPage.js";
+import { EvaluationReportPage } from "./EvaluationReportPage.js";
+import { GradingMetricsPage } from "./GradingMetricsPage.js";
 import { HomePage } from "./HomePage.js";
-import { LoginPage } from "./LoginPage.js";
+import { GradebookPage } from "./GradebookPage.js";
+import { LabTemplatesPage } from "./LabTemplatesPage.js";
+import { LabSubmissionsPage } from "./LabSubmissionsPage.js";
+import { LoadReportPage } from "./LoadReportPage.js";
+import { MySubmissionsPage } from "./MySubmissionsPage.js";
+import { MyGradesPage } from "./MyGradesPage.js";
+import { NotificationInboxPage } from "./NotificationInboxPage.js";
+import { OperationsPage } from "./OperationsPage.js";
+import { RecoveryStatusPage } from "./RecoveryStatusPage.js";
+import { ReviewInboxPage } from "./ReviewInboxPage.js";
+import { SessionGate } from "./SessionGate.js";
 import { ReviewLab } from "./ReviewLab.js";
-import {
-  loadSession,
-  rememberLab,
-  saveSession,
-  type Session,
-} from "./session.js";
+import { rememberLab, sessionScope, type Session } from "./session.js";
 import { StudentLab } from "./StudentLab.js";
-import { ErrorText, TopBar } from "./ui.js";
+import { StudentDashboard } from "./StudentDashboard.js";
+import { TaDashboard } from "./TaDashboard.js";
+import { ErrorText } from "./ui.js";
+import { WorkspaceShell } from "./WorkspaceShell.js";
 
 // Hash routes keep page paths apart from the API paths on the same origin.
 function subscribe(listener: () => void) {
@@ -21,7 +37,7 @@ function subscribe(listener: () => void) {
 }
 
 function labIdOf(hash: string): string | undefined {
-  const encoded = /^#\/labs\/([^/]+)$/.exec(hash)?.[1];
+  const encoded = /^#\/labs\/([^/?]+)(?:\?.*)?$/.exec(hash)?.[1];
   try {
     return encoded && decodeURIComponent(encoded);
   } catch {
@@ -29,29 +45,68 @@ function labIdOf(hash: string): string | undefined {
   }
 }
 
-function LabPage({ id, session }: { id: string; session: Session }) {
+function classRoute(hash: string) {
+  const match =
+    /^#\/classes\/([^/]+)(?:\/(new|labs|templates|gradebook|appeals)|\/drafts\/([^/]+))?$/.exec(
+      hash,
+    );
+  if (!match?.[1]) return undefined;
+  try {
+    return {
+      id: decodeURIComponent(match[1]),
+      page: match[2],
+      draftId: match[3] ? decodeURIComponent(match[3]) : undefined,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+function LabPage({
+  id,
+  session,
+  receipt,
+  constraint,
+}: {
+  id: string;
+  session: Session;
+  receipt?: string | undefined;
+  constraint?: string | undefined;
+}) {
   const [lab, setLab] = useState<Lab>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const scope = sessionScope(session);
 
   useEffect(() => {
     const controller = new AbortController();
     readLab(id, session.token, controller.signal)
       .then((next) => {
-        rememberLab(session.token, next.id);
+        rememberLab(scope, next.id);
         setLab(next);
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setError(errorMessage(reason));
       });
     return () => controller.abort();
-  }, [id, session.token, attempt]);
+  }, [id, session.token, attempt, scope]);
 
   if (lab)
     return session.role === "ta" ? (
-      <ReviewLab lab={lab} session={session} />
+      <ReviewLab
+        lab={lab}
+        session={session}
+        initialSelection={
+          receipt
+            ? {
+                submissionId: receipt,
+                ...(constraint ? { constraintId: constraint } : {}),
+              }
+            : undefined
+        }
+      />
     ) : (
-      <StudentLab lab={lab} session={session} />
+      <StudentLab lab={lab} session={session} initialReceipt={receipt} />
     );
   return (
     <main className="narrow stack">
@@ -80,33 +135,144 @@ function LabPage({ id, session }: { id: string; session: Session }) {
 }
 
 export function App() {
-  const hash = useSyncExternalStore(subscribe, () => location.hash);
-  const [session, setSession] = useState(loadSession);
-
-  function change(next: Session | undefined) {
-    saveSession(next);
-    setSession(next);
-  }
-
-  if (!session) return <LoginPage onSignIn={change} />;
-
-  const id = labIdOf(hash);
   return (
-    <>
-      <TopBar
-        session={session}
-        onSignOut={() => {
-          location.hash = "#/";
-          change(undefined);
-        }}
-      />
-      {id ? (
-        <LabPage key={`${session.token} ${id}`} id={id} session={session} />
-      ) : hash === "#/new" && session.role === "ta" ? (
-        <CreateLabPage session={session} />
+    <SessionGate>
+      {(session, signOut) => (
+        <Workspace key={session.token} session={session} signOut={signOut} />
+      )}
+    </SessionGate>
+  );
+}
+
+function Workspace({
+  session,
+  signOut,
+}: {
+  session: Session;
+  signOut: () => void;
+}) {
+  const hash = useSyncExternalStore(subscribe, () => location.hash);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const inInbox = hash === "#/notifications";
+  useEffect(() => {
+    if (session.role === "admin" || inInbox) return;
+    const controller = new AbortController();
+    void listNotifications(
+      session.token,
+      true,
+      undefined,
+      controller.signal,
+    ).then(
+      (page) => {
+        if (!controller.signal.aborted) setUnreadCount(page.unreadCount);
+      },
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, [session.token, session.accountId, session.role, inInbox]);
+  const id = labIdOf(hash);
+  const historyLab = /^#\/labs\/([a-zA-Z0-9_-]+)\/history$/.exec(hash)?.[1];
+  const staffLab = /^#\/labs\/([a-zA-Z0-9_-]+)\/(submissions|budget)$/.exec(
+    hash,
+  );
+  const appeal = /^#\/appeals\/([a-zA-Z0-9_-]+)$/.exec(hash)?.[1];
+  const query = new URLSearchParams(hash.split("?")[1]);
+  const receipt = query.get("submission") ?? undefined;
+  const constraint = query.get("constraint") ?? undefined;
+  const path = hash.split("?")[0];
+  const route = classRoute(hash);
+  return (
+    <WorkspaceShell
+      session={session}
+      hash={hash}
+      classId={route?.id}
+      signOut={signOut}
+      unreadCount={unreadCount}
+    >
+      {historyLab && session.role === "student" ? (
+        <MySubmissionsPage
+          key={historyLab}
+          session={session}
+          labId={historyLab}
+        />
+      ) : staffLab?.[1] && session.role === "ta" ? (
+        staffLab[2] === "budget" ? (
+          <GradingMetricsPage
+            key={staffLab[1]}
+            session={session}
+            labId={staffLab[1]}
+          />
+        ) : (
+          <LabSubmissionsPage
+            key={staffLab[1]}
+            session={session}
+            labId={staffLab[1]}
+          />
+        )
+      ) : id ? (
+        <LabPage
+          key={`${sessionScope(session)} ${id} ${receipt ?? ""} ${constraint ?? ""}`}
+          id={id}
+          session={session}
+          receipt={receipt}
+          constraint={constraint}
+        />
+      ) : (route?.page === "new" || route?.draftId || hash === "#/new") &&
+        session.role === "ta" ? (
+        <CreateLabPage
+          key={route?.draftId ?? route?.id ?? "legacy"}
+          session={session}
+          initialClassId={route?.id}
+          draftId={route?.draftId}
+        />
+      ) : route?.page === "labs" ? (
+        <ClassLabsPage key={route.id} classId={route.id} session={session} />
+      ) : route?.page === "templates" && session.role === "ta" ? (
+        <LabTemplatesPage key={route.id} classId={route.id} session={session} />
+      ) : route?.page === "gradebook" && session.role === "ta" ? (
+        <GradebookPage key={route.id} classId={route.id} session={session} />
+      ) : route?.page === "appeals" && session.role === "ta" ? (
+        <AppealsPage key={route.id} classId={route.id} session={session} />
+      ) : route ? (
+        <ClassDetailPage key={route.id} id={route.id} session={session} />
+      ) : hash === "#/admin/classes" && session.role === "admin" ? (
+        <ClassManagementPage session={session} />
+      ) : hash === "#/admin/accounts" && session.role === "admin" ? (
+        <AccountManagementPage session={session} />
+      ) : hash === "#/me/submissions" && session.role === "student" ? (
+        <MySubmissionsPage session={session} />
+      ) : hash === "#/me/grades" && session.role === "student" ? (
+        <MyGradesPage session={session} />
+      ) : appeal && session.role !== "admin" ? (
+        <AppealDetailPage key={appeal} id={appeal} session={session} />
+      ) : hash === "#/appeals" && session.role !== "admin" ? (
+        <AppealsPage session={session} />
+      ) : hash === "#/calendar" && session.role !== "admin" ? (
+        <CalendarPage session={session} />
+      ) : hash === "#/notifications" && session.role !== "admin" ? (
+        <NotificationInboxPage
+          session={session}
+          onUnreadCountChange={setUnreadCount}
+        />
+      ) : path === "#/review-tasks" && session.role === "ta" ? (
+        <ReviewInboxPage session={session} />
+      ) : path === "#/ops" ? (
+        <OperationsPage session={session} />
+      ) : path === "#/ops/budget" ? (
+        <GradingMetricsPage session={session} />
+      ) : path === "#/ops/load-reports" ? (
+        <LoadReportPage session={session} />
+      ) : path === "#/ops/eval-reports" ? (
+        <EvaluationReportPage session={session} />
+      ) : path === "#/ops/recovery" ? (
+        <RecoveryStatusPage session={session} />
+      ) : session.role === "student" ? (
+        <StudentDashboard session={session} />
+      ) : session.role === "ta" ? (
+        <TaDashboard session={session} />
       ) : (
         <HomePage session={session} />
       )}
-    </>
+    </WorkspaceShell>
   );
 }
