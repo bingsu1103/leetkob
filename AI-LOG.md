@@ -275,3 +275,9 @@ Verified: the Docker-enabled suite passed 188 tests. Model-off predictions and t
 - The published evaluator, labels and datasets were preserved. The new
   tag evaluation measures the release with three separate provider-backed
   runs, including cost and verdict stability.
+
+### PA#4 red-team verification
+
+- **Tool and part** Antigravity executed throttled (<= 1 req/s) live red-team probes against `https://leetkob.18-143-117-147.sslip.io/` and local sanitizer checks for `docs/red-team/23120205-23120207-23120231.md`.
+- **Changed** The first cost-cap probe used a 50 KiB repeated-character literal (`"a".repeat(50_000)`), which BPE compressed enough to fit all 12 constraints under USD 0.50; a follow-up 56,144-byte non-repeating token payload triggered `model-budget-exhausted` on constraints `C2`–`C12` while leaving `C1` as `pass`.
+- **Observed** Ten checks held across sandbox limits, `/pa4-model` auth, comment/literal prompt injections, 6x JSON-escaped input expansion (`model-input-too-large`), per-lab cost cap, and the Publish/authorization gate; adjacent C++ string literal concatenation (`"demo" "-student"`) bypassed `prepareModelInput` redaction and was recorded as a break with a proposed normalization fix.
