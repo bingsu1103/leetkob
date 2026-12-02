@@ -1,3 +1,5 @@
+import { addAbortListener } from "node:events";
+
 import type { CheckSemanticConstraint } from "../application/constraint-checker.port.js";
 import type { ModelCallAudit } from "../application/model-call-audit.port.js";
 import type {
@@ -158,7 +160,6 @@ function readVerdict(
   reply: Record<string, unknown>,
   source: string,
   visibleEvidenceLines: readonly boolean[],
-  allowJsonFence: boolean,
 ): ConstraintVerdict {
   const choice: unknown =
     Array.isArray(reply.choices) && reply.choices.length === 1
@@ -173,12 +174,18 @@ function readVerdict(
   )
     return unsure("invalid-model-response");
 
-  const content = choice.message.content.trim();
-  const fencedJson = allowJsonFence
-    ? /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(content)?.[1]
-    : undefined;
-  const value: unknown = JSON.parse(fencedJson ?? content);
-  if (!isRecord(value) || Object.keys(value).length !== 2) {
+  const content = choice.message.content;
+  const value: unknown = JSON.parse(content);
+  // Tokenize JSON strings as a unit so only property separators count.
+  // The verdict schema has two fields and no nested objects.
+  const separators = content
+    .match(/"(?:[^"\\]|\\.)*"|:/gs)
+    ?.filter((token) => token === ":");
+  if (
+    !isRecord(value) ||
+    Object.keys(value).length !== 2 ||
+    separators?.length !== 2
+  ) {
     return unsure("invalid-model-response");
   }
   const { verdict, evidenceLines: lines } = value;
@@ -209,6 +216,25 @@ function readVerdict(
     : { verdict, evidence };
 }
 
+async function beforeDeadline<Value>(
+  operation: Promise<Value>,
+  signal: AbortSignal,
+): Promise<Value> {
+  let listener: ReturnType<typeof addAbortListener> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    listener = addAbortListener(signal, () =>
+      reject(new Error("Model call deadline exceeded")),
+    );
+  });
+  try {
+    const value = await Promise.race([operation, deadline]);
+    signal.throwIfAborted();
+    return value;
+  } finally {
+    listener?.[Symbol.dispose]();
+  }
+}
+
 export function createConfiguredModel({
   env,
   databasePath,
@@ -227,6 +253,23 @@ export function createConfiguredModel({
     );
   }
   const profile = profiles[provider];
+  let endpoint: string = profile.endpoint;
+  if (provider === "9router" && env.MODEL_9ROUTER_ENDPOINT) {
+    const url = URL.parse(env.MODEL_9ROUTER_ENDPOINT);
+    if (
+      url?.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      !url.pathname.endsWith("/v1/chat/completions")
+    ) {
+      throw new Error(
+        "MODEL_9ROUTER_ENDPOINT must be an HTTPS chat completions endpoint.",
+      );
+    }
+    endpoint = url.href;
+  }
   const promptInstructions =
     provider === "9router" ? routerInstructions : instructions;
   const key = env.MODEL_API_KEY?.trim();
@@ -319,28 +362,31 @@ export function createConfiguredModel({
       record.modelCalled = true;
       record.status = "provider-error";
       try {
-        const response = await fetcher(profile.endpoint, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: "Bearer " + key,
-          },
+        const response = await beforeDeadline(
+          fetcher(endpoint, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              authorization: "Bearer " + key,
+            },
+            signal,
+            redirect: "error",
+            body,
+          }),
           signal,
-          redirect: "error",
-          body,
-        });
+        );
         record.providerRequestId =
           response.headers.get("x-request-id") ??
           (provider === "9router"
             ? response.headers.get("x-oai-request-id")
             : null);
         if (!response.ok) {
-          await response.body?.cancel();
+          if (response.body)
+            await beforeDeadline(response.body.cancel(), signal);
           return unsure("model-provider-error");
         }
         record.status = "invalid-response";
-        const reply: unknown = await response.json();
-        signal.throwIfAborted();
+        const reply: unknown = await beforeDeadline(response.json(), signal);
         if (!isRecord(reply)) return unsure("invalid-model-response");
 
         const usage = readUsage(reply, profile);
@@ -354,12 +400,7 @@ export function createConfiguredModel({
         // A router can omit the upstream ID. Leave it null in the audit.
         if (provider === "openai" && !record.providerRequestId)
           return unsure("invalid-model-response");
-        const verdict = readVerdict(
-          reply,
-          source,
-          visibleEvidenceLines,
-          provider === "9router",
-        );
+        const verdict = readVerdict(reply, source, visibleEvidenceLines);
         if (performance.now() - started >= timeoutMs) {
           record.status = "timeout";
           return unsure("model-timeout");

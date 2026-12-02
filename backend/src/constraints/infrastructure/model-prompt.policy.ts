@@ -39,7 +39,10 @@ function stripCppComments(source: string): string {
     const token = match[0];
     if (!token.startsWith("/")) continue;
     const from = positions[match.index]!;
-    const to = positions[match.index + token.length - 1]! + 1;
+    // A line comment owns any trailing splice before its logical newline.
+    const to = token.startsWith("//")
+      ? (positions[match.index + token.length] ?? source.length)
+      : positions[match.index + token.length - 1]! + 1;
     retained.push(
       source.slice(cursor, from),
       source.slice(from, to).replace(/[^\r\n]+/g, " "),

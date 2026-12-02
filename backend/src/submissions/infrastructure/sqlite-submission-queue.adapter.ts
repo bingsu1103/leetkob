@@ -32,12 +32,12 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
   private readonly db: DatabaseSync;
   readonly reviews: SqliteReviewRepository;
 
-  constructor(filename: string) {
+  constructor(filename: string, drawSampleRank?: () => string) {
     if (filename !== ":memory:") {
       mkdirSync(dirname(filename), { recursive: true, mode: 0o700 });
     }
     this.db = new DatabaseSync(filename);
-    this.reviews = new SqliteReviewRepository(this.db);
+    this.reviews = new SqliteReviewRepository(this.db, drawSampleRank);
     try {
       this.db.exec(`
         PRAGMA busy_timeout = 5000;

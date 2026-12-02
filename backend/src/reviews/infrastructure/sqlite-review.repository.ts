@@ -89,7 +89,10 @@ function projectVersioned(row: ReviewRow): VersionedReviewItem {
 }
 
 export class SqliteReviewRepository implements ReviewRepository {
-  constructor(private readonly db: DatabaseSync) {}
+  constructor(
+    private readonly db: DatabaseSync,
+    private readonly drawSampleRank: () => string = randomUUID,
+  ) {}
 
   migrate(): void {
     if (
@@ -212,7 +215,7 @@ export class SqliteReviewRepository implements ReviewRepository {
         JSON.stringify(constraint),
         decision.verdict,
         JSON.stringify(decision),
-        previous?.sample_rank ?? randomUUID(),
+        previous?.sample_rank ?? this.drawSampleRank(),
       );
     }
   }

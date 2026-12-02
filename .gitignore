@@ -10,3 +10,6 @@ coverage/
 tmp/
 test-results/
 playwright-report/
+
+# PA4 marking credentials are attached separately.
+/marking.env
