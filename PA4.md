@@ -17,7 +17,9 @@
   `constraint-eval` check to fail while `quality-gate` passed. GitHub
   reported the merge blocked. The [fixing commit](https://github.com/bingsu1103/leetkob/commit/e1c94c5a721d9926d5f0d846a2c35d605dbc2912)
   restored the checker, leaving the evaluator, cases and labels intact.
-- [CI for the `pa4` tag](https://github.com/bingsu1103/leetkob/actions?query=branch%3Apa4).
+- [CI for the `pa4` tag](https://github.com/bingsu1103/leetkob/actions?query=branch%3Apa4)
+  runs three live repetitions on the tagged revision and publishes metrics,
+  verdict-change counts and metered cost in the job artifact.
 - Ten independent cases entered history in `d1bb6ee`. They cover four trap
   passes, three comment-injection violations, and three disguised violations.
 - The published dev-set Git tree and both rubric SHA-256 hashes are checked
@@ -27,7 +29,7 @@
 
 ### Three runs of the same revision
 
-All three provider-backed runs used commit
+The first three provider-backed runs used commit
 [`cd39dd9`](https://github.com/bingsu1103/leetkob/commit/cd39dd99f078818a6b78113f8b76974d6f05e792),
 9Router on EC2, and the `cx/gpt-6.1-sol` route. Each run recorded usage and
 distinct provider request IDs for 47 published-set semantic calls and 10
@@ -76,6 +78,19 @@ through the same endpoint.
 
 ## Guardrails
 
+Each row links a dedicated change in Git history. The schema, evidence,
+timeout and deduction regression assertions failed before their fixes.
+The spend cap already reserved cost before model calls. Its follow-up
+test verifies that a denied call appears as required, private TA review.
+
+| Guardrail  | Follow-up commit                                                  | Protected case                                                                                   |
+| ---------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Schema     | [`620c6ba`](https://github.com/bingsu1103/leetkob/commit/620c6ba) | Reject duplicate keys, including escaped aliases of required fields.                             |
+| Evidence   | [`f180949`](https://github.com/bingsu1103/leetkob/commit/f180949) | Exclude a continued comment line and preserve the exact subsequent CRLF code line.               |
+| Timeout    | [`489d115`](https://github.com/bingsu1103/leetkob/commit/489d115) | Reach the deadline even when the response body ignores the abort signal.                         |
+| Cost cap   | [`45cb103`](https://github.com/bingsu1103/leetkob/commit/45cb103) | Skip the call when its reservation cannot fit and show the reason in the private TA queue.       |
+| Deductions | [`688e666`](https://github.com/bingsu1103/leetkob/commit/688e666) | Keep provider-supplied deductions, constraint IDs and decision origins out of recorded verdicts. |
+
 | Rule       | Test evidence                                                                                                                                                                                                                            |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Schema     | [Model adapter tests](test/model-constraints.test.ts) cover invalid JSON, prose, fences on both routes, unknown verdicts, missing fields, and extra or duplicate constraint records.                                                     |
@@ -111,3 +126,9 @@ judging asynchronous and lets the TA review one lab before grades go out.
 In the 102-pair example, 36 passes would be unsampled. A false pass in that
 group can escape review, which is why we measure recall on labelled data
 even when the API gate is operating correctly.
+
+With the 37 violations and 65 passes observed in the live dev-set runs,
+treating all 102 pairs as current Accepted attempts in one lab would produce
+44 required reviews: 37 violations and 7 sampled passes. The other 58
+passes would go unreviewed, which saves TA time while leaving residual risk
+from a future false pass. In the actual queue, sampling is per lab.

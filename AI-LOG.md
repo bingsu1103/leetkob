@@ -261,3 +261,17 @@ Verified: the Docker-enabled suite passed 188 tests. Model-off predictions and t
   40.5% recall and GitHub marked the required job failed. The corrective
   commit reverted the checker change. The release branch did not contain
   the simulated regression.
+
+### PA#4 follow-up verification
+
+- Codex traced each guardrail from a fake provider response to its verdict,
+  review state or grade. New schema, evidence, timeout and deduction tests
+  failed before their isolated fixes and passed afterward. The cost-cap HTTP
+  test proves the denied fake call is never sent and the correct TA sees
+  the reason.
+- The previous ZIP used a declared total of 70 although its rows added to 52. The release now checks every archived row and matches their sum to
+  the declared total and filename. The held-out claim is explicitly a
+  projection from the public dev set.
+- The published evaluator, labels and datasets were preserved. The new
+  tag evaluation measures the release with three separate provider-backed
+  runs, including cost and verdict stability.
