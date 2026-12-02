@@ -259,6 +259,14 @@ describe("semantic model", () => {
     ['{"verdict":"approved","evidenceLines":[]}', "invalid-model-response"],
     ['{"verdict":"pass"}', "invalid-model-response"],
     [
+      '{"verdict":"violation","verdict":"pass","evidenceLines":[]}',
+      "invalid-model-response",
+    ],
+    [
+      String.raw`{"verdict":"pass","evidenceLines":[2],"evidence\u004cines":[]}`,
+      "invalid-model-response",
+    ],
+    [
       '{"verdict":"pass","evidenceLines":[],"constraint":"C1","constraint":"C1"}',
       "invalid-model-response",
     ],

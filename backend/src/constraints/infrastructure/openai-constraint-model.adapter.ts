@@ -172,8 +172,18 @@ function readVerdict(
   )
     return unsure("invalid-model-response");
 
-  const value: unknown = JSON.parse(choice.message.content);
-  if (!isRecord(value) || Object.keys(value).length !== 2) {
+  const content = choice.message.content;
+  const value: unknown = JSON.parse(content);
+  // Tokenize JSON strings as a unit so only property separators count.
+  // The verdict schema has two fields and no nested objects.
+  const separators = content
+    .match(/"(?:[^"\\]|\\.)*"|:/gs)
+    ?.filter((token) => token === ":");
+  if (
+    !isRecord(value) ||
+    Object.keys(value).length !== 2 ||
+    separators?.length !== 2
+  ) {
     return unsure("invalid-model-response");
   }
   const { verdict, evidenceLines: lines } = value;
