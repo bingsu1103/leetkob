@@ -222,7 +222,9 @@ async function beforeDeadline<Value>(
 ): Promise<Value> {
   let listener: ReturnType<typeof addAbortListener> | undefined;
   const deadline = new Promise<never>((_, reject) => {
-    listener = addAbortListener(signal, () => reject(signal.reason));
+    listener = addAbortListener(signal, () =>
+      reject(new Error("Model call deadline exceeded")),
+    );
   });
   try {
     const value = await Promise.race([operation, deadline]);

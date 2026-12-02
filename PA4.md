@@ -68,8 +68,8 @@ run the held-out set separately.
 
 ## Deployment
 
-The [LeeTKOB HTTPS site](https://leetkob.18-143-117-147.sslip.io/) serves the
-staged PA#4 revision `48004b4`. API and worker were restarted into that
+The first deployment at the [LeeTKOB HTTPS site](https://leetkob.18-143-117-147.sslip.io/)
+used the staged PA#4 revision `48004b4`. API and worker were restarted into that
 checkout after verifying that they shared the same external SQLite
 database. Public HTTPS returned 200 after restart. The marking endpoint
 returned 401 for missing or invalid keys, 405 for GET and 404 for a sibling
