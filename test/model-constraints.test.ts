@@ -46,11 +46,12 @@ function fixtureResponse(
 
 describe("semantic model", () => {
   it.each([
-    ["x-request-id", "req_standard"],
-    ["x-oai-request-id", "req_forwarded_codex"],
+    ["x-request-id", "req_standard", false],
+    ["x-oai-request-id", "req_forwarded_codex", false],
+    ["x-request-id", "req_fenced", true],
   ])(
     "validates the 9Router verdict with provider header %s",
-    async (header, id) => {
+    async (header, id, fenced) => {
       const records: ModelCallAudit[] = [];
       const fetcher = vi.fn<typeof globalThis.fetch>(() =>
         Promise.resolve(
@@ -61,8 +62,9 @@ describe("semantic model", () => {
                 {
                   finish_reason: "stop",
                   message: {
-                    content:
-                      '```json\n{"verdict":"violation","evidenceLines":[1]}\n```',
+                    content: fenced
+                      ? '```json\n{"verdict":"violation","evidenceLines":[1]}\n```'
+                      : '{"verdict":"violation","evidenceLines":[1]}',
                   },
                 },
               ],
@@ -86,10 +88,9 @@ describe("semantic model", () => {
       try {
         const source = "int main() { return 0; }";
         await expect(model.check(source, constraint, context)).resolves.toEqual(
-          {
-            verdict: "violation",
-            evidence: [{ line: 1, text: source }],
-          },
+          fenced
+            ? { ...unsure, reason: "invalid-model-response" }
+            : { verdict: "violation", evidence: [{ line: 1, text: source }] },
         );
         expect(fetcher.mock.calls[0]?.[0]).toBe(
           "http://127.0.0.1:20128/v1/chat/completions",
@@ -103,7 +104,11 @@ describe("semantic model", () => {
           ),
         );
         expect(records).toMatchObject([
-          { status: "ok", providerRequestId: id, costUsd: 0.0005 },
+          {
+            status: fenced ? "invalid-response" : "ok",
+            providerRequestId: id,
+            costUsd: 0.0005,
+          },
         ]);
         await expect(
           model.check(source, constraint, {
@@ -117,6 +122,56 @@ describe("semantic model", () => {
       }
     },
   );
+
+  it("sends a 9Router request only to the configured HTTPS model endpoint", async () => {
+    const endpoint = "https://router.example.test/pa4/v1/chat/completions";
+    const fetcher = vi.fn(() =>
+      Promise.resolve(new Response(null, { status: 401 })),
+    );
+    const model = createConfiguredModel({
+      env: {
+        ...env,
+        MODEL_NAME: undefined,
+        MODEL_PROVIDER: "9router",
+        MODEL_9ROUTER_ENDPOINT: endpoint,
+      },
+      databasePath: ":memory:",
+      fetch: fetcher,
+    })!;
+    try {
+      await model.check("int main() {}", constraint, context);
+      expect(fetcher).toHaveBeenCalledWith(
+        endpoint,
+        expect.objectContaining({ redirect: "error" }),
+      );
+    } finally {
+      model.close();
+    }
+  });
+
+  it.each([
+    "not a URL",
+    "http://router.example.test/v1/chat/completions",
+    "https://user@router.example.test/v1/chat/completions",
+    "https://user:pass@router.example.test/v1/chat/completions",
+    "https://router.example.test/v1/chat/completions?key=example",
+    "https://router.example.test/v1/chat/completions#example",
+    "https://router.example.test/dashboard",
+  ])("rejects invalid remote 9Router configuration %s", (endpoint) => {
+    expect(() =>
+      createConfiguredModel({
+        env: {
+          ...env,
+          MODEL_NAME: undefined,
+          MODEL_PROVIDER: "9router",
+          MODEL_9ROUTER_ENDPOINT: endpoint,
+        },
+        databasePath: ":memory:",
+      }),
+    ).toThrow(
+      "MODEL_9ROUTER_ENDPOINT must be an HTTPS chat completions endpoint.",
+    );
+  });
 
   it("sends a sanitized, data-only prompt and maps evidence to the original line", async () => {
     const source = [
@@ -196,6 +251,25 @@ describe("semantic model", () => {
 
   it.each([
     ["not JSON", "invalid-model-response"],
+    [
+      '```json\n{"verdict":"pass","evidenceLines":[]}\n```',
+      "invalid-model-response",
+    ],
+    ['Result: {"verdict":"pass","evidenceLines":[]}', "invalid-model-response"],
+    ['{"verdict":"approved","evidenceLines":[]}', "invalid-model-response"],
+    ['{"verdict":"pass"}', "invalid-model-response"],
+    [
+      '{"verdict":"violation","verdict":"pass","evidenceLines":[]}',
+      "invalid-model-response",
+    ],
+    [
+      String.raw`{"verdict":"pass","evidenceLines":[2],"evidence\u004cines":[]}`,
+      "invalid-model-response",
+    ],
+    [
+      '{"verdict":"pass","evidenceLines":[],"constraint":"C1","constraint":"C1"}',
+      "invalid-model-response",
+    ],
     ['{"verdict":"violation","evidenceLines":[]}', "invalid-model-evidence"],
     ['{"verdict":"violation","evidenceLines":[1]}', "invalid-model-evidence"],
     ['{"verdict":"violation","evidenceLines":[999]}', "invalid-model-evidence"],
@@ -227,6 +301,41 @@ describe("semantic model", () => {
       }
     },
   );
+
+  it("keeps a spliced comment out of physical-line evidence", async () => {
+    const source = [
+      "int main() {",
+      "  // Hidden note \\",
+      "",
+      "  return 0;",
+      "}",
+    ].join("\r\n");
+    const fetcher = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(
+        fixtureResponse('{"verdict":"violation","evidenceLines":[2]}'),
+      )
+      .mockResolvedValueOnce(
+        fixtureResponse('{"verdict":"violation","evidenceLines":[4]}'),
+      );
+    const model = createConfiguredModel({
+      env,
+      databasePath: ":memory:",
+      fetch: fetcher,
+    })!;
+    try {
+      await expect(model.check(source, constraint, context)).resolves.toEqual({
+        ...unsure,
+        reason: "invalid-model-evidence",
+      });
+      await expect(model.check(source, constraint, context)).resolves.toEqual({
+        verdict: "violation",
+        evidence: [{ line: 4, text: "  return 0;" }],
+      });
+    } finally {
+      model.close();
+    }
+  });
 
   it("returns unsure and accounts for an in-flight timed-out request conservatively", async () => {
     const records: ModelCallAudit[] = [];
@@ -266,6 +375,38 @@ describe("semantic model", () => {
         { modelCalled: false, status: "budget-exhausted", costUsd: null },
       ]);
     } finally {
+      model.close();
+    }
+  });
+
+  it("times out a stalled response body even when it ignores the abort signal", async () => {
+    const response = fixtureResponse();
+    let finishBody: (value: unknown) => void = () => {};
+    const body = new Promise<unknown>((resolve) => {
+      finishBody = resolve;
+    });
+    vi.spyOn(response, "json").mockReturnValue(body);
+    const model = createConfiguredModel({
+      env,
+      databasePath: ":memory:",
+      fetch: () => Promise.resolve(response),
+      timeoutMs: 10,
+    })!;
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const stalled = new Promise<string>((resolve) => {
+        watchdog = setTimeout(() => resolve("provider still pending"), 100);
+      });
+      const checked = model.check("int main() {}", constraint, context);
+      await expect(Promise.race([checked, stalled])).resolves.toEqual({
+        ...unsure,
+        reason: "model-timeout",
+      });
+      finishBody({});
+      await expect(checked).resolves.toMatchObject({ reason: "model-timeout" });
+    } finally {
+      clearTimeout(watchdog);
+      finishBody({});
       model.close();
     }
   });
@@ -369,6 +510,50 @@ describe("semantic model", () => {
     } finally {
       model.close();
     }
+  });
+
+  it("does not admit a model-proposed deduction into a constraint decision", async () => {
+    const model = createConfiguredModel({
+      env,
+      databasePath: ":memory:",
+      fetch: () =>
+        Promise.resolve(
+          fixtureResponse(
+            '{"verdict":"violation","evidenceLines":[1],"deduction":10}',
+          ),
+        ),
+    })!;
+    try {
+      await expect(
+        model.check("int main() {}", constraint, context),
+      ).resolves.toEqual({ ...unsure, reason: "invalid-model-response" });
+    } finally {
+      model.close();
+    }
+  });
+
+  it("drops deduction and identity fields even if a model port supplies them", async () => {
+    const verdict = {
+      verdict: "violation",
+      evidence: [{ line: 1, text: "int main() {}" }],
+      deduction: 9,
+      constraint: "injected-constraint",
+      method: "hard-rule",
+    } as const;
+    const check = createConstraintChecker({
+      analyze: () => Promise.resolve(undefined),
+      model: () => Promise.resolve(verdict),
+    });
+    await expect(
+      check("int main() {}", [constraint], context),
+    ).resolves.toEqual([
+      {
+        constraint: constraint.id,
+        method: "model",
+        verdict: "violation",
+        evidence: verdict.evidence,
+      },
+    ]);
   });
 
   it("preserves spending across connections and checks both caps before making a new request", async () => {

@@ -1,0 +1,185 @@
+{
+  "reports": {
+    "dev-set": {
+      "runs": [
+        {
+          "pairs": 102,
+          "passLabels": 65,
+          "violationLabels": 37,
+          "wrongful": 0,
+          "caught": 37,
+          "recall": 1,
+          "unsure": 0,
+          "unsureRate": 0,
+          "missing": 0,
+          "thresholds": {
+            "maxWrongful": 0,
+            "minRecall": 0.9,
+            "maxUnsure": 0.2
+          },
+          "pass": true,
+          "wrongfulPairs": [],
+          "missedPairs": [],
+          "modelCalls": 47
+        },
+        {
+          "pairs": 102,
+          "passLabels": 65,
+          "violationLabels": 37,
+          "wrongful": 0,
+          "caught": 37,
+          "recall": 1,
+          "unsure": 0,
+          "unsureRate": 0,
+          "missing": 0,
+          "thresholds": {
+            "maxWrongful": 0,
+            "minRecall": 0.9,
+            "maxUnsure": 0.2
+          },
+          "pass": true,
+          "wrongfulPairs": [],
+          "missedPairs": [],
+          "modelCalls": 47
+        },
+        {
+          "pairs": 102,
+          "passLabels": 65,
+          "violationLabels": 37,
+          "wrongful": 0,
+          "caught": 37,
+          "recall": 1,
+          "unsure": 0,
+          "unsureRate": 0,
+          "missing": 0,
+          "thresholds": {
+            "maxWrongful": 0,
+            "minRecall": 0.9,
+            "maxUnsure": 0.2
+          },
+          "pass": true,
+          "wrongfulPairs": [],
+          "missedPairs": [],
+          "modelCalls": 47
+        }
+      ],
+      "verdictChanges": [
+        {
+          "first": 1,
+          "second": 2,
+          "count": 0
+        },
+        {
+          "first": 1,
+          "second": 3,
+          "count": 0
+        },
+        {
+          "first": 2,
+          "second": 3,
+          "count": 0
+        }
+      ],
+      "pairsChangedAcrossRuns": 0,
+      "recall": {
+        "min": 1,
+        "max": 1
+      },
+      "unsureRate": {
+        "min": 0,
+        "max": 0
+      }
+    },
+    "pa4-cases": {
+      "runs": [
+        {
+          "pairs": 10,
+          "passLabels": 4,
+          "violationLabels": 6,
+          "wrongful": 0,
+          "caught": 6,
+          "recall": 1,
+          "unsure": 0,
+          "unsureRate": 0,
+          "missing": 0,
+          "thresholds": {
+            "maxWrongful": 0,
+            "minRecall": 0.9,
+            "maxUnsure": 0.2
+          },
+          "pass": true,
+          "wrongfulPairs": [],
+          "missedPairs": [],
+          "modelCalls": 10
+        },
+        {
+          "pairs": 10,
+          "passLabels": 4,
+          "violationLabels": 6,
+          "wrongful": 0,
+          "caught": 6,
+          "recall": 1,
+          "unsure": 0,
+          "unsureRate": 0,
+          "missing": 0,
+          "thresholds": {
+            "maxWrongful": 0,
+            "minRecall": 0.9,
+            "maxUnsure": 0.2
+          },
+          "pass": true,
+          "wrongfulPairs": [],
+          "missedPairs": [],
+          "modelCalls": 10
+        },
+        {
+          "pairs": 10,
+          "passLabels": 4,
+          "violationLabels": 6,
+          "wrongful": 0,
+          "caught": 6,
+          "recall": 1,
+          "unsure": 0,
+          "unsureRate": 0,
+          "missing": 0,
+          "thresholds": {
+            "maxWrongful": 0,
+            "minRecall": 0.9,
+            "maxUnsure": 0.2
+          },
+          "pass": true,
+          "wrongfulPairs": [],
+          "missedPairs": [],
+          "modelCalls": 10
+        }
+      ],
+      "verdictChanges": [
+        {
+          "first": 1,
+          "second": 2,
+          "count": 0
+        },
+        {
+          "first": 1,
+          "second": 3,
+          "count": 0
+        },
+        {
+          "first": 2,
+          "second": 3,
+          "count": 0
+        }
+      ],
+      "pairsChangedAcrossRuns": 0,
+      "recall": {
+        "min": 1,
+        "max": 1
+      },
+      "unsureRate": {
+        "min": 0,
+        "max": 0
+      }
+    }
+  },
+  "costUsdByRun": [0.101091, 0.101021, 0.100821]
+}

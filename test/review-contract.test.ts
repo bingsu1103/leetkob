@@ -1,6 +1,8 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { createHttpApi } from "../backend/src/bootstrap/http-api.factory.js";
+import { createConstraintChecker } from "../backend/src/constraints/application/check-constraints.use-case.js";
+import { createConfiguredModel } from "../backend/src/constraints/infrastructure/openai-constraint-model.adapter.js";
 import { InMemoryLabRepository } from "../backend/src/labs/infrastructure/in-memory-lab.repository.js";
 import { SqliteSubmissionQueue } from "../backend/src/submissions/infrastructure/sqlite-submission-queue.adapter.js";
 
@@ -54,6 +56,8 @@ it("keeps review data visible only to the assigned TA until Publish", async () =
     const url = await app.getUrl();
     const reviews = "/labs/lab-a/reviews";
     const details = `${reviews}/${submissionId}`;
+    const grade = `/submissions/${submissionId}/grade`;
+    const publish = "/labs/lab-a/publish";
     function request(path: string, actor: string, options?: RequestInit) {
       return fetch(url + path, {
         ...options,
@@ -90,7 +94,13 @@ it("keeps review data visible only to the assigned TA until Publish", async () =
     });
     const detail = await request(details, "ta:ta-a");
     expect(await detail.json()).toMatchObject({ source });
-    const blocked = await request("/labs/lab-a/publish", "ta:ta-a", {
+    expect(
+      (await request(publish, "ta:ta-other", { method: "POST" })).status,
+    ).toBe(404);
+    expect(
+      (await request(publish, "student:student-a", { method: "POST" })).status,
+    ).toBe(403);
+    const blocked = await request(publish, "ta:ta-a", {
       method: "POST",
     });
     expect(blocked.status).toBe(409);
@@ -112,13 +122,21 @@ it("keeps review data visible only to the assigned TA until Publish", async () =
       },
     });
 
-    const published = await request("/labs/lab-a/publish", "ta:ta-a", {
+    expect((await request(grade, "student:student-a")).status).toBe(404);
+    const published = await request(publish, "ta:ta-a", {
       method: "POST",
     });
     expect(published.status).toBe(200);
     expect(await published.json()).toMatchObject({
       status: "published",
       publishedAt: now.toISOString(),
+    });
+    const releasedGrade = await request(grade, "student:student-a");
+    expect(releasedGrade.status).toBe(200);
+    expect(await releasedGrade.json()).toMatchObject({
+      submissionId,
+      score: 8,
+      deductions: [{ constraint: "C1", deduction: 2 }],
     });
     const locked = await request(`${details}/C1`, "ta:ta-a", {
       method: "PUT",
@@ -128,5 +146,100 @@ it("keeps review data visible only to the assigned TA until Publish", async () =
   } finally {
     await app.close();
     queue.close();
+  }
+});
+
+it("routes a model budget denial to the private TA queue and blocks Publish", async () => {
+  const labId = "budget-lab";
+  const store = new InMemoryLabRepository([
+    {
+      id: labId,
+      classId: "class-a",
+      title: "Sort",
+      deadline: new Date("2026-11-27T13:00:00Z"),
+      pendingReviewCount: 0,
+      publishedAt: null,
+      publishedBy: null,
+    },
+  ]);
+  store.assignTaToClass("ta-a", "class-a");
+  store.enrollStudent("student-a", "class-a");
+
+  const fetcher = vi.fn<typeof globalThis.fetch>(() =>
+    Promise.reject(new Error("The lab should have stopped the model call")),
+  );
+  const model = createConfiguredModel({
+    env: {
+      MODEL_PROVIDER: "openai",
+      MODEL_API_KEY: "fixture-key",
+      MODEL_SPENDING_CAP_USD_PER_LAB: "0.000001",
+      MODEL_MONTHLY_SPENDING_CAP_USD: "5",
+    },
+    databasePath: ":memory:",
+    fetch: fetcher,
+  })!;
+  const queue = new SqliteSubmissionQueue(":memory:");
+  const app = await createHttpApi({
+    store,
+    queue,
+    reviews: queue.reviews,
+    now: () => now,
+  });
+  try {
+    const submissionId = queue.enqueue(
+      labId,
+      "student-a",
+      "attempt",
+      source,
+      [],
+      [constraint],
+    ).id;
+    const claim = queue.claim(0, 1000);
+    if (!claim) throw new Error("Missing queued submission");
+    const check = createConstraintChecker({
+      analyze: () => Promise.resolve(undefined),
+      model: model.check,
+    });
+    const decisions = await check(source, [constraint], {
+      labId,
+      submissionId,
+      statement: "Sort numbers.",
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+    queue.complete(claim, { verdict: "AC", tests: [] }, decisions);
+
+    await app.listen(0, "127.0.0.1");
+    const url = await app.getUrl();
+    const headers = { Authorization: "Bearer ta:ta-a" };
+    const reviews = await fetch(url + `/labs/${labId}/reviews`, { headers });
+    expect(reviews.status).toBe(200);
+    expect(await reviews.json()).toMatchObject({
+      items: [
+        {
+          submissionId,
+          verdict: "unsure",
+          required: true,
+          reason: "model-budget-exhausted",
+        },
+      ],
+    });
+    const blocked = await fetch(url + `/labs/${labId}/publish`, {
+      headers,
+      method: "POST",
+    });
+    expect(blocked.status).toBe(409);
+    expect(await blocked.json()).toMatchObject({ pendingReviewCount: 1 });
+    const student = await fetch(url + `/submissions/${submissionId}`, {
+      headers: { Authorization: "Bearer student:student-a" },
+    });
+    expect(await student.json()).toEqual({
+      id: submissionId,
+      status: "judged",
+      result: { verdict: "AC", tests: [] },
+    });
+  } finally {
+    await app.close();
+    queue.close();
+    model.close();
   }
 });

@@ -229,3 +229,49 @@ Changed: existing tests rejected two first attempts, a sanitizer that masked num
 Changed: a second Codex review of these fixes found a missing rollback on Node 22.12, a path mismatch that bypassed body authorization, unfair turns after a completed claim, and several migration and parsing gaps. The fixes and their regressions are included.
 Rejected: the review's claim that eval fixtures were missing. They were left out of the copy under review. Hiding per-test verdicts was also rejected, as it would remove a documented student result. The attempt limit bounds that disclosure.
 Verified: the Docker-enabled suite passed 188 tests. Model-off predictions and the routing log for the official dev set at `552c811db2d35a23d641bc4fdffc1ac120be1a28` stayed byte for byte identical.
+
+## PA4 evaluation and human review
+
+- **Tool and part** Codex helped implement and verify CI scoring, marking
+  packaging, fake-provider tests, and direct Publish HTTP tests.
+- **Changed** The 9Router adapter accepted Markdown-fenced JSON. A new
+  fake-provider case failed on that behavior, then passed after the adapter
+  began requiring plain JSON on both routes. The existing request ID tests
+  still validate both supported headers using plain JSON.
+- **Changed** The marking launcher runs compiler analysis offline and keeps
+  provider credentials in a separate model-only image. Smoke tests on both
+  datasets wrote one prediction per pair. The official scorer's exit 1
+  exposed the model-off recall and unsure limits.
+- **Rejected** Reusing the PA#3 provider-backed prediction file as the CI
+  input. The live runner generates predictions in the job and requires
+  provider request IDs and usage for semantic calls. A run with an unset
+  Actions key failed before the checker, as expected.
+- **Rejected** Treating an integration branch's model-off CI report as proof
+  of PA#4 live results. The workflow configuration and its documented
+  baseline show why the reports measure different behavior.
+
+- **Changed** The functional judge returned WA for the ten new source
+  fixtures because their last output line had no newline. The fixtures now
+  emit it, and the sandbox test checks all ten. Loading the Docker adapter
+  inside the sandbox-enabled test kept the default coverage gate valid
+  when Docker tests are disabled.
+
+- **Changed** The gate evidence used a separate controlled-regression PR
+  that still made real provider calls. The unchanged scorer measured
+  40.5% recall and GitHub marked the required job failed. The corrective
+  commit reverted the checker change. The release branch did not contain
+  the simulated regression.
+
+### PA#4 follow-up verification
+
+- Codex traced each guardrail from a fake provider response to its verdict,
+  review state or grade. New schema, evidence, timeout and deduction tests
+  failed before their isolated fixes and passed afterward. The cost-cap HTTP
+  test proves the denied fake call is never sent and the correct TA sees
+  the reason.
+- The previous ZIP used a declared total of 70 although its rows added to 52. The release now checks every archived row and matches their sum to
+  the declared total and filename. The held-out claim is explicitly a
+  projection from the public dev set.
+- The published evaluator, labels and datasets were preserved. The new
+  tag evaluation measures the release with three separate provider-backed
+  runs, including cost and verdict stability.
