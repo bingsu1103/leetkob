@@ -1,3 +1,5 @@
+import { addAbortListener } from "node:events";
+
 import type { CheckSemanticConstraint } from "../application/constraint-checker.port.js";
 import type { ModelCallAudit } from "../application/model-call-audit.port.js";
 import type {
@@ -214,6 +216,23 @@ function readVerdict(
     : { verdict, evidence };
 }
 
+async function beforeDeadline<Value>(
+  operation: Promise<Value>,
+  signal: AbortSignal,
+): Promise<Value> {
+  let listener: ReturnType<typeof addAbortListener> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    listener = addAbortListener(signal, () => reject(signal.reason));
+  });
+  try {
+    const value = await Promise.race([operation, deadline]);
+    signal.throwIfAborted();
+    return value;
+  } finally {
+    listener?.[Symbol.dispose]();
+  }
+}
+
 export function createConfiguredModel({
   env,
   databasePath,
@@ -334,28 +353,31 @@ export function createConfiguredModel({
       record.modelCalled = true;
       record.status = "provider-error";
       try {
-        const response = await fetcher(endpoint, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: "Bearer " + key,
-          },
+        const response = await beforeDeadline(
+          fetcher(endpoint, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              authorization: "Bearer " + key,
+            },
+            signal,
+            redirect: "error",
+            body,
+          }),
           signal,
-          redirect: "error",
-          body,
-        });
+        );
         record.providerRequestId =
           response.headers.get("x-request-id") ??
           (provider === "9router"
             ? response.headers.get("x-oai-request-id")
             : null);
         if (!response.ok) {
-          await response.body?.cancel();
+          if (response.body)
+            await beforeDeadline(response.body.cancel(), signal);
           return unsure("model-provider-error");
         }
         record.status = "invalid-response";
-        const reply: unknown = await response.json();
-        signal.throwIfAborted();
+        const reply: unknown = await beforeDeadline(response.json(), signal);
         if (!isRecord(reply)) return unsure("invalid-model-response");
 
         const usage = readUsage(reply, profile);

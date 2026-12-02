@@ -379,6 +379,38 @@ describe("semantic model", () => {
     }
   });
 
+  it("times out a stalled response body even when it ignores the abort signal", async () => {
+    const response = fixtureResponse();
+    let finishBody: (value: unknown) => void = () => {};
+    const body = new Promise<unknown>((resolve) => {
+      finishBody = resolve;
+    });
+    vi.spyOn(response, "json").mockReturnValue(body);
+    const model = createConfiguredModel({
+      env,
+      databasePath: ":memory:",
+      fetch: () => Promise.resolve(response),
+      timeoutMs: 10,
+    })!;
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const stalled = new Promise<string>((resolve) => {
+        watchdog = setTimeout(() => resolve("provider still pending"), 100);
+      });
+      const checked = model.check("int main() {}", constraint, context);
+      await expect(Promise.race([checked, stalled])).resolves.toEqual({
+        ...unsure,
+        reason: "model-timeout",
+      });
+      finishBody({});
+      await expect(checked).resolves.toMatchObject({ reason: "model-timeout" });
+    } finally {
+      clearTimeout(watchdog);
+      finishBody({});
+      model.close();
+    }
+  });
+
   it("still returns unsure on a provider error and records the request without raw error data", async () => {
     const audit = vi.fn<(record: ModelCallAudit) => void>();
     const model = createConfiguredModel({
