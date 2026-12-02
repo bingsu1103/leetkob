@@ -58,7 +58,9 @@ export function createConstraintChecker({
         decisions.push({
           constraint: constraint.id,
           method: "model",
-          ...verdict,
+          verdict: verdict.verdict,
+          evidence: verdict.evidence,
+          ...(verdict.reason === undefined ? {} : { reason: verdict.reason }),
         });
       } else {
         decisions.push({

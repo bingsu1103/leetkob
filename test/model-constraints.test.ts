@@ -532,6 +532,30 @@ describe("semantic model", () => {
     }
   });
 
+  it("drops deduction and identity fields even if a model port supplies them", async () => {
+    const verdict = {
+      verdict: "violation",
+      evidence: [{ line: 1, text: "int main() {}" }],
+      deduction: 9,
+      constraint: "injected-constraint",
+      method: "hard-rule",
+    } as const;
+    const check = createConstraintChecker({
+      analyze: () => Promise.resolve(undefined),
+      model: () => Promise.resolve(verdict),
+    });
+    await expect(
+      check("int main() {}", [constraint], context),
+    ).resolves.toEqual([
+      {
+        constraint: constraint.id,
+        method: "model",
+        verdict: "violation",
+        evidence: verdict.evidence,
+      },
+    ]);
+  });
+
   it("preserves spending across connections and checks both caps before making a new request", async () => {
     const directory = mkdtempSync(join(tmpdir(), "leetkob-budget-"));
     const databasePath = join(directory, "budget.sqlite");
