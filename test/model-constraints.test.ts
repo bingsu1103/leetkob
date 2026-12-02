@@ -302,6 +302,41 @@ describe("semantic model", () => {
     },
   );
 
+  it("keeps a spliced comment out of physical-line evidence", async () => {
+    const source = [
+      "int main() {",
+      "  // Hidden note \\",
+      "",
+      "  return 0;",
+      "}",
+    ].join("\r\n");
+    const fetcher = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(
+        fixtureResponse('{"verdict":"violation","evidenceLines":[2]}'),
+      )
+      .mockResolvedValueOnce(
+        fixtureResponse('{"verdict":"violation","evidenceLines":[4]}'),
+      );
+    const model = createConfiguredModel({
+      env,
+      databasePath: ":memory:",
+      fetch: fetcher,
+    })!;
+    try {
+      await expect(model.check(source, constraint, context)).resolves.toEqual({
+        ...unsure,
+        reason: "invalid-model-evidence",
+      });
+      await expect(model.check(source, constraint, context)).resolves.toEqual({
+        verdict: "violation",
+        evidence: [{ line: 4, text: "  return 0;" }],
+      });
+    } finally {
+      model.close();
+    }
+  });
+
   it("returns unsure and accounts for an in-flight timed-out request conservatively", async () => {
     const records: ModelCallAudit[] = [];
     const fetcher = vi.fn(
