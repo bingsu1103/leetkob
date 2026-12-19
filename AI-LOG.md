@@ -16,3 +16,8 @@ No live model was called in these checks. Production model name and measured spe
 - Changed — Codex archived earlier entries by milestone. A comparison of all 33 original sections checked for omissions and duplicates. The PA5 self-assessment still links to this section.
 
 - Changed — A disposable clone built successfully at 5e3ed8a, then a deliberate TypeScript error (TS2322) stopped the next build. The old dist/revision still identified the previous commit. Codex added a prebuild step to remove that stamp before compilation. The release guide also waits for the API to listen before checking the public SHA.
+
+## PA5 browser test after merging PR #9
+
+- Tool — Codex inspected the [failed main run](https://github.com/bingsu1103/leetkob/actions/runs/50459932015/job/155696964465). Playwright matched both the preflight warning and the missing acknowledgement after the first open request.
+- Changed — Require the retry instruction in the alert before clicking Open again. The existing warning alone could previously satisfy the assertion before the request finished. Keep the visibility, retry and no-extra-write checks.
