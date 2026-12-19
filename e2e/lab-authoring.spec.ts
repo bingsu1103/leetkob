@@ -71,7 +71,12 @@ test("a saved draft is visible only to staff until submissions open", async ({
     );
     const open = ta.getByRole("button", { name: "Mở nhận bài" });
     await open.click();
-    await expect(ta.getByRole("alert")).toBeVisible();
+    await expect(
+      ta.getByRole("alert").filter({
+        hasText:
+          "Chưa nhận được xác nhận mở lab. Bấm Mở nhận bài để thử lại trên cùng bản nháp.",
+      }),
+    ).toBeVisible();
     await open.click();
     await expect(
       ta.getByRole("heading", { name: "Echo từ bản nháp" }),
