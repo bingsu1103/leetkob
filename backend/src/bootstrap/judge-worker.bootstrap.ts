@@ -5,8 +5,13 @@ import { SqliteIdentityRepository } from "../identity/infrastructure/sqlite-iden
 import { DeliverNotifications } from "../notifications/application/deliver-notifications.use-case.js";
 import { SqliteNotificationRepository } from "../notifications/infrastructure/sqlite-notification.repository.js";
 import {
+  createEventLog,
+  createLog,
+} from "../operations/infrastructure/structured-log.adapter.js";
+import {
+  createWorkerTelemetry,
+  recordEvent,
   WorkerHeartbeat,
-  writeOperationEvent,
 } from "../operations/infrastructure/telemetry.adapter.js";
 
 import { createConstraintChecker } from "../constraints/application/check-constraints.use-case.js";
@@ -25,10 +30,14 @@ import { SqliteSubmissionQueue } from "../submissions/infrastructure/sqlite-subm
 import { judgeDatabasePath } from "./judge-database.configuration.js";
 
 process.umask(0o077);
-const queue = new SqliteSubmissionQueue(judgeDatabasePath);
+const log = createLog("worker");
+const logEvent = createEventLog("worker");
+const queue = new SqliteSubmissionQueue(judgeDatabasePath, undefined, logEvent);
 const preflight = new SqlitePreflightQueue(judgeDatabasePath);
 const rubric = new SqliteRubricRecheckQueue(judgeDatabasePath);
 const signals = new DatabaseSync(judgeDatabasePath);
+signals.exec("PRAGMA busy_timeout = 5000");
+const telemetry = createWorkerTelemetry(signals, logEvent);
 const heartbeat = new WorkerHeartbeat(signals);
 const notifications = new DeliverNotifications(
   new SqliteNotificationRepository(signals, gradeCandidates),
@@ -45,7 +54,7 @@ function maintain() {
       .get() as { count: number };
     if (tables.count === 4) notifications.execute();
   } catch {
-    console.error("Could not refresh worker status or notifications");
+    log("error", "worker.maintenance-failed", heartbeat.id);
   }
 }
 
@@ -54,6 +63,7 @@ const maintenance = setInterval(maintain, 15_000);
 const model = createConfiguredModel({
   env: process.env,
   databasePath: judgeDatabasePath,
+  audit: telemetry.modelCall,
 });
 const identities = model
   ? new SqliteIdentityRepository(judgeDatabasePath)
@@ -61,6 +71,7 @@ const identities = model
 const checkConstraints = createConstraintChecker({
   analyze: analyzeCppInDocker,
   modelOff: process.env.MODEL_OFF === "1",
+  observe: telemetry.hardRules,
   ...(model && identities
     ? {
         model: (source, constraint, context) => {
@@ -95,43 +106,40 @@ async function cleanUp() {
   nextCleanup = Date.now() + CLEANUP_MS;
   try {
     await removeStaleContainers();
-  } catch (error) {
-    console.error("Could not remove stale sandbox containers.", error);
+  } catch {
+    log("error", "worker.cleanup-failed", heartbeat.id);
   }
 }
 
-console.info("Judge worker ready");
+log("info", "worker.ready", heartbeat.id);
 
 try {
   while (!stopping) {
     await cleanUp();
+    let submissionFailed = false;
     try {
-      if (await judgeNextSubmission(queue, judgeInDocker, checkConstraints))
-        continue;
+      const judged = await judgeNextSubmission(
+        queue,
+        judgeInDocker,
+        checkConstraints,
+        (step) => {
+          submissionFailed ||= step.kind === "judge.failed";
+          telemetry.judgeStep(step);
+        },
+      );
+      if (judged) continue;
       if (await recheckNextConstraints(rubric, checkConstraints)) continue;
       if (await judgeNextPreflight(preflight, judgeInDocker)) continue;
     } catch {
-      const occurredAt = new Date().toISOString();
-      try {
-        writeOperationEvent(signals, {
+      // A claimed submission already recorded the failure under its own ID.
+      if (!submissionFailed)
+        recordEvent(signals, logEvent, {
           kind: "judge.failed",
           traceId: heartbeat.id,
           requestId: null,
           durationMs: null,
-          occurredAt,
+          occurredAt: new Date().toISOString(),
         });
-      } catch {
-        console.error("Could not record the worker failure");
-      }
-      console.error(
-        JSON.stringify({
-          time: occurredAt,
-          level: "error",
-          event: "judge.failed",
-          traceId: heartbeat.id,
-          outcome: "retry",
-        }),
-      );
     }
     await delay(250);
   }

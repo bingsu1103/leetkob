@@ -24,15 +24,33 @@ export interface LabBudget {
   unsureByReason: Record<string, number>;
 }
 
+export interface OperationAttributes {
+  labId?: string;
+  constraint?: string;
+  outcome?: string;
+  model?: string;
+  providerRequestId?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  costUsd?: number;
+  semantic?: number;
+  unsure?: number;
+}
+
 export interface OperationEvent {
   occurredAt: string;
   kind:
     | "submission.received"
     | "judge.claimed"
     | "judge.reclaimed"
+    | "sandbox.completed"
+    | "hard-rules.completed"
+    | "model.completed"
+    | "constraints.completed"
     | "judge.completed"
     | "judge.failed";
   traceId: string;
   requestId: string | null;
   durationMs: number | null;
+  attributes?: OperationAttributes;
 }

@@ -4,6 +4,7 @@ import type { DatabaseSync } from "node:sqlite";
 
 import type { OperationsReadModel } from "../application/read-operations.use-case.js";
 import type {
+  OperationAttributes,
   OperationEvent,
   OperationsReportKind,
 } from "../domain/operations.model.js";
@@ -323,14 +324,23 @@ export class SqliteOperationsRepository implements OperationsReadModel {
   }
 
   events(traceId: string | null) {
-    return this.database
+    const rows = this.database
       .prepare(
         `
-      SELECT occurred_at AS occurredAt, kind, trace_id AS traceId, request_id AS requestId, duration_ms AS durationMs
+      SELECT occurred_at AS occurredAt, kind, trace_id AS traceId, request_id AS requestId, duration_ms AS durationMs, attributes
       FROM operations_events WHERE (? IS NULL OR trace_id = ?) ORDER BY id DESC LIMIT 100
     `,
       )
-      .all(traceId, traceId) as unknown as OperationEvent[];
+      .all(traceId, traceId) as unknown as (Omit<
+      OperationEvent,
+      "attributes"
+    > & { attributes: string | null })[];
+    return rows.map(({ attributes, ...event }) => ({
+      ...event,
+      ...(attributes === null
+        ? {}
+        : { attributes: JSON.parse(attributes) as OperationAttributes }),
+    }));
   }
 
   reports(kind: OperationsReportKind): object[] {
