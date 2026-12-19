@@ -7,6 +7,7 @@ export interface HttpApiOptions {
   store: LabRepository;
   now?: () => Date;
   logger?: boolean;
+  revision?: string;
   queue?: SubmissionRepository;
   reviews?: ReviewRepository;
   staticRoot?: string;

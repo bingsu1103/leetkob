@@ -259,6 +259,9 @@ export async function createHttpApi(
         : []),
     ],
     controllers: [HealthController],
+    providers: [
+      { provide: "RELEASE_REVISION", useValue: options.revision ?? "unknown" },
+    ],
   })
   class HttpApiModule {}
 

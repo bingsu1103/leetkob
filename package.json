@@ -13,7 +13,7 @@
     "start": "node dist/bootstrap/http-api.bootstrap.js",
     "start:worker": "node dist/bootstrap/judge-worker.bootstrap.js",
     "provision:admin": "node dist/bootstrap/provision-admin.bootstrap.js",
-    "build": "tsc -p tsconfig.build.json && vite build --config frontend/vite.config.ts",
+    "build": "tsc -p tsconfig.build.json && vite build --config frontend/vite.config.ts && node scripts/stamp-release.mjs",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
