@@ -1,12 +1,11 @@
 # PA#5 · Phân công nhóm
 
-Hạn nộp 22:00 ngày 23/12/2026 (giờ Việt Nam). Giữ HTTPS và đúng SHA của tag pa5 trong suốt 24–30/12 tới 22:00. Các mốc bên dưới là kế hoạch nội bộ. Mỗi người làm trên nhánh riêng từ main, gửi bằng chứng và mục AI-LOG cho Gia An khi tích hợp.
+Hạn nộp 22:00 ngày 23/12/2026 (giờ Việt Nam). Giữ HTTPS và đúng SHA của tag pa5 trong suốt 24–30/12 tới 22:00. Các mốc bên dưới là kế hoạch nội bộ. Mỗi người làm trên nhánh riêng từ main, gửi bằng chứng và mục AI-LOG cho Nhật Đạt khi tích hợp.
 
 ## Ngô Gia An · 23120205 · codex/pa5-release
 
 - C1 (10) và C5 (20). Thêm GET /version, đối chiếu SHA với tag, cấu hình HTTPS, hướng dẫn deploy, sao lưu và rollback. Viết post-mortem bảy mục từ lần diễn tập CI có bằng chứng, thêm test phát hiện lỗi.
-- Tổng hợp C6 (10 điểm chung), PA5.md và SELF_ASSESSMENT_REPORT.md. Chuẩn bị tài khoản chấm riêng cho admin, TA, hai sinh viên, tài khoản tải và quyền xem giám sát. Chỉ ghi thông tin đăng nhập vào ACCESS.md ngoài Git.
-- 20/12 bàn giao endpoint và runbook. Ngày 22/12 phối hợp chạy tải, kiểm tra đăng nhập và đối chiếu SHA. Ngày 23/12 phát hành, đóng gói và theo dõi đến hết cửa sổ chấm.
+- 20/12 bàn giao endpoint và runbook. Ngày 22/12 kiểm tra đăng nhập bằng tài khoản chấm riêng cho admin, TA và hai sinh viên, phối hợp chạy tải và chuyển thông tin truy cập cho Nhật Đạt qua kênh riêng. Ngày 23/12 đẩy tag pa5 sau khi Nhật Đạt xác nhận bản nộp, deploy đúng tag, đối chiếu SHA và duy trì server đến hết cửa sổ chấm.
 
 ## Nguyễn Bảo An · 23120207 · feat/pa5-product-load
 
@@ -19,9 +18,11 @@ Hạn nộp 22:00 ngày 23/12/2026 (giờ Việt Nam). Giữ HTTPS và đúng SH
 - C3 (20). Nối submission ID từ HTTP qua SQLite, worker, sandbox, hard rule, từng lần gọi model tới lưu verdict. Log có level/time/service/id. Trace có thời lượng từng bước và model, token hoặc chi phí. Không ghi prompt, mã nguồn, danh tính hay khóa.
 - Dashboard có request rate/lỗi, độ sâu và tuổi job cũ nhất, thời gian judge, số lần gọi model, độ trễ, lỗi, timeout, tỷ lệ unsure, chi phí/cap theo lab. Cung cấp quyền chỉ đọc. Cung cấp số liệu theo lần chạy để Bảo An đối chiếu cả bài trùng và chi phí.
 - 20/12 chốt giao diện số liệu với Bảo An. 21/12 giao URL, truy vấn theo ID và cảnh báo theo SLO trong PA5.md. 22/12 lưu một lần cảnh báo thật hoặc diễn tập có giờ khớp log, ảnh dashboard lúc chạy tải, tên model thực tế và số tiền đo được của một lab cho AI-LOG.
+- Phụ trách tổng hợp bài nộp. Thu bằng chứng và mục Changed / Rejected kèm cách kiểm tra từ cả ba thành viên cho C6 (10 điểm chung). Hoàn thiện AI-LOG.md, PA5.md và SELF_ASSESSMENT_REPORT.md. Ghi đủ sáu tiêu chí, điểm, bằng chứng, tổng điểm và phần chưa đạt của PA#5.
 
-## Chốt bản nộp
+## Chốt bản nộp ngày 23/12 · Nhật Đạt phụ trách
 
-- Cả ba ghi Changed / Rejected và phép kiểm tra thực tế từng phần. Gia An kiểm tra lại sáu dòng điểm và bằng chứng, ghi phần chưa đạt. Không dùng điểm PA#4.
-- Trước 18:00 ngày 23/12 dành sẵn URL video để đưa vào PA5.md trước khi tag. Sau khi duyệt, đẩy tag pa5 lên repo public, deploy đúng tag, quay rồi đặt video vào URL đã dành. Kiểm tra bằng trình duyệt chưa đăng nhập.
-- Trước 21:00 đóng gói từ clone sạch gồm .git và ACCESS.md ngoài Git, loại mọi secret khác. Tên 23120205-23120207-23120231\_<total>.zip khớp tổng tự chấm. Một người nộp bằng email MSSV @student.hcmus.edu.vn. Trễ tới 2 giờ mất 20%, trên 2 tới 24 giờ mất 50%, quá 24 giờ không nhận.
+1. Trước 18:00, Nhật Đạt nhận URL và hướng dẫn vận hành từ Gia An, FAQ, lệnh Docker, load/RESULT.md và URL dành sẵn cho video từ Bảo An. Đạt bổ sung dashboard, SLO, cảnh báo và chi phí đo được, kiểm tra các liên kết rồi báo Gia An tạo tag.
+2. Sau khi Gia An deploy đúng tag, Bảo An quay video và đưa lên URL đã dành. Nhật Đạt kiểm tra khả năng xem video khi chưa đăng nhập.
+3. Nhật Đạt tổng hợp thông tin đăng nhập chấm từ Gia An, tài khoản chạy tải từ Bảo An và quyền chỉ đọc dashboard vào ACCESS.md. Chỉ đưa file này vào ZIP, tuyệt đối không commit.
+4. Trước 21:00, Nhật Đạt đóng gói từ clone sạch tại tag pa5, kiểm tra có .git và ACCESS.md, loại các secret khác. Đặt tên `23120205-23120207-23120231_<total>.zip` với tổng điểm khớp báo cáo và nộp một lần bằng tài khoản sinh viên của mình. Trễ tới 2 giờ mất 20%, trên 2 tới 24 giờ mất 50%, quá 24 giờ không nhận.
