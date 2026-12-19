@@ -916,6 +916,10 @@ dialog p {
   overflow-x: auto;
 }
 
+.table-scroll :is(th, td) {
+  white-space: nowrap;
+}
+
 .table-scroll td > a {
   display: block;
 }

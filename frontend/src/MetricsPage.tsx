@@ -14,7 +14,6 @@ import {
   operationMillis,
   OperationsDenied,
   OperationsNavigation,
-  OperationTime,
   operationUsd,
   useOperationRequest,
 } from "./OperationsPage.js";
@@ -37,6 +36,22 @@ const percent = (value: number | null) =>
         style: "percent",
         maximumFractionDigits: 1,
       });
+// Seconds matter here: these times are matched against the JSON logs.
+function ExactTime({ value }: { value: string }) {
+  return (
+    <time dateTime={value}>
+      {new Date(value).toLocaleString("vi-VN", {
+        dateStyle: "short",
+        timeStyle: "medium",
+      })}
+    </time>
+  );
+}
+
+const waited = (value: number | null) =>
+  value === null
+    ? operationMillis(value)
+    : `${Math.round(value / 1000).toLocaleString("vi-VN")} giây`;
 const traceLink = (id: string) =>
   `#/ops/metrics?trace=${encodeURIComponent(id)}`;
 
@@ -96,11 +111,11 @@ function Alerts({ data }: { data: OperationAlerts }) {
                     {alert.resolvedAt ? "Đã hết" : "Đang mở"}
                   </td>
                   <td>
-                    <OperationTime value={alert.firedAt} />
+                    <ExactTime value={alert.firedAt} />
                   </td>
                   <td>
                     {alert.resolvedAt ? (
-                      <OperationTime value={alert.resolvedAt} />
+                      <ExactTime value={alert.resolvedAt} />
                     ) : (
                       "Chưa"
                     )}
@@ -191,7 +206,7 @@ function Figures({
           title="Hàng đợi"
           items={[
             ["Bài đang chờ", overview.queueDepth],
-            ["Chờ lâu nhất", operationMillis(overview.oldestQueuedMs)],
+            ["Chờ lâu nhất", waited(overview.oldestQueuedMs)],
             [
               "Worker hoạt động",
               overview.workers.filter(({ active }) => active).length,
@@ -274,7 +289,7 @@ function Trace({ session, id }: { session: Session; id: string }) {
                     <tr key={`${kind}-${index}`}>
                       <th scope="row">{kind}</th>
                       <td>
-                        <OperationTime value={occurredAt} />
+                        <ExactTime value={occurredAt} />
                       </td>
                       <td>{operationMillis(durationMs)}</td>
                       <td>
