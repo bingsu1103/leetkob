@@ -41,7 +41,10 @@ export function LoginPage({
     if (mode === "code") {
       const session = parseToken(token);
       if (session) onSignIn(session);
-      else setError("Mã truy cập có dạng ta:tên, student:tên hoặc admin:tên.");
+      else
+        setError(
+          "Mã truy cập có dạng ta:tên, student:tên, admin:tên hoặc viewer:tên.",
+        );
       return;
     }
     setPending(true);

@@ -15,7 +15,7 @@ import {
   type OperationReportMap,
   type OperationsOverview,
 } from "./api.js";
-import { sessionScope, type Session } from "./session.js";
+import { canReadOperations, sessionScope, type Session } from "./session.js";
 import { ErrorText, formatTime, Title } from "./ui.js";
 
 const accessDenied = "Bạn không có quyền xem dữ liệu vận hành.";
@@ -52,7 +52,7 @@ export function useOperationRequest<T>(
   session: Session,
   read: (token: string, signal: AbortSignal) => Promise<T>,
   {
-    enabled = session.role === "admin",
+    enabled = canReadOperations(session),
     resource = "",
     interval,
   }: { enabled?: boolean; resource?: string; interval?: number } = {},
@@ -115,6 +115,7 @@ export function useOperationRequest<T>(
 export function OperationsNavigation() {
   return (
     <nav className="actions" aria-label="Dữ liệu vận hành">
+      <a href="#/ops/metrics">Bảng số liệu</a>
       <a href="#/ops">Tổng quan</a>
       <a href="#/ops/budget">Ngân sách lab</a>
       <a href="#/ops/load-reports">Thử tải</a>
@@ -187,7 +188,7 @@ export function OperationReports<K extends keyof OperationReportMap>({
   const { state, refresh } = useOperationRequest(session, read, {
     resource: kind,
   });
-  if (session.role !== "admin") return <OperationsDenied title={title} />;
+  if (!canReadOperations(session)) return <OperationsDenied title={title} />;
 
   return (
     <main className="narrow stack">
@@ -345,7 +346,7 @@ export function OperationsPage({ session }: { session: Session }) {
     interval: 10_000,
   });
   const title = "Tổng quan vận hành";
-  if (session.role !== "admin") return <OperationsDenied title={title} />;
+  if (!canReadOperations(session)) return <OperationsDenied title={title} />;
 
   return (
     <main className="narrow stack">

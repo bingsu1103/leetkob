@@ -15,6 +15,7 @@ import { GradebookPage } from "./GradebookPage.js";
 import { LabTemplatesPage } from "./LabTemplatesPage.js";
 import { LabSubmissionsPage } from "./LabSubmissionsPage.js";
 import { LoadReportPage } from "./LoadReportPage.js";
+import { MetricsPage } from "./MetricsPage.js";
 import { MySubmissionsPage } from "./MySubmissionsPage.js";
 import { MyGradesPage } from "./MyGradesPage.js";
 import { NotificationInboxPage } from "./NotificationInboxPage.js";
@@ -23,7 +24,12 @@ import { RecoveryStatusPage } from "./RecoveryStatusPage.js";
 import { ReviewInboxPage } from "./ReviewInboxPage.js";
 import { SessionGate } from "./SessionGate.js";
 import { ReviewLab } from "./ReviewLab.js";
-import { rememberLab, sessionScope, type Session } from "./session.js";
+import {
+  canReadOperations,
+  rememberLab,
+  sessionScope,
+  type Session,
+} from "./session.js";
 import { StudentLab } from "./StudentLab.js";
 import { StudentDashboard } from "./StudentDashboard.js";
 import { TaDashboard } from "./TaDashboard.js";
@@ -134,6 +140,29 @@ function LabPage({
   );
 }
 
+function operationsPage(
+  path: string | undefined,
+  session: Session,
+  trace: string | undefined,
+) {
+  switch (path) {
+    case "#/ops":
+      return <OperationsPage session={session} />;
+    case "#/ops/metrics":
+      return <MetricsPage session={session} trace={trace} />;
+    case "#/ops/budget":
+      return <GradingMetricsPage session={session} />;
+    case "#/ops/load-reports":
+      return <LoadReportPage session={session} />;
+    case "#/ops/eval-reports":
+      return <EvaluationReportPage session={session} />;
+    case "#/ops/recovery":
+      return <RecoveryStatusPage session={session} />;
+    default:
+      return undefined;
+  }
+}
+
 export function App() {
   return (
     <SessionGate>
@@ -155,7 +184,7 @@ function Workspace({
   const [unreadCount, setUnreadCount] = useState(0);
   const inInbox = hash === "#/notifications";
   useEffect(() => {
-    if (session.role === "admin" || inInbox) return;
+    if (canReadOperations(session) || inInbox) return;
     const controller = new AbortController();
     void listNotifications(
       session.token,
@@ -169,7 +198,7 @@ function Workspace({
       () => undefined,
     );
     return () => controller.abort();
-  }, [session.token, session.accountId, session.role, inInbox]);
+  }, [session, inInbox]);
   const id = labIdOf(hash);
   const historyLab = /^#\/labs\/([a-zA-Z0-9_-]+)\/history$/.exec(hash)?.[1];
   const staffLab = /^#\/labs\/([a-zA-Z0-9_-]+)\/(submissions|budget)$/.exec(
@@ -181,6 +210,11 @@ function Workspace({
   const constraint = query.get("constraint") ?? undefined;
   const path = hash.split("?")[0];
   const route = classRoute(hash);
+  const operations = operationsPage(
+    path,
+    session,
+    query.get("trace") ?? undefined,
+  );
   return (
     <WorkspaceShell
       session={session}
@@ -189,7 +223,9 @@ function Workspace({
       signOut={signOut}
       unreadCount={unreadCount}
     >
-      {historyLab && session.role === "student" ? (
+      {session.role === "viewer" ? (
+        (operations ?? <MetricsPage session={session} />)
+      ) : historyLab && session.role === "student" ? (
         <MySubmissionsPage
           key={historyLab}
           session={session}
@@ -256,16 +292,8 @@ function Workspace({
         />
       ) : path === "#/review-tasks" && session.role === "ta" ? (
         <ReviewInboxPage session={session} />
-      ) : path === "#/ops" ? (
-        <OperationsPage session={session} />
-      ) : path === "#/ops/budget" ? (
-        <GradingMetricsPage session={session} />
-      ) : path === "#/ops/load-reports" ? (
-        <LoadReportPage session={session} />
-      ) : path === "#/ops/eval-reports" ? (
-        <EvaluationReportPage session={session} />
-      ) : path === "#/ops/recovery" ? (
-        <RecoveryStatusPage session={session} />
+      ) : operations ? (
+        operations
       ) : session.role === "student" ? (
         <StudentDashboard session={session} />
       ) : session.role === "ta" ? (

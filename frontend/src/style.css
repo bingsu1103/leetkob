@@ -907,3 +907,100 @@ dialog p {
     padding-inline: 16px;
   }
 }
+
+.narrow.wide {
+  max-width: 1080px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table-scroll td > a {
+  display: block;
+}
+
+.window-picker select {
+  width: auto;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.stats > div {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 10px 14px;
+}
+
+.stats dt {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.stats dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.request-chart {
+  --requests: #2a78d6;
+  margin: 0;
+}
+
+.request-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.request-chart figcaption i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.request-chart .key-requests {
+  background: var(--requests);
+}
+
+.request-chart .key-errors {
+  background: var(--red);
+}
+
+.request-chart svg {
+  width: 100%;
+}
+
+.request-chart text {
+  fill: var(--soft);
+  font-size: 12px;
+}
+
+.request-chart .grid {
+  stroke: var(--line);
+}
+
+.request-chart .requests {
+  fill: var(--requests);
+}
+
+.request-chart .errors {
+  fill: var(--red);
+}
+
+.request-chart .hit {
+  fill: transparent;
+}
+
+.request-chart .slot:hover .hit {
+  fill: #23211f14;
+}

@@ -19,7 +19,9 @@ export function WorkspaceShell({
   children: ReactNode;
 }) {
   const [classes, setClasses] = useState<ClassSummary[]>([]);
+  const viewer = session.role === "viewer";
   useEffect(() => {
+    if (viewer) return;
     const controller = new AbortController();
     async function loadClasses() {
       const classes: ClassSummary[] = [];
@@ -39,10 +41,14 @@ export function WorkspaceShell({
     }
     void loadClasses().catch(() => undefined);
     return () => controller.abort();
-  }, [session.token, session.accountId]);
+  }, [session.token, session.accountId, viewer]);
 
-  const nav =
-    session.role === "admin"
+  const nav = viewer
+    ? [
+        { label: "Bảng số liệu", path: "#/ops/metrics" },
+        { label: "Vận hành", path: "#/ops" },
+      ]
+    : session.role === "admin"
       ? [
           { label: "Tổng quan", path: "#/" },
           { label: "Lớp học", path: "#/admin/classes" },
@@ -105,7 +111,7 @@ export function WorkspaceShell({
       <div className="workspace-content" id="workspace-content" tabIndex={-1}>
         <header className="workspace-header">
           <div className="workspace-context">
-            <a href="#/">Lớp học</a>
+            {viewer ? <span>Chỉ xem vận hành</span> : <a href="#/">Lớp học</a>}
             {selectedClass && (
               <>
                 <span aria-hidden="true">/</span>

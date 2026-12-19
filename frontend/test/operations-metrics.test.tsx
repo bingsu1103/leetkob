@@ -148,7 +148,7 @@ it("shows queue, request, judging, model, spend and alert data together", async 
 
   const lab = screen.getByRole("row", { name: /lab-load/ });
   expect(lab).toHaveTextContent("79");
-  expect(lab).toHaveTextContent(/0,1\s*USD.*0,5\s*USD/);
+  expect(lab).toHaveTextContent(/0,10\s*USD.*0,50\s*USD/);
   const alert = screen.getByRole("row", { name: /#7/ });
   expect(alert).toHaveTextContent("Đang mở");
   expect(within(alert).getByRole("link")).toHaveAttribute(
