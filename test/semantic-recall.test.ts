@@ -5,8 +5,8 @@ it("preserves a semantic violation and its evidence for TA review", async () => 
   const source = "int sum(int n) { return n * (n + 1) / 2; }";
   const evidence = [{ line: 1, text: source }];
   const check = createConstraintChecker({
-    analyze: async () => undefined,
-    model: async () => ({ verdict: "violation", evidence }),
+    analyze: () => Promise.resolve(undefined),
+    model: () => Promise.resolve({ verdict: "violation", evidence }),
   });
   expect(
     await check(source, [

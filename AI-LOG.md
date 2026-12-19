@@ -336,7 +336,7 @@ Verified: the Docker-enabled suite passed 188 tests. Model-off predictions and t
 
 ## PA5 release and incident
 
-Tool: Codex, 19 December 2026. Gia An reviewed the release workflow and CI rehearsal with the assistant.
+Tool: Codex, 19 December 2026. Codex checked the release workflow and CI rehearsal for Gia An.
 
 - Changed — Added a build-time Git stamp, public GET /version, a comparison against a supplied Git ref and a deployment and rollback guide. The local production-mode API with a disposable database matched HEAD. Comparing the same API with HEAD^ failed on /version as expected.
 - Rejected — The first stamp script checked only git diff HEAD. During implementation git status showed new source files as untracked while git diff --stat omitted them. The script now checks untracked build inputs too. The existing HTTPS host returned 200 for health but 404 for version, so it cannot be recorded as a verified PA5 release.
@@ -344,3 +344,5 @@ Tool: Codex, 19 December 2026. Gia An reviewed the release workflow and CI rehea
 - Rejected — Using job completion as the first failure would put detection four seconds late. Step 9 ended at 23:34:10 ICT and the job at 23:34:14 ICT according to the [failed job](https://github.com/bingsu1103/leetkob/actions/runs/46692143660/job/142802141985).
 
 No live model was called in these checks. Production model name and measured spend for a PA5 lab remain to be recorded from the dashboard.
+
+- Changed after verification — ESLint reported no-undef for the Node globals in verify-release.mjs and require-await for both fake callbacks. Bound the globals explicitly and returned resolved promises from the fakes.

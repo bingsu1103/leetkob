@@ -1,3 +1,4 @@
+const { process, URL, AbortSignal, fetch, console } = globalThis;
 import { execFileSync } from "node:child_process";
 import { strict as assert } from "node:assert";
 
