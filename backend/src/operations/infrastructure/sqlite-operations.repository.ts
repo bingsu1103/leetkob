@@ -3,7 +3,9 @@ import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 
 import type { OperationsReadModel } from "../application/read-operations.use-case.js";
+import { SqliteMetricsRepository } from "./sqlite-metrics.repository.js";
 import type {
+  MetricsWindow,
   OperationAttributes,
   OperationEvent,
   OperationsReportKind,
@@ -244,7 +246,16 @@ export class SqliteOperationsRepository implements OperationsReadModel {
     private readonly reportDir: string,
     private readonly staleWorkerMs = 30_000,
     private readonly queueAlertMs = 120_000,
+    private readonly flushRequests: () => void = () => undefined,
   ) {}
+
+  metrics(window: MetricsWindow) {
+    this.flushRequests();
+    return new SqliteMetricsRepository(this.database, (labId) => ({
+      ...this.cost(labId),
+      cap: this.capUsd,
+    })).read(window);
+  }
 
   overview(now: Date) {
     const queue = this.database

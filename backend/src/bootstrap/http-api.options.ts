@@ -18,4 +18,5 @@ export interface HttpApiOptions {
   submissionHistory?: SubmissionHistoryRepository;
   operationsReportDirectory?: string;
   labBudgetCapUsd?: number;
+  writeLog?: (line: string) => void;
 }

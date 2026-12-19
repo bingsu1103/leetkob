@@ -40,9 +40,14 @@ import { NotificationsModule } from "../notifications/notifications.module.js";
 import { ReadOperations } from "../operations/application/read-operations.use-case.js";
 import { OperationsModule } from "../operations/operations.module.js";
 import { SqliteOperationsRepository } from "../operations/infrastructure/sqlite-operations.repository.js";
+import { RequestMeter } from "../operations/infrastructure/request-meter.adapter.js";
+import {
+  createEventLog,
+  createLog,
+} from "../operations/infrastructure/structured-log.adapter.js";
 import {
   migrateTelemetry,
-  writeOperationEvent,
+  recordEvent,
 } from "../operations/infrastructure/telemetry.adapter.js";
 import { LabsModule } from "../labs/labs.module.js";
 import { ReviewsModule } from "../reviews/reviews.module.js";
@@ -53,6 +58,8 @@ import { HealthController } from "../shared/presentation/http/health.controller.
 import { configureHttpServer } from "../shared/presentation/http/http-server.configuration.js";
 import { SubmissionsModule } from "../submissions/submissions.module.js";
 import { SqliteSubmissionHistoryRepository } from "../submissions/infrastructure/sqlite-submission-history.repository.js";
+
+const REQUEST_FLUSH_MS = 5_000;
 
 function canSnapshot(
   store: HttpApiOptions["store"],
@@ -171,6 +178,19 @@ export async function createHttpApi(
         })
       : undefined;
   if (classDatabase && queue) migrateTelemetry(classDatabase);
+  const { writeLog } = options;
+  const log = writeLog && createLog("api", writeLog);
+  const eventLog = writeLog && createEventLog("api", writeLog);
+  const meter =
+    classDatabase && queue ? new RequestMeter(classDatabase) : undefined;
+  const flushRequests = () => {
+    try {
+      meter?.flush();
+    } catch {
+      // The counts stay in memory for the next flush.
+      log?.("error", "metrics.flush-failed", "api");
+    }
+  };
   const operations =
     classDatabase && queue
       ? new ReadOperations(
@@ -178,6 +198,9 @@ export async function createHttpApi(
             classDatabase,
             options.labBudgetCapUsd ?? 0.5,
             options.operationsReportDirectory ?? "tmp/operations",
+            undefined,
+            undefined,
+            flushRequests,
           ),
           store,
           now,
@@ -275,7 +298,7 @@ export async function createHttpApi(
     logReceipt:
       classDatabase && operations
         ? (traceId, requestId, durationMs) => {
-            writeOperationEvent(classDatabase, {
+            recordEvent(classDatabase, eventLog, {
               kind: "submission.received",
               traceId,
               requestId,
@@ -284,6 +307,17 @@ export async function createHttpApi(
             });
           }
         : undefined,
+    observeRequest: meter
+      ? ({ requestId, ...request }) => {
+          meter.record(now().getTime(), request.route, request.status);
+          log?.(
+            request.status >= 500 ? "error" : "info",
+            "http.request",
+            requestId,
+            request,
+          );
+        }
+      : undefined,
     sessionAuthentication: sessions
       ? {
           secure: secureSessions,
@@ -300,8 +334,15 @@ export async function createHttpApi(
   });
   await app.init();
   if (identity) app.getHttpServer().once("close", () => identity.close());
-  if (classDatabase)
-    app.getHttpServer().once("close", () => classDatabase.close());
+  if (classDatabase) {
+    const flushing = setInterval(flushRequests, REQUEST_FLUSH_MS);
+    flushing.unref();
+    app.getHttpServer().once("close", () => {
+      clearInterval(flushing);
+      flushRequests();
+      classDatabase.close();
+    });
+  }
   if (preflightQueue)
     app.getHttpServer().once("close", () => preflightQueue.close());
   if (rubricQueue) app.getHttpServer().once("close", () => rubricQueue.close());

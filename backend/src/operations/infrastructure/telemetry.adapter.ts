@@ -47,6 +47,10 @@ export function migrateTelemetry(database: DatabaseSync): void {
     ) STRICT;
     CREATE INDEX IF NOT EXISTS operations_events_trace ON operations_events(trace_id, id);
     CREATE INDEX IF NOT EXISTS operations_events_time ON operations_events(occurred_at);
+    CREATE TABLE IF NOT EXISTS operations_requests (
+      minute INTEGER NOT NULL, route TEXT NOT NULL, status_class INTEGER NOT NULL,
+      total INTEGER NOT NULL, PRIMARY KEY (minute, route, status_class)
+    ) STRICT, WITHOUT ROWID;
   `);
   const columns = database
     .prepare("PRAGMA table_info(operations_events)")

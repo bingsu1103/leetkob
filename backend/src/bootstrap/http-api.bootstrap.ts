@@ -64,6 +64,7 @@ const app = await createHttpApi({
   queue,
   reviews: queue.reviews,
   logger: true,
+  writeLog: (line) => console.log(line),
   revision,
   identityDatabasePath: judgeDatabasePath,
   classDatabasePath: judgeDatabasePath,

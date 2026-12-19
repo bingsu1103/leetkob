@@ -27,6 +27,16 @@ export class OperationsController {
     return this.operations.overview(user(request));
   }
 
+  @Get("metrics")
+  @Header("Cache-Control", "no-store")
+  metrics(
+    @Req() request: Request,
+    @Query("from") from: unknown,
+    @Query("to") to: unknown,
+  ) {
+    return this.operations.metrics(user(request), { from, to });
+  }
+
   @Get("labs/:labId/budget")
   @Header("Cache-Control", "no-store")
   budget(@Req() request: Request, @Param("labId") labId: string) {
