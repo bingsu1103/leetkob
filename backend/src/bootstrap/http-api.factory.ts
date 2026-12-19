@@ -38,6 +38,8 @@ import { DeliverNotifications } from "../notifications/application/deliver-notif
 import { SqliteNotificationRepository } from "../notifications/infrastructure/sqlite-notification.repository.js";
 import { NotificationsModule } from "../notifications/notifications.module.js";
 import { ReadOperations } from "../operations/application/read-operations.use-case.js";
+import { WatchJudgingSlo } from "../operations/application/watch-judging-slo.use-case.js";
+import { SqliteSloRepository } from "../operations/infrastructure/sqlite-slo.repository.js";
 import { OperationsModule } from "../operations/operations.module.js";
 import { SqliteOperationsRepository } from "../operations/infrastructure/sqlite-operations.repository.js";
 import { RequestMeter } from "../operations/infrastructure/request-meter.adapter.js";
@@ -191,8 +193,12 @@ export async function createHttpApi(
       log?.("error", "metrics.flush-failed", "api");
     }
   };
-  const operations =
+  const slo =
     classDatabase && queue
+      ? new WatchJudgingSlo(new SqliteSloRepository(classDatabase), now, log)
+      : undefined;
+  const operations =
+    classDatabase && slo
       ? new ReadOperations(
           new SqliteOperationsRepository(
             classDatabase,
@@ -204,6 +210,7 @@ export async function createHttpApi(
           ),
           store,
           now,
+          slo,
         )
       : undefined;
   const secureSessions = options.identitySecureCookies ?? false;
@@ -337,8 +344,20 @@ export async function createHttpApi(
   if (classDatabase) {
     const flushing = setInterval(flushRequests, REQUEST_FLUSH_MS);
     flushing.unref();
+    const watching =
+      slo && options.sloIntervalMs !== undefined
+        ? setInterval(() => {
+            try {
+              slo.execute();
+            } catch {
+              log?.("error", "slo.evaluation-failed", "api");
+            }
+          }, options.sloIntervalMs)
+        : undefined;
+    watching?.unref();
     app.getHttpServer().once("close", () => {
       clearInterval(flushing);
+      clearInterval(watching);
       flushRequests();
       classDatabase.close();
     });

@@ -294,6 +294,12 @@ export class SqliteOperationsRepository implements OperationsReadModel {
     if (oldestQueuedMs !== null && oldestQueuedMs >= this.queueAlertMs)
       alerts.push("Bài đang chờ quá ngưỡng");
     if (stats.judgeErrors > 0) alerts.push("Có lỗi hạ tầng chấm trong 24 giờ");
+    if (
+      this.database
+        .prepare("SELECT 1 FROM operations_alerts WHERE resolved_at IS NULL")
+        .get()
+    )
+      alerts.push("Dưới 95% bài có kết quả trong 60 giây");
     const { spent, reserved } = this.cost(null);
     return {
       observedAt: now.toISOString(),

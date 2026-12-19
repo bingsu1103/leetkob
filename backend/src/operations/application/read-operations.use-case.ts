@@ -9,6 +9,7 @@ import type {
   OperationsReportKind,
   Overview,
 } from "../domain/operations.model.js";
+import type { WatchJudgingSlo } from "./watch-judging-slo.use-case.js";
 
 export interface OperationsReadModel {
   overview(now: Date): Overview;
@@ -42,7 +43,13 @@ export class ReadOperations {
     private readonly ops: OperationsReadModel,
     private readonly labs: LabRepository,
     private readonly now: () => Date,
+    private readonly slo: Pick<WatchJudgingSlo, "read">,
   ) {}
+
+  alerts(user: AuthenticatedUser | null) {
+    administrator(user);
+    return this.slo.read();
+  }
 
   overview(user: AuthenticatedUser | null) {
     administrator(user);

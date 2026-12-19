@@ -27,6 +27,12 @@ export class OperationsController {
     return this.operations.overview(user(request));
   }
 
+  @Get("alerts")
+  @Header("Cache-Control", "no-store")
+  alerts(@Req() request: Request) {
+    return this.operations.alerts(user(request));
+  }
+
   @Get("metrics")
   @Header("Cache-Control", "no-store")
   metrics(
