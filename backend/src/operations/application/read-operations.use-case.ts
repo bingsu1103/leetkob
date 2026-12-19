@@ -33,9 +33,18 @@ function instant(value: unknown, fallback: Date): Date {
   return parsed;
 }
 
-function administrator(user: AuthenticatedUser | null) {
+// A viewer exists only here. The shared identity parser does not know the role,
+// so every other endpoint treats the code as unauthenticated.
+export type OperationsReader =
+  | AuthenticatedUser
+  | { id: string; role: "viewer" };
+
+const readsEverything = ({ role }: OperationsReader) =>
+  role === "admin" || role === "viewer";
+
+function requireReader(user: OperationsReader | null) {
   if (!user) throw new ApplicationError("authentication-required");
-  if (user.role !== "admin") throw new ApplicationError("admin-role-required");
+  if (!readsEverything(user)) throw new ApplicationError("admin-role-required");
 }
 
 export class ReadOperations {
@@ -46,18 +55,18 @@ export class ReadOperations {
     private readonly slo: Pick<WatchJudgingSlo, "read">,
   ) {}
 
-  alerts(user: AuthenticatedUser | null) {
-    administrator(user);
+  alerts(user: OperationsReader | null) {
+    requireReader(user);
     return this.slo.read();
   }
 
-  overview(user: AuthenticatedUser | null) {
-    administrator(user);
+  overview(user: OperationsReader | null) {
+    requireReader(user);
     return this.ops.overview(this.now());
   }
 
-  metrics(user: AuthenticatedUser | null, query: Record<string, unknown>) {
-    administrator(user);
+  metrics(user: OperationsReader | null, query: Record<string, unknown>) {
+    requireReader(user);
     const to = instant(query.to, this.now());
     const from = instant(
       query.from,
@@ -69,20 +78,20 @@ export class ReadOperations {
     return this.ops.metrics({ from, to });
   }
 
-  budget(user: AuthenticatedUser | null, labId: string) {
+  budget(user: OperationsReader | null, labId: string) {
     if (!user) throw new ApplicationError("authentication-required");
     const lab = this.labs.findLab(labId);
     if (
       !lab ||
-      (user.role !== "admin" &&
+      (!readsEverything(user) &&
         (user.role !== "ta" || !this.labs.isTaAssigned(user.id, lab.classId)))
     )
       throw new ApplicationError("ta-lab-not-found");
     return this.ops.budget(labId);
   }
 
-  events(user: AuthenticatedUser | null, traceId: unknown) {
-    administrator(user);
+  events(user: OperationsReader | null, traceId: unknown) {
+    requireReader(user);
     if (
       traceId !== undefined &&
       (typeof traceId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(traceId))
@@ -93,8 +102,8 @@ export class ReadOperations {
     };
   }
 
-  reports(user: AuthenticatedUser | null, kind: string) {
-    administrator(user);
+  reports(user: OperationsReader | null, kind: string) {
+    requireReader(user);
     if (kind !== "load" && kind !== "eval" && kind !== "recovery")
       throw new ApplicationError("operations-not-found");
     return { items: this.ops.reports(kind) };
