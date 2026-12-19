@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { createHttpApi } from "./http-api.factory.js";
@@ -25,6 +25,14 @@ if (
   throw new Error(
     `ACCESS_CODE_SECRET needs at least ${MIN_SECRET_LENGTH} characters`,
   );
+}
+
+const revisionFile = new URL("../revision", import.meta.url);
+const revision = existsSync(revisionFile)
+  ? readFileSync(revisionFile, "utf8").trim()
+  : "unknown";
+if (process.env.NODE_ENV === "production" && !/^[a-f0-9]{40}$/.test(revision)) {
+  throw new Error("Production requires a clean Git release build");
 }
 
 process.umask(0o077);
@@ -56,6 +64,7 @@ const app = await createHttpApi({
   queue,
   reviews: queue.reviews,
   logger: true,
+  revision,
   identityDatabasePath: judgeDatabasePath,
   classDatabasePath: judgeDatabasePath,
   identitySecureCookies: accessCodeSecret !== undefined,

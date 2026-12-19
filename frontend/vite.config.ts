@@ -21,6 +21,7 @@ export default defineConfig({
       "/labs": api,
       "/submissions": api,
       "/health": api,
+      "/version": api,
     },
   },
   build: {

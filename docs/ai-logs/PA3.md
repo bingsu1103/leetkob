@@ -1,0 +1,175 @@
+# PA#3 · AI log
+
+## 2026-11-27 — PA#3 submission queue and HTTP contract
+
+Tool: OpenAI Codex with Superpowers.
+Asked for: read the PA#2 repository and implement PA#3 queue, worker and sandbox.
+Kept: the PA#2 Publish contract and its tests. Added a durable SQLite queue, a test snapshot per submission, idempotent upload receipts, and an owner-scoped status endpoint.
+Changed: JSON-encoded the stored source after a Node 22 SQLite probe found that reading raw TEXT dropped everything after an embedded NUL. A queue regression test covers the original source and retries.
+Rejected: a direct call to the judge from the HTTP handler and marking an infrastructure failure as a student verdict. The stopped-worker and stale-claim tests cover independent processing and exactly one stored result.
+
+## 2026-11-27 — PA#3 worker and C++ sandbox
+
+Tool: OpenAI Codex with Superpowers, including an independent sandbox code review.
+Kept: a separate worker process, separate containers for compilation and each test, and a build context restricted to the toolchain files.
+Changed: the first real Docker run exposed inactive tunnel interfaces and a wall-clock test parser that dropped a trailing field from the final Docker event. The network probe now rejects active external interfaces and still tests a route. The wall-clock probe matches SIGKILL and destroy by container ID. The review also added checks for the exact memory ceiling and zero swap before the probe writes and rereads its allocation.
+Rejected: relying on killing the Docker client to enforce wall-clock time, or accepting Docker resource flags without checking that the daemon supports them. The wall probe checks real Docker events and the runner fails closed on missing cgroup capabilities or Docker.
+Verified: Node 22.23.5 and the local Linux Docker engine passed all 51 tests, including 14 integration tests, and the build. The workflow enables the same Docker suite on the `pa3` tag. Tag CI evidence is pending.
+
+## 2026-11-27 — NestJS and React architecture
+
+Tool: OpenAI Codex with Superpowers.
+Asked for: separate backend and frontend code, migrate the API to NestJS, and build a React frontend.
+Kept: the Publish and submission assertions, SQLite lease semantics, and the Docker sandbox and probes. The existing tests now exercise Nest through the Fastify adapter.
+Changed: strict TypeScript rejected an explicit undefined Nest logger option. The bootstrap now omits the logger option when logging is enabled. A malformed URL test showed that router errors bypass Nest's exception filter, so the Fastify framework error hook now reuses the same Problem Details writer. The review caught that a stalled request could leave the form disabled or stop status checks. Requests now have timeouts, and the form retains the idempotency key when retrying an unchanged payload.
+Rejected: moving the judge into the HTTP process or introducing a second datastore during the framework migration. The Docker suite verifies the separate worker can still grade submissions after restart.
+Verified: the Node 22 gate passed all 52 tests with the Docker suite enabled. A Chromium smoke check used the built React frontend and Nest API to surface an invalid lab, queue a valid submission, then display two AC verdicts after starting the worker. The check also verified the layout at a 390-pixel viewport.
+
+## 2026-11-27 — Express HTTP adapter
+
+Tool: OpenAI Codex with Superpowers.
+Asked for: remove Fastify from the NestJS backend.
+Kept: the public endpoints, response shapes, SQLite queue and isolated Docker worker.
+Changed: Express accepts some request bodies that the previous adapter rejected before routing. The baseline HTTP probe captured the expected statuses. The Express body parsers and regression tests now cover an empty JSON body, the 400 KiB request limit and an unsupported media type. Contract tests send real loopback HTTP requests.
+Rejected: using Express's default JSON size limit and treating unsupported media as an ordinary invalid submission. The contract tests verify the HTTP status and Problem Details content type.
+
+## 2026-11-27 — Backend layers
+
+Tool: OpenAI Codex with Superpowers and an independent layer review.
+Asked for: design a clear layered backend and apply it to the existing NestJS code.
+Kept: the HTTP contracts, the in-memory lab model, the SQLite schema and the separate Docker worker.
+Changed: moved workflow and domain rules out of controllers, declared the repository and judge interfaces in the application layer, and wired the adapters at startup. Strict type checking caught a projected status field that had lost its discriminated union. The application now uses the narrowed status when building the student response.
+Rejected: a folder-only move that would leave the HTTP layer directly calling SQLite. The review used ESLint probes and caught gaps for bare Node imports and dynamic imports. The lint gate now rejects those in the core as well as static imports from the domain into Docker. A concurrent Publish test checks that both authorized calls return the same first audit fields.
+
+## 2026-11-27 — Pre-commit backend review
+
+Tool: OpenAI Codex with Superpowers and an independent backend review.
+Changed: the reviewer found that the Publish use case returned the stored audit timestamp as a mutable Date. A regression test changed both the clock object and the returned Date, reproducing a retry with the wrong timestamp. The domain now copies the timestamp when writing the record and when returning it.
+Kept: the first publisher and timestamp are preserved across concurrent calls and retries. The regression test now runs alongside the HTTP contract and Docker suite.
+
+## 2026-11-27 — PA#3 hard rules for Accepted submissions
+
+Tool: OpenAI Codex with Superpowers, including parallel implementation of the worker and queue integration.
+Kept: C++ compilation and syntax analysis inside the restricted Docker image. Judge results and private constraint decisions are written together under the worker's lease token.
+Changed: the first compiler tests caught GCC's translation-unit filename in qualified names and missed calls that return aggregates. The plugin now resolves the declaration scopes and aggregate calls, and tests cover macros, namespace aliases and standard reverse members. Further tests caught compiler-generated jumps and remapped source lines. The checker distinguishes source goto statements from compiler-generated anonymous labels and returns unsure for untrustworthy line mappings. Review found an indirect-call gap and a CLI input path escape. Regression checks now cover an unchanged and a reassigned local function pointer, and the CLI rejects inputs that resolve outside the dataset.
+Rejected: searching raw source text or flagging a standard header by association with its functions. The traps verify that comments, raw strings, a custom sort and an algorithm header used for swap do not produce violations.
+Verified: the released dev set at `552c811db2d35a23d641bc4fdffc1ac120be1a28` remained byte-for-byte unchanged. Model-off decided 55/55 hard-rule pairs, caught all 15 hard-rule violations with accepted evidence, had zero wrongful deductions and made zero model calls. The full scorer returned 40.5% recall, 46.1% unsure and exit code 1 with all 47 semantic rules marked unsure.
+
+## 2026-11-27 — Backend layer and role naming
+
+Tool: OpenAI Codex with Superpowers.
+Asked for: make backend file names identify both their subject and architectural role.
+Changed: split the shared ports by feature, gave the domain models and policies separate names, and made API, worker and dataset CLI composition explicit under `bootstrap/`. The worker restart test now exercises the relocated entry point, and the dependency lint check covers the bootstrap directory.
+Kept: existing HTTP contracts, judge tests, Docker limits and constraint decisions.
+Verified: the built API and worker accepted and judged the demo submission through their renamed entry points. The relocated checker CLI produced a byte-identical prediction file and call log for all 102 official dev-set pairs.
+
+## 2026-11-27 — NestJS feature modules
+
+Tool: OpenAI Codex with Superpowers and an independent code review.
+Asked for: organize the backend by feature and keep explicit layer boundaries inside each feature.
+Changed: grouped labs, submissions, judging and constraints by feature. A contract test verifies that Publish and submissions share the same lab state through the two Nest modules. Review probes found that Nest called lifecycle hooks on the caller-owned repository and that ESLint allowed type-only imports with a Nest module's `.ts` specifier. The modules now inject a binding that keeps repository lifecycle with the caller, and ESLint checks both module import extensions.
+Kept: the worker and dataset CLI compose their dependencies at their original entrypoints.
+Verified: Node 22 passed all 74 tests with the Docker suite enabled. The compiled API queued a demo solution and the worker returned two AC verdicts. The compiled constraint CLI ran with model calls disabled.
+
+## 2026-11-27 — Repository engineering rules
+
+Tool: OpenAI Codex with Superpowers and Architecture Patterns.
+Asked for: consolidate the architecture, code conventions, and repository rules in `AGENTS.md`.
+Changed: documented feature ownership, allowed imports, React conventions, contract and judging invariants, and verification. Checked the import rules against ESLint and distinguished controller registration from controller implementation.
+
+## 2026-11-27 — PA#3 semantic model and spending
+
+Tool: OpenAI Codex with Superpowers and offline model-adapter tests.
+Changed: integrated the pinned OpenAI model behind semantic routing. An independent review reproduced the sanitizer changing legitimate eight-digit program constants. The regression test separates program values from known and labelled identity data. Fake provider tests cover the request schema, source evidence, timeout, refusals, and cross-connection spend reservations.
+Rejected: using model output to set deductions or treating unknown provider usage as a free call. Unaccounted requests retain their reservation.
+Cost estimate: model `gpt-5.4-mini-2026-03-17`, using 2,000 uncached input and 200 output tokens at USD 0.75 and USD 4.50 per million respectively, is USD 0.0024 per call. At one call per submission, 80 submissions are estimated at USD 0.192. At two calls each they are estimated at USD 0.384. Live profiling remains pending.
+
+## 2026-11-27 — PA#3 TA review and local demo
+
+Tool: OpenAI Codex with Superpowers and an independent SQLite/authorization review.
+Changed: added class-scoped lab creation, persisted lab definitions and review audit, and gated Publish on the latest attempts and their required reviews. Migration tests caught SQLite's embedded NUL behavior for job statements, so new statements use JSON encoding, as source already did. The live local flow also exposed a difference between official example output and the exact judge comparison. A new lab option covers trailing whitespace, with a Docker test proving that exact remains the default.
+Rejected: exposing proposals before Publish or letting older attempts block or affect a student's grade. HTTP tests verify student and cross-class access, review evidence, the Publish gate and the final grade projection.
+Verified: the original sort-merge statement, tests and three submissions ran through the compiled local API and worker. All three had seven AC test verdicts. The violation had hard-rule evidence and the other TA received 404.
+
+## 2026-11-27 — PA#3 offline checker and evaluation
+
+Tool: OpenAI Codex with Superpowers and Docker verification.
+Changed: the checker reads statements as well as constraints and can run in a standalone non-root syntax-only container. A hard-linked report path test caught writes that could mutate a protected dataset file. Reports now replace their own directory entries.
+Changed: the offline coverage gate found static imports of the Docker adapter in two Docker-only test files. The tests now load the adapter inside the enabled cases, following the existing sandbox suite. The assertions and coverage thresholds stay the same.
+Rejected: requiring a Docker socket in the offline checker, and using labels as checker inputs. The host streams only the statement, constraints and source. The standalone image has no network or host mounts.
+Verified: official dev set at `552c811db2d35a23d641bc4fdffc1ac120be1a28` remained clean. The image reproduced all 102 model-off predictions byte for byte with zero paid calls. Five separate synthetic cases also passed their judge tests and validated the hard-rule evidence.
+
+## 2026-11-27 — PA#3 final local review
+
+Tool: OpenAI Codex with Superpowers, Ponytail Review, and independent reviews of HTTP/storage, the model, and the offline checker.
+Changed: a loopback test found a valid lab rejected by the submission body cap. Lab creation now has its own JSON limit. The worker catches renewal failures inside the timer and reports them through the retry loop. The API, worker, and CLI use one database-path configuration.
+Changed: checker regression tests reproduced writes through a report symlink and over an internal dataset alias. Report paths now resolve the parent directory, replace the leaf entry, and stay outside the dataset. A Docker regression protects spaces inside an LF-delimited line.
+Changed: fake-provider tests verify name-like literal redaction, exclusion of identity-redacted evidence lines, and handling of a billed response that completes beyond its deadline. The ledger records the charge even when the verdict becomes unsure.
+Verified: the compiled HTTP demo now runs through TA confirmation and Publish. The checker image regenerated all 102 official predictions and routing records byte for byte.
+Verified: Node.js 22.23.5 passed the default gate with 89 tests, the Docker-enabled gate with 114 tests, and the production build.
+
+## 2026-11-29 — PA#3 frontend
+
+Tool: Claude Code with Superpowers and design skills. Google Stitch produced early mockups from text prompts without repository code.
+Changed: added sign-in, lab creation with problem folder import, the student lab, the TA review sheet and Publish on the existing API. A headless Chrome run covered folder import, queued and judged states, another TA's 404, both Publish gates, evidence selection and the published grade.
+Changed: a manual read found that a failed source request could not be retried by selecting the same review item. Selecting an item now always requests its source again.
+Changed: a Codex review of the frontend found that a lost receipt could lead to a duplicate submission, and that switching items allowed an earlier TA decision to overwrite a later one. Unresolved submissions now keep their key across reloads, and one review save runs at a time. The review also led to fixes in import validation, stale publication state, access codes left in browser storage, and keyboard focus.
+Rejected: the Stitch screens invented an email account, plagiarism checks, per-test time and memory, and drafts. The API has none of these, so the screens leave them out.
+Verified: the browser run used the synthetic eval case `sort-three` with the model off and the Docker worker.
+
+## 2026-11-29 — PA#3 security review and hardening
+
+Tool: OpenAI Codex with the open-code-review delegate skill reviewed the project. Claude Code reproduced the findings and wrote the fixes.
+Changed: synthetic probes confirmed that trailing spaces could stall the worker for minutes, one student could fill the queue, five C++ constructs hid a banned call, and an identical resubmission usually escaped review after a confirmed violation. The fixes cover these, request authentication, body authorization, attempt and lab limits, model privacy and daily spend, exit codes, response headers, stale containers, and pinned CI actions. `test/security.test.ts` holds the regressions.
+Changed: existing tests rejected two first attempts, a sanitizer that masked numeric constants and a daily cap below small budgets. The dev set rejected a third, which treated the compiler's array runtime call as an internal variant of `std::array`.
+Changed: a second Codex review of these fixes found a missing rollback on Node 22.12, a path mismatch that bypassed body authorization, unfair turns after a completed claim, and several migration and parsing gaps. The fixes and their regressions are included.
+Rejected: the review's claim that eval fixtures were missing. They were left out of the copy under review. Hiding per-test verdicts was also rejected, as it would remove a documented student result. The attempt limit bounds that disclosure.
+Verified: the Docker-enabled suite passed 188 tests. Model-off predictions and the routing log for the official dev set at `552c811db2d35a23d641bc4fdffc1ac120be1a28` stayed byte for byte identical.
+
+## 2026-11-29 — Upstream audit and PA#3 real-model evaluation
+
+Tool: OpenAI Codex.
+Asked for: implement the missing signed demo codes and upstream request evidence.
+Changed: a live probe showed that the routed response had no request ID. Patched
+9Router 0.5.119 to preserve the upstream request header when converting a
+stream to JSON. The strict checker stops on missing or reused request IDs or
+missing usage. It preserves the spending caps and reserves for the serialized
+router request plus framing before calling the provider.
+Rejected: treating an HTTP 200, a synthetic completion ID, or a usage-only
+router log as proof of an upstream request. Retained the published dev set and
+its scorer.
+Verified: the EC2 run recorded 47 distinct upstream IDs and all 55 hard-rule
+pairs bypassed the model. The official scorer and a local re-score both
+returned 0 wrongful deductions, 100.0% recall, and 0.0% unsure.
+GPT-6.1 Sol via 9Router estimated USD 0.091456 across 47 calls, so 80
+submissions with one semantic constraint estimate to USD 0.155670
+(80 × 0.091456 ÷ 47). Two estimate to USD 0.311340.
+
+Follow-up: restarted the deployed worker with the checked adapter and verified
+three official submissions on the public HTTPS deployment. All three
+returned AC on seven tests and model results reached the assigned TA. The
+cross-class TA received 404 for the lab and review queue.
+
+## 2026-11-29 — PA#3 submission preparation
+
+Tool: OpenAI Codex with Superpowers.
+Changed: recorded the public deployment and demo video, bundled the exact published dev-set tree, and reran the offline checker and local Docker suite. Public HTTPS probes and YouTube metadata confirmed reachability and the recording length.
+Rejected: treating demo account identities as signed deployment codes, and treating router activity without upstream request IDs as a completed live dev-set eval.
+Verified: the rebuilt Docker suite passed 193 tests. The offline checker reproduced all 102 official predictions and routing records byte for byte.
+
+## 2026-11-29 — AWS demo deployment
+
+Tool: OpenAI Codex.
+Asked for: deploy LeeTKOB and 9Router on the AWS Free Plan demo host.
+Changed: built the current working changes on EC2, served the application over HTTPS, and ran the judge worker and 9Router separately. The public health check passed and a signed synthetic submission returned AC on both sandbox tests.
+Rejected: exposing the router dashboard publicly or transferring local provider secrets. The remote dashboard uses Session Manager port forwarding. After the owner configured the upstream, the EC2 router's usage ledger showed five successful GPT-6.1 Sol requests. This is deployment evidence only; it does not include the dev-set evaluation or upstream request IDs.
+
+## 2026-11-29 — Local 9Router model configuration
+
+Tool: OpenAI Codex.
+Asked for: route semantic constraints through the installed 9Router with GPT-6.1 Sol.
+Kept: sanitized model inputs, structured verdict validation, deadline, TA review and spending caps.
+Changed: checked the local model catalog and selected `cx/gpt-6.1-sol`. An offline transport fixture checks the routed model, evidence and rejection of an oversized prompt before sending.
+Rejected: using the GPT-6.2 alias absent from the installed router or inventing an upstream request ID.
+
+Follow-up: 9Router reported a successful call with 802 input and 67 output tokens, matching the LeeTKOB ledger. The worker rejected the verdict payload. Added explicit JSON instructions on the routed path and tested a single JSON fence, while keeping the same verdict and evidence checks.
