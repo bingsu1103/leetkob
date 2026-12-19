@@ -30,7 +30,7 @@ curl -fsS --retry 8 --retry-connrefused --retry-delay 2 --max-time 3 http://127.
 node scripts/verify-release.mjs https://leetkob.18-143-117-147.sslip.io pa5
 ```
 
-Keep the previous path and image ID in the release record. Verify the worker heartbeat. Sign in separately as the marking admin, TA and two distinct students. Confirm class access for the TA and both students, submit a synthetic solution and check that the other student cannot access its private data. Verify dashboard access in a separate read-only session. The current /ops/overview and /ops/events require admin privileges, so they cannot serve as the read-only account. Send marking access privately to Nhật Đạt for the ZIP only. Check the receipt, final result and trace before reopening traffic. Keep pa5 live through 30 December 2026 at 22:00 ICT. A different revision during marking fails the release check.
+Keep the previous path and image ID in the release record. Verify the worker heartbeat. Sign in separately as the marking admin, TA and two distinct students. Confirm class access for the TA and both students, submit a synthetic solution and check that the other student cannot access its private data. Verify dashboard access in a separate read-only session. Create its signed code on the host with `node scripts/access-code.mjs viewer:marker`, with ACCESS_CODE_SECRET loaded from the API configuration. The code opens only the operations pages and endpoints. Send marking access privately to Nhật Đạt for the ZIP only. Check the receipt, final result and trace before reopening traffic. Keep pa5 live through 30 December 2026 at 22:00 ICT. A different revision during marking fails the release check.
 
 ## Roll back
 
@@ -55,9 +55,26 @@ Follow the [six-step acceptance plan](docs/PA5-PLAN.md). Confirm the product own
 
 ## Operations and load
 
-The existing operations API includes [/ops/overview](https://leetkob.18-143-117-147.sslip.io/ops/overview) and trace lookup at `/ops/events?traceId=…`. Read-only marking access and dashboard coverage still need verification.
+Sign in with the viewer code to open the [dashboard](https://leetkob.18-143-117-147.sslip.io/#/ops/metrics). These features are implemented and tested locally. The public host still needs the release.
 
-Proposed SLO for implementation by Nhật Đạt: at least 95% of accepted submissions reach a stored judge verdict within 60 seconds. Every minute evaluate submissions accepted between 16 minutes and 1 minute ago. Include missing verdicts as misses. Alert below 95% for a nonempty cohort, retain the timestamp, counts and linked trace IDs, and resolve on recovery. Treat an empty cohort as no data. No firing is claimed yet.
+**Trace a submission.** Paste its ID into "Trace theo mã bài nộp", or request `/ops/events?traceId=<submission ID>`. The same ID links every step:
+
+| Step                    | Records                                                                  |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `submission.received`   | HTTP request ID and duration                                             |
+| `judge.claimed`         | Time spent in the queue (`judge.reclaimed` after a lost lease)           |
+| `sandbox.completed`     | Docker compile and test duration, verdict                                |
+| `hard-rules.completed`  | Syntax fact extraction and ban list duration                             |
+| `model.completed`       | One per call: model, outcome, latency, tokens, cost, provider request ID |
+| `constraints.completed` | Semantic decisions and how many were unsure                              |
+| `judge.completed`       | Verdict saved, total judging duration                                    |
+| `judge.failed`          | An attempt that will be retried                                          |
+
+The API and worker also print one JSON line per event with `time`, `level`, `service`, `event` and `id`. Filter either service log by the submission ID. An allow-list keeps prompts, source, student identities and credentials out of both.
+
+**Reconcile a load run.** Request `/ops/metrics?from=<start>&to=<end>` with the UTC times of the run. In the lab's row compare `accepted` and `students` with the client report, and expect `final` to equal `accepted` and `duplicateFinals` to be 0. `modelSubmissions` is the number of submissions that reached the model, and `runCostUsd` is their measured cost.
+
+**SLO.** At least 95% of accepted submissions reach a stored judge verdict within 60 seconds. Every minute the API evaluates submissions accepted between 16 minutes and 1 minute ago. Missing verdicts count as misses, so a stopped worker also raises the alert. Below 95% for a nonempty cohort it opens one alert, logs `slo.fired`, and stores the time, counts and up to 20 trace IDs. It logs `slo.resolved` when a nonempty cohort recovers. An empty cohort is no data and leaves the alert as it is. `/ops/alerts` keeps the history. No firing on the public host is claimed yet.
 
 Bảo An owns the container command, load/RESULT.md and dashboard capture. The [earlier local drill](docs/operations/load-test.md) used a different setup. The official run requires 80 separate students, sandbox enforcement and public HTTPS.
 

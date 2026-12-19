@@ -21,3 +21,15 @@ No live model was called in these checks. Production model name and measured spe
 
 - Tool — Codex inspected the [failed main run](https://github.com/bingsu1103/leetkob/actions/runs/50459932015/job/155696964465). Playwright matched both the preflight warning and the missing acknowledgement after the first open request.
 - Changed — Require the retry instruction in the alert before clicking Open again. The existing warning alone could previously satisfy the assertion before the request finished. Keep the visibility, retry and no-extra-write checks.
+
+## PA5 logs, metrics, traces and read-only dashboard
+
+Tool: Claude Code (Claude Opus 5.5), 19 December 2026, for Nhật Đạt. Failing tests were committed before each implementation on feat/pa5-observability.
+
+- Changed — Linked the submission ID from the HTTP receipt through the queue, sandbox, hard rules, every model call and the saved verdict. Added JSON logs, `/ops/metrics`, the SLO alert with stored history, a signed read-only viewer code and the dashboard.
+- Changed — Evaluate the SLO in the API process rather than the worker, so a stopped worker still raises the alert. [The test](test/operations-slo.test.ts) fires it with no worker running.
+- Rejected — Adding a viewer role to the shared identity parser would have made every existing endpoint decide what a viewer may do. The role exists only in the operations controller. [The test](test/operations-viewer.test.ts) checks that other endpoints answer a viewer code exactly as they answer an anonymous request.
+- Changed after verification — Running the built app with synthetic data showed problems the tests had missed. Queue age read as 612.967 ms, alert and trace times had no seconds to match against the logs, and tables collapsed on a phone screen. All three were corrected.
+- Changed after verification — The first draft of the trace table in PA5.md named a `judge.started` step that does not exist. Searching the event kinds in the code corrected it to `judge.claimed`.
+
+No live model was called. The rehearsal used synthetic events on a disposable local database, so its alert and cost are not release evidence. The production model name and measured lab spend remain to be recorded from the public dashboard.

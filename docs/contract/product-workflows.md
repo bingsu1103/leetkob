@@ -45,9 +45,29 @@ audit entry, and notification event commit together.
 `PUT /me/notifications/{id}/read` marks an item read. Notification targets
 are checked against current membership.
 
-The administrator operations endpoints are `/ops/overview`,
-`/ops/events`, and `/ops/reports/{load|eval|recovery}`. They expose
-operational counts, bounded receipt and worker traces, and validated
-aggregate report data. A TA may read `GET /ops/labs/{id}/budget` for an
+Administrators and read-only viewers use `GET /ops/overview`,
+`/ops/metrics`, `/ops/alerts`, `/ops/events`, and
+`/ops/reports/{load|eval|recovery}`. They expose operational counts, SLO
+alerts, bounded receipt and worker traces, and validated aggregate report
+data. A viewer signs in with a signed `viewer:{name}` access code. The code
+also reads `GET /ops/labs/{id}/budget`. Every other endpoint treats it as
+unauthenticated, so it can read no submission, grade, or account and write
+nothing.
+
+- `/ops/metrics?from&to` takes optional UTC instants. The default is the last
+  hour, and a malformed, reversed, or longer than 7 day range returns `400`.
+  It returns request totals per minute, judging and model latency, model
+  errors, timeouts, tokens and cost, the unsure rate, and one `labs` row per
+  lab. A `labs` row covers the submissions accepted in the range: `accepted`,
+  `students`, `final`, `duplicateFinals`, `modelSubmissions`, `modelCalls`,
+  and `runCostUsd`. Its `spent`, `reserved`, and `cap` cover the whole lab.
+- `/ops/alerts` returns the current SLO cohort and the 20 latest alerts with
+  `firedAt`, `resolvedAt`, counts, and up to 20 missed trace IDs.
+- `/ops/events?traceId={submissionId}` returns the steps of one submission.
+  An event may carry `attributes`: lab, constraint, outcome, model, provider
+  request ID, tokens, cost, and decision counts. It never carries a prompt,
+  source, student identity, or credential.
+
+A TA may read `GET /ops/labs/{id}/budget` for an
 assigned lab. Endpoints use RFC 9457 Problem Details and preserve the
 existing PA#3 submission and grade response shapes.
