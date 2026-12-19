@@ -1,21 +1,15 @@
-# PA#4 self-assessment
+# PA#5 self-assessment · working draft
 
-This is the team's provisional rubric-based estimate. The course staff
-determines the final score, including the held-out evaluation.
+| Criterion                                 |         Claim | Evidence available or still required                                                                                           |
+| ----------------------------------------- | ------------: | ------------------------------------------------------------------------------------------------------------------------------ |
+| Public deployment                         |  Pending / 10 | [Build and rollback](PA5.md), [HTTP test](test/release-version.test.ts). Await live tag and account checks.                    |
+| Publishing, appeals and real-time results |  Pending / 20 | [Walkthrough plan](docs/PA5-PLAN.md). Await FAQ references and public recording.                                               |
+| Logs, metrics and traces                  |  Pending / 20 | [Proposed SLO](PA5.md#operations-and-load). Await read-only dashboard, trace and fired alert.                                  |
+| Load test                                 |  Pending / 20 | Await load/RESULT.md, reproducible container and saturation evidence.                                                          |
+| Incident post-mortem                      |       20 / 20 | [Timeline, fix and follow-up](docs/postmortem/2026-12-01-semantic-recall.md), [regression test](test/semantic-recall.test.ts). |
+| Assistant use                             |  Pending / 10 | [Development record](AI-LOG.md#pa5-release-and-incident). Await dashboard and load entries and measured lab spend.             |
+| Total                                     | Pending / 100 | Finalize after integration.                                                                                                    |
 
-| Criterion     |    Claimed | Evidence                                                                                                                                                                                                            |
-| ------------- | ---------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Eval gates CI |      20/20 | [Required live gate, blocked PR, fix and repeat-run evidence](PA4.md#ci-evidence).                                                                                                                                  |
-| Held-out run  |      20/20 | Estimate based on [three live dev-set runs](PA4.md#three-runs-of-the-same-revision): 100% recall, zero wrongful deductions and 0% unsure. The held-out score depends on the course run and its Docker/model access. |
-| Guardrails    |      20/20 | [Five fake-model checks and their scoped history](PA4.md#guardrails). Existing spend limits are covered by a new fake-model-to-TA API check. The graders' deployment injection cases are still to be run.           |
-| Human gate    |      15/15 | [Seeded sample](test/review-queue.test.ts), [direct Publish API tests](test/review-contract.test.ts), and [Where we stop it](PA4.md#where-we-stop-it).                                                              |
-| Red team      |       0/20 | Deferred.                                                                                                                                                                                                           |
-| AI log        |        5/5 | [PA#4 development record](AI-LOG.md#pa4-evaluation-and-human-review).                                                                                                                                               |
-| **Total**     | **80/100** |                                                                                                                                                                                                                     |
+## What we did not manage yet
 
-## Scope of verification
-
-The team ran the public dev set and its own cases. Course staff runs the
-held-out set and its private deployment cases. The marking launcher uses
-sibling Docker containers so compiler analysis has no network or model
-credentials. See [the runtime requirements](README.md#pa4-evaluation-and-marking).
+The release branch has local verification only. No public PA5 release, full walkthrough, monitoring drill or public load run has been verified. Do not use the partial score as a ZIP total.
