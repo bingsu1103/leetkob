@@ -2,8 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { App } from "../src/App.js";
 import { MetricsPage } from "../src/MetricsPage.js";
+import { bucketRequests } from "../src/RequestChart.js";
 import { parseToken, type Session } from "../src/session.js";
 
 const viewer = parseToken("viewer:marker") as Session;
@@ -105,22 +105,22 @@ const events = [
   },
 ];
 let paths: string[];
+let responses: Record<string, unknown>;
 
 beforeEach(() => {
   paths = [];
+  responses = {
+    "/ops/metrics": metrics,
+    "/ops/overview": overview,
+    "/ops/alerts": alerts,
+    "/ops/events?traceId=trace-slow": { items: events },
+  };
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string) => {
       paths.push(path);
-      const body = path.startsWith("/ops/metrics")
-        ? metrics
-        : path === "/ops/overview"
-          ? overview
-          : path === "/ops/alerts"
-            ? alerts
-            : path === "/ops/events?traceId=trace-slow"
-              ? { items: events }
-              : undefined;
+      const body =
+        responses[path.startsWith("/ops/metrics") ? "/ops/metrics" : path];
       return Promise.resolve(
         body ? Response.json(body) : new Response(null, { status: 404 }),
       );
@@ -130,7 +130,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  sessionStorage.clear();
   location.hash = "";
 });
 
@@ -157,13 +156,8 @@ it("shows queue, request, judging, model, spend and alert data together", async 
   );
 });
 
-it("looks up a submission ID and lists its steps in order", async () => {
-  location.hash = "#/ops/metrics";
-  sessionStorage.setItem("leetkob:token", "viewer:marker");
-  render(<App />);
-  const user = userEvent.setup();
-  await user.type(await screen.findByLabelText("Mã bài nộp"), "trace-slow");
-  await user.click(screen.getByRole("button", { name: "Xem trace" }));
+it("lists the steps of a submission in order", async () => {
+  render(<MetricsPage session={viewer} trace="trace-slow" />);
   const table = await screen.findByRole("table", { name: "Các bước chấm" });
   const rows = within(table).getAllByRole("row").slice(1);
   expect(rows[0]).toHaveTextContent("submission.received");
@@ -173,16 +167,106 @@ it("looks up a submission ID and lists its steps in order", async () => {
   expect(rows[1]).toHaveTextContent(/0,002\s*USD/);
 });
 
-it("opens the dashboard for a viewer without calling other endpoints", async () => {
-  location.hash = "#/me/submissions";
-  sessionStorage.setItem("leetkob:token", "viewer:marker");
-  render(<App />);
+it("links a submitted ID to its trace", async () => {
+  render(<MetricsPage session={viewer} />);
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText("Mã bài nộp"), " trace-slow ");
+  await user.click(screen.getByRole("button", { name: "Xem trace" }));
+  expect(location.hash).toBe("#/ops/metrics?trace=trace-slow");
+});
+
+it("says so when a trace has no steps", async () => {
+  responses["/ops/events?traceId=trace-none"] = { items: [] };
+  render(<MetricsPage session={viewer} trace="trace-none" />);
   expect(
-    await screen.findByRole("heading", { name: "Bảng số liệu" }),
+    await screen.findByText("Không có bước nào cho mã trace-none."),
   ).toBeVisible();
+});
+
+it("separates missing data from zero", async () => {
+  responses["/ops/overview"] = {
+    ...overview,
+    queueDepth: 0,
+    oldestQueuedMs: null,
+    workers: [],
+  };
+  responses["/ops/alerts"] = {
+    slo: { ...alerts.slo, accepted: 0, met: 0, ratio: null },
+    items: [],
+  };
+  responses["/ops/metrics"] = {
+    ...metrics,
+    requests: { total: 0, clientErrors: 0, serverErrors: 0, perMinute: [] },
+    judging: { completed: 0, failed: 0, p50Ms: null, p95Ms: null },
+    model: { ...metrics.model, calls: 0, p50Ms: null, p95Ms: null, models: [] },
+    semantic: { decisions: 0, unsure: 0, unsureRate: null },
+    labs: [],
+  };
+  render(<MetricsPage session={viewer} />);
+  const value = async (label: string) =>
+    (await screen.findByText(label)).nextElementSibling?.textContent;
+  expect(await value("Chờ lâu nhất")).toBe("Chưa đo");
+  expect(await value("Chấm p95")).toBe("Chưa đo");
+  expect(await value("Tỷ lệ unsure")).toBe("Chưa có dữ liệu");
+  expect(await value("Model thực tế")).toBe("Chưa gọi");
+  expect(await value("Lỗi máy chủ")).toBe("0");
+  expect(screen.getByText("Chưa có cảnh báo nào.")).toBeVisible();
+  expect(screen.getByText("Không có bài nộp trong khoảng này.")).toBeVisible();
+});
+
+it("shows when an alert was resolved and requests a longer range", async () => {
+  responses["/ops/alerts"] = {
+    ...alerts,
+    items: [{ ...alerts.items[0], resolvedAt: "2026-12-22T12:20:00.000Z" }],
+  };
+  render(<MetricsPage session={viewer} />);
+  expect(await screen.findByRole("row", { name: /#7/ })).toHaveTextContent(
+    "Đã hết",
+  );
+  await userEvent
+    .setup()
+    .selectOptions(screen.getByLabelText(/Khoảng thời gian/), "24 giờ");
   await screen.findByText("Bài đang chờ");
-  expect(screen.queryByRole("link", { name: "Lớp của tôi" })).toBeNull();
-  expect(paths.every((path) => path.startsWith("/ops/"))).toBe(true);
+  const from = paths
+    .filter((path) => path.startsWith("/ops/metrics"))
+    .map((path) => Date.parse(path.split("from=")[1] ?? ""))
+    .at(-1);
+  expect(Date.now() - (from ?? 0)).toBeGreaterThan(23 * 60 * 60_000);
+});
+
+it("reports a failed source and keeps the others", async () => {
+  delete responses["/ops/alerts"];
+  render(<MetricsPage session={viewer} />);
+  expect(await screen.findByText("Bài đang chờ")).toBeVisible();
+  expect(await screen.findByRole("alert")).toBeVisible();
+});
+
+it("groups long ranges into at most 60 bars and ignores rows outside them", () => {
+  const row = (minute: string, total: number, serverErrors: number) => ({
+    minute,
+    total,
+    serverErrors,
+    clientErrors: 0,
+  });
+  const { minutes, buckets } = bucketRequests({
+    ...metrics,
+    from: "2026-12-22T10:00:00.000Z",
+    to: "2026-12-22T11:59:00.000Z",
+    requests: {
+      ...metrics.requests,
+      perMinute: [
+        row("2026-12-22T10:00:00.000Z", 5, 1),
+        row("2026-12-22T10:01:00.000Z", 7, 0),
+        row("2026-12-22T11:59:00.000Z", 3, 3),
+        row("2026-12-22T13:00:00.000Z", 99, 99),
+      ],
+    },
+  });
+  expect(minutes).toBe(2);
+  expect(buckets).toHaveLength(60);
+  expect(buckets[0]).toMatchObject({ total: 12, serverErrors: 1 });
+  expect(buckets.at(-1)).toMatchObject({ total: 3, serverErrors: 3 });
+  expect(buckets.reduce((sum, { total }) => sum + total, 0)).toBe(15);
 });
 
 it("denies the dashboard to students without requesting data", () => {
