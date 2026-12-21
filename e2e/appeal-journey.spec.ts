@@ -144,6 +144,12 @@ test("a TA publishes, reviews an appeal, and the student receives the updated gr
     await expect(
       ta.getByText("Điểm 7/10 → 10/10", { exact: true }),
     ).toBeVisible();
+    await expect(
+      ta.getByText("browser-review-ta", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      ta.locator("time[datetime='" + deadline.toISOString() + "']"),
+    ).toBeVisible();
 
     await student.reload();
     await expect(student.getByText("10/10", { exact: true })).toBeVisible();
@@ -167,6 +173,12 @@ test("a TA publishes, reviews an appeal, and the student receives the updated gr
     await resolvedAppeal.getByRole("link", { name: "Mở khiếu nại" }).click();
     await expect(
       student.getByText("Điểm 7/10 → 10/10", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      student.getByText("browser-review-ta", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      student.locator("time[datetime='" + deadline.toISOString() + "']"),
     ).toBeVisible();
 
     await ta.goto(`/#/classes/${group}/gradebook`);

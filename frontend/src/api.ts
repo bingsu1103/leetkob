@@ -907,6 +907,8 @@ export interface Appeal {
   filedAt: string;
   appealDeadline: string;
   decision: {
+    decidedBy?: string;
+    decidedAt?: string;
     reason: string;
     previousScore: number;
     score: number;

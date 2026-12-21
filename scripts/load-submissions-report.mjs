@@ -4,14 +4,14 @@ import { Agent, request as httpRequest } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 import { URL } from "node:url";
 
-const { AbortSignal, Response, performance } = globalThis;
-const source = `#include <iostream>
+import {
+  source,
+  verdictNames,
+  receiptId,
+  finalVerdict,
+} from "../load/protocol.mjs";
 
-int main() {
-  int value = 0;
-  if (std::cin >> value) std::cout << value << '\\n';
-}`;
-const verdictNames = new Set(["AC", "WA", "TLE", "MLE", "RE", "CE"]);
+const { AbortSignal, Response, performance } = globalThis;
 const directConnections = new Agent({ keepAlive: false });
 
 function p95(samples) {
@@ -170,16 +170,8 @@ export async function runSubmissionLoad({
           body: JSON.stringify({ source }),
         },
       );
-      const id = receipt?.body?.id;
-      if (
-        typeof id !== "string" ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
-          id,
-        ) ||
-        receipt.body.status !== "queued" ||
-        receipt.location !== `/submissions/${id}`
-      )
-        return undefined;
+      const id = receiptId(receipt?.body, receipt?.location);
+      if (!id) return undefined;
       return { id, student, acceptMs: Math.round(performance.now() - started) };
     }),
   );
@@ -198,15 +190,8 @@ export async function runSubmissionLoad({
       ready.map(async ({ id }) => {
         checked.add(id);
         const response = await json(`/submissions/${id}`, owners.get(id), 200);
-        const body = response?.body;
-        if (
-          body?.id === id &&
-          body.status === "judged" &&
-          verdictNames.has(body.result?.verdict) &&
-          Array.isArray(body.result.tests)
-        ) {
-          verdicts.set(id, body.result.verdict);
-        }
+        const verdict = finalVerdict(response?.body, id);
+        if (verdict) verdicts.set(id, verdict);
       }),
     );
     if (checked.size === owners.size) break;
