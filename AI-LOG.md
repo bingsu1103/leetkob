@@ -11,7 +11,13 @@ Codex with Superpowers, 21 December 2026.
 - Changed after verification — TypeScript caught callers that still pass legacy access tokens to the retry helpers. Both session forms remain supported. The mobile browser check exposed an unreadable hour count for distant deadlines, so the countdown displays whole days separately.
 - Added tests after the first full run passed all cases but missed coverage thresholds. Rendering the whole workspace exposed untested navigation, template and submission paths. The new cases follow both roles through those paths, including failed requests and retries. Coverage thresholds are unchanged.
 
-# PA#5 · AI log
+# PA5 AI log
+
+| Member   | Criteria | Entries                                                                                                             |
+| -------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| Gia An   | C1, C5   | [Release and incident](#pa5-release-and-incident), [browser test after PR #9](#pa5-browser-test-after-merging-pr-9) |
+| Bảo An   | C2, C4   | [C2 and C4](#pa5-c2-and-c4--nguyễn-bảo-an)                                                                          |
+| Nhật Đạt | C3, C6   | [Logs, metrics, traces and dashboard](#pa5-logs-metrics-traces-and-read-only-dashboard)                             |
 
 ## PA5 release and incident
 
@@ -45,6 +51,10 @@ Tool: Claude Code (Claude Opus 5.5), 19 December 2026, for Nhật Đạt. Failin
 - Changed after verification — Running the built app with synthetic data showed problems the tests had missed. Queue age read as 612.967 ms, alert and trace times had no seconds to match against the logs, and tables collapsed on a phone screen. All three were corrected.
 - Changed after verification — The first draft of the trace table in PA5.md named a `judge.started` step that does not exist. Searching the event kinds in the code corrected it to `judge.claimed`.
 - Rejected — The first dashboard tests rendered the whole App component. CI passed all 468 tests but [failed the coverage thresholds](https://github.com/bingsu1103/leetkob/actions/runs/50491749520/job/155795685341), because importing App counted page components that only Playwright exercises. The thresholds stayed unchanged. Viewer routing moved to [a browser test against the built API](e2e/operations-viewer.spec.ts), and new unit tests cover missing data, failed sources, resolved alerts and chart grouping.
+
+- Changed — Bảo An's run record listed reconciliation counts that only a direct SQLite query could give. `/ops/metrics` now reports duplicate writes per student, reclaims, first and last acceptance, last completion and queue drain for each lab. [The test](test/operations-metrics.test.ts) checks a partial cohort, which has no drain time, and a complete one with a reclaimed job.
+- Changed — Added a [drill](docs/operations/slo-alert-drill.md) that stops the worker to fire the alert on the release and later resolves it, with the matching log lines.
+- Changed — Added `scripts/package-submission.mjs` for the ZIP. A rehearsal against a throwaway clone and a local-only tag produced an archive with `.git` and ACCESS.md. The same run refused an ACCESS.md that still said TODO. [Unit tests](test/submission-package.test.ts) build their fake keys at runtime so the repository scan does not flag them.
 
 No live model was called. The rehearsal used synthetic events on a disposable local database, so its alert and cost are not release evidence. The production model name and measured lab spend remain to be recorded from the public dashboard.
 

@@ -15,7 +15,7 @@ On 21 December 2026 the public [health endpoint](https://leetkob.18-143-117-147.
 
 ## Reconciliation with operations
 
-Proposed method for Nhật Đạt to confirm before the public run.
+Confirmed by Nhật Đạt on 21 December 2026. The lab row of [/ops/metrics](../PA5.md#operations-and-load) reports these counts for the run interval, so the read-only viewer can check them without database access.
 
 - Use the lab ID, UTC interval and receipt IDs in stdout. Keep the class idle apart from the 80 students. Record the server's first and last acceptance timestamps as well as the client's last POST start relative to the first.
 - Count 202 receipts and distinct receipt IDs separately. An HTTP retry returning the original ID for one student is one write. For each student in this lab and run count stored rows beyond one as duplicates. Also count completion events beyond one per submission. Reclaims alone are retries. Reconcile the whole cohort, including rows whose response never reached the client.
