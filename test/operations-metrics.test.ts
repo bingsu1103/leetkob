@@ -205,7 +205,13 @@ describe("operations metrics", () => {
           accepted: 3,
           students: 2,
           final: 2,
+          duplicateSubmissions: 1,
           duplicateFinals: 1,
+          reclaims: 0,
+          firstAcceptedAt: at(50_000),
+          lastAcceptedAt: at(30_000),
+          lastCompletedAt: at(1000),
+          drainMs: null,
           modelSubmissions: 2,
           modelCalls: 3,
           runCostUsd: 0.002,
@@ -215,6 +221,49 @@ describe("operations metrics", () => {
         },
       ],
     });
+  });
+
+  it("times the drain of a complete run and counts reclaimed jobs", async () => {
+    const ids = [
+      enqueue("student-1", "a", 50_000),
+      enqueue("student-2", "a", 45_000),
+    ];
+    for (const _ of ids) {
+      const claim = queue.claim(instant, 1000);
+      if (!claim) throw new Error("Fixture job did not queue");
+      queue.complete(claim, { verdict: "AC", tests: [] });
+    }
+    database.exec("DELETE FROM operations_events");
+    const event = (
+      kind: "judge.reclaimed" | "judge.completed",
+      traceId: string,
+      ago: number,
+    ) =>
+      writeOperationEvent(database, {
+        kind,
+        traceId,
+        durationMs: 10,
+        occurredAt: at(ago),
+        requestId: null,
+        attributes: { labId: "lab-metrics" },
+      });
+    event("judge.reclaimed", ids[1] ?? "", 30_000);
+    event("judge.completed", ids[0] ?? "", 20_000);
+    event("judge.completed", ids[1] ?? "", 5000);
+
+    expect((await metrics()).json<OperationsMetrics>().labs).toMatchObject([
+      {
+        accepted: 2,
+        final: 2,
+        duplicateSubmissions: 0,
+        duplicateFinals: 0,
+        reclaims: 1,
+        firstAcceptedAt: at(50_000),
+        lastAcceptedAt: at(45_000),
+        lastCompletedAt: at(5000),
+        drainMs: 45_000,
+      },
+    ]);
   });
 
   it("limits the window and rejects malformed ranges", async () => {
