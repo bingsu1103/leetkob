@@ -15,21 +15,32 @@ export function SessionGate({
 }: {
   children: (session: Session, signOut: () => void) => ReactNode;
 }) {
-  const [session, setSession] = useState(loadSession);
-  const [loading, setLoading] = useState(() => loadSession() === undefined);
+  const [session, setSession] = useState<Session>();
+  const [loading, setLoading] = useState(true);
   const [signOutError, setSignOutError] = useState("");
 
   useEffect(() => {
-    if (loadSession()) return;
+    const legacy = loadSession();
+    if (legacy) {
+      saveSession(legacy);
+      setSession(legacy);
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
     void readSession(controller.signal).then(
       (profile) => {
         if (controller.signal.aborted) return;
-        setSession(profileSession(profile));
+        const restored = profileSession(profile);
+        saveSession(restored);
+        setSession(restored);
         setLoading(false);
       },
-      () => {
-        if (!controller.signal.aborted) setLoading(false);
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiError && error.status === 401)
+          saveSession(undefined);
+        setLoading(false);
       },
     );
     return () => controller.abort();
@@ -51,14 +62,23 @@ export function SessionGate({
     const controller = new AbortController();
     function revalidate() {
       if (document.visibilityState === "hidden") return;
-      void readSession(controller.signal, token).catch((failure: unknown) => {
-        if (
-          !controller.signal.aborted &&
-          failure instanceof ApiError &&
-          failure.status === 401
-        )
-          window.dispatchEvent(new Event("leetkob:session-expired"));
-      });
+      void readSession(controller.signal, token)
+        .then((profile) => {
+          if (
+            !controller.signal.aborted &&
+            (profile.id !== session?.accountId ||
+              profile.expiresAt !== session.expiresAt)
+          )
+            window.dispatchEvent(new Event("leetkob:session-expired"));
+        })
+        .catch((failure: unknown) => {
+          if (
+            !controller.signal.aborted &&
+            failure instanceof ApiError &&
+            failure.status === 401
+          )
+            window.dispatchEvent(new Event("leetkob:session-expired"));
+        });
     }
     window.addEventListener("focus", revalidate);
     const timer = setInterval(revalidate, 60_000);
