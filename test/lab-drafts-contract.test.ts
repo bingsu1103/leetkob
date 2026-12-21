@@ -44,7 +44,17 @@ it("keeps drafts private, rejects stale edits and opens the same lab only once",
       url: "/classes/draft-class/labs",
       headers: student,
     });
-    expect(list.json()).toEqual({ items: [], nextCursor: null });
+    expect(list.json()).toEqual({
+      items: [],
+      nextCursor: null,
+      availableTopics: [],
+      progress: {
+        easy: { ac: 0, total: 0 },
+        medium: { ac: 0, total: 0 },
+        hard: { ac: 0, total: 0 },
+        unclassified: { ac: 0, total: 0 },
+      },
+    });
     const preview = await app.inject({
       url: draftUrl + "/student-preview",
       headers: ta,
