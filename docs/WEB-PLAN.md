@@ -10,37 +10,37 @@
 
 ### WEB-01 · Đăng nhập và kích hoạt tài khoản
 
-- [ ] Giải thích khi nào dùng tên đăng nhập và mật khẩu, mã kích hoạt hoặc mã truy cập PA#3.
-- [ ] Hướng dẫn người mới dùng mã kích hoạt để đặt mật khẩu lần đầu. Hiển thị yêu cầu từ 12 đến 128 ký tự.
-- [ ] Thêm nút hiện và ẩn mật khẩu ở cả màn hình đăng nhập và kích hoạt.
-- [ ] Thêm mục “Quên mật khẩu?” hướng dẫn liên hệ quản trị viên. Hiển thị hướng dẫn tương tự cho người chưa được cấp tài khoản.
-- [ ] Xóa lỗi cũ và ẩn lại mật khẩu khi chuyển cách đăng nhập. Báo lỗi chung khi thông tin sai và hướng dẫn chờ khi thử quá nhiều lần.
+- [x] Giải thích khi nào dùng tên đăng nhập và mật khẩu, mã kích hoạt hoặc mã truy cập PA#3.
+- [x] Hướng dẫn người mới dùng mã kích hoạt để đặt mật khẩu lần đầu. Hiển thị yêu cầu từ 12 đến 128 ký tự.
+- [x] Thêm nút hiện và ẩn mật khẩu ở cả màn hình đăng nhập và kích hoạt.
+- [x] Thêm mục “Quên mật khẩu?” hướng dẫn liên hệ quản trị viên. Hiển thị hướng dẫn tương tự cho người chưa được cấp tài khoản.
+- [x] Xóa lỗi cũ và ẩn lại mật khẩu khi chuyển cách đăng nhập. Báo lỗi chung khi thông tin sai và hướng dẫn chờ khi thử quá nhiều lần.
 
 ### WEB-02 · Menu tài khoản và hồ sơ cá nhân
 
-- [ ] Hiển thị tên và vai trò trên thanh đầu trang. Thêm menu “Hồ sơ của tôi” và “Đăng xuất”.
-- [ ] Cho phép mở menu bằng bàn phím, đóng bằng Escape và đưa con trỏ về nút mở menu.
-- [ ] Tạo trang hồ sơ chỉ đọc, hiển thị tên, vai trò và các lớp mà sinh viên hoặc trợ giảng được phép truy cập.
-- [ ] Với tài khoản demo, chỉ hiển thị tên đại diện và vai trò. Giữ kín mã truy cập.
-- [ ] Xóa thông tin hồ sơ và danh sách lớp của người dùng cũ khi đăng xuất hoặc đổi tài khoản.
+- [x] Hiển thị tên và vai trò trên thanh đầu trang. Thêm menu “Hồ sơ của tôi” và “Đăng xuất”.
+- [x] Cho phép mở menu bằng bàn phím, đóng bằng Escape và đưa con trỏ về nút mở menu.
+- [x] Tạo trang hồ sơ chỉ đọc, hiển thị tên, vai trò và các lớp mà sinh viên hoặc trợ giảng được phép truy cập.
+- [x] Với tài khoản demo, chỉ hiển thị tên đại diện và vai trò. Giữ kín mã truy cập.
+- [x] Xóa thông tin hồ sơ và danh sách lớp của người dùng cũ khi đăng xuất hoặc đổi tài khoản.
 
 ### WEB-03 · Điều hướng và xử lý phiên đăng nhập
 
-- [ ] Đánh dấu mục đang mở trên thanh điều hướng, kể cả khi người dùng ở trang con.
-- [ ] Thêm đường dẫn từ lab về lớp tương ứng khi người dùng có quyền xem lớp.
-- [ ] Hiển thị trang 404 cho đường dẫn không hợp lệ, kèm nút về trang chủ theo vai trò.
-- [ ] Khi phiên hết hạn, đưa người dùng về màn hình đăng nhập và giải thích lý do. Giữ phiên khi chỉ mất kết nối mạng.
-- [ ] Phân biệt trường hợp chưa có lớp với lỗi tải danh sách lớp. Thêm nút “Thử lại” khi tải lỗi.
+- [x] Đánh dấu mục đang mở trên thanh điều hướng, kể cả khi người dùng ở trang con.
+- [x] Thêm đường dẫn từ lab về lớp tương ứng khi người dùng có quyền xem lớp.
+- [x] Hiển thị trang 404 cho đường dẫn không hợp lệ, kèm nút về trang chủ theo vai trò.
+- [x] Khi phiên hết hạn, đưa người dùng về màn hình đăng nhập và giải thích lý do. Giữ phiên khi chỉ mất kết nối mạng.
+- [x] Phân biệt trường hợp chưa có lớp với lỗi tải danh sách lớp. Thêm nút “Thử lại” khi tải lỗi.
 
 ### WEB-15 · Lịch hoạt động nộp bài (Submission Heatmap)
 
-- [ ] Thêm lịch vào hồ sơ sinh viên. Mỗi cột là một tuần, mỗi ô là một ngày từ thứ Hai đến Chủ nhật.
-- [ ] Cho chọn 3, 6 hoặc 12 tháng gần nhất, mặc định 3 tháng. Cho phép cuộn ngang trên điện thoại.
-- [ ] Tô màu theo bốn mức gồm 0, 1–2, 3–5 và từ 6 lần nộp mỗi ngày. Hiển thị ngày và số lần nộp khi rê chuột, chạm hoặc dùng bàn phím.
-- [ ] Đếm từng lần nộp của chính sinh viên theo giờ Việt Nam, kể cả những lần chưa đạt AC. Mỗi mã bài nộp chỉ được đếm một lần.
-- [ ] Hiển thị tổng số lần nộp, số ngày có hoạt động và chuỗi ngày nộp bài dài nhất trong khoảng đã chọn.
-- [ ] Hiển thị chuỗi ngày nộp bài liên tiếp hiện tại. Nếu hôm nay chưa nộp, tính đến hôm qua. Nếu cả hai ngày đều trống, hiển thị 0.
-- [ ] Hiển thị riêng trạng thái đang tải, chưa có bài và tải lỗi. Báo số lần nộp thiếu thời gian hợp lệ để người dùng biết vì sao chúng không xuất hiện trên lịch.
+- [x] Thêm lịch vào hồ sơ sinh viên. Mỗi cột là một tuần, mỗi ô là một ngày từ thứ Hai đến Chủ nhật.
+- [x] Cho chọn 3, 6 hoặc 12 tháng gần nhất, mặc định 3 tháng. Cho phép cuộn ngang trên điện thoại.
+- [x] Tô màu theo bốn mức gồm 0, 1–2, 3–5 và từ 6 lần nộp mỗi ngày. Hiển thị ngày và số lần nộp khi rê chuột, chạm hoặc dùng bàn phím.
+- [x] Đếm từng lần nộp của chính sinh viên theo giờ Việt Nam, kể cả những lần chưa đạt AC. Mỗi mã bài nộp chỉ được đếm một lần.
+- [x] Hiển thị tổng số lần nộp, số ngày có hoạt động và chuỗi ngày nộp bài dài nhất trong khoảng đã chọn.
+- [x] Hiển thị chuỗi ngày nộp bài liên tiếp hiện tại. Nếu hôm nay chưa nộp, tính đến hôm qua. Nếu cả hai ngày đều trống, hiển thị 0.
+- [x] Hiển thị riêng trạng thái đang tải, chưa có bài và tải lỗi. Báo số lần nộp thiếu thời gian hợp lệ để người dùng biết vì sao chúng không xuất hiện trên lịch.
 
 ## Nguyễn Bảo An · Tạo lab và làm bài
 

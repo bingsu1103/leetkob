@@ -39,7 +39,7 @@ import { WorkspaceShell } from "./WorkspaceShell.js";
 
 // Preserve the dashboard fallback for legacy links with undecodable IDs.
 function isDashboardFallback(path: string, role: Session["role"]) {
-  if (path === "#/new" && role === "student") return true;
+  if (path === "#/new" && role !== "ta") return true;
   if (!/^#\/(labs|classes)\//.test(path)) return false;
   try {
     decodeURIComponent(path);
