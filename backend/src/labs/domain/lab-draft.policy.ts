@@ -1,3 +1,4 @@
+import { parseClassification } from "./lab-classification.policy.js";
 import type { Constraint } from "../../constraints/domain/constraint.model.js";
 import type { JudgeCase } from "../../judging/domain/judge.model.js";
 import type { DraftDefinition } from "./lab-catalog.model.js";
@@ -69,7 +70,10 @@ export function parseDraft(value: unknown): DraftDefinition | undefined {
   )
     return undefined;
 
+  const classification = parseClassification(value);
+  if (!classification) return undefined;
   return {
+    ...classification,
     title: value.title,
     statement: value.statement,
     deadline,

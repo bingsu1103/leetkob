@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useLayoutEffect, useRef } from "react";
 
 import { errorMessage, listNotifications, readLab, type Lab } from "./api.js";
 import { AccountManagementPage } from "./AccountManagementPage.js";
@@ -7,7 +7,7 @@ import { CalendarPage } from "./CalendarPage.js";
 import { ClassDetailPage } from "./ClassDetailPage.js";
 import { ClassManagementPage } from "./ClassManagementPage.js";
 import { ClassLabsPage } from "./ClassLabsPage.js";
-import { CreateLabPage } from "./CreateLabPage.js";
+import { CreateLabPage, confirmDiscard } from "./CreateLabPage.js";
 import { EvaluationReportPage } from "./EvaluationReportPage.js";
 import { GradingMetricsPage } from "./GradingMetricsPage.js";
 import { HomePage } from "./HomePage.js";
@@ -29,12 +29,6 @@ import { StudentDashboard } from "./StudentDashboard.js";
 import { TaDashboard } from "./TaDashboard.js";
 import { ErrorText } from "./ui.js";
 import { WorkspaceShell } from "./WorkspaceShell.js";
-
-// Hash routes keep page paths apart from the API paths on the same origin.
-function subscribe(listener: () => void) {
-  addEventListener("hashchange", listener);
-  return () => removeEventListener("hashchange", listener);
-}
 
 function labIdOf(hash: string): string | undefined {
   const encoded = /^#\/labs\/([^/?]+)(?:\?.*)?$/.exec(hash)?.[1];
@@ -151,7 +145,23 @@ function Workspace({
   session: Session;
   signOut: () => void;
 }) {
-  const hash = useSyncExternalStore(subscribe, () => location.hash);
+  const dirtyRef = useRef(false);
+  // Keep rendering the accepted route until hash navigation (including Back) is confirmed.
+  const [hash, setHash] = useState(() => location.hash);
+  useLayoutEffect(() => {
+    let length = history.length;
+    function navigate() {
+      const addedEntry = history.length > length;
+      length = history.length;
+      if (location.hash === hash) return;
+      if (confirmDiscard(dirtyRef.current)) setHash(location.hash);
+      // Undo a new link, or restore the form after Back without overwriting its destination.
+      else if (addedEntry) history.back();
+      else history.pushState(null, "", hash);
+    }
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, [hash]);
   const [unreadCount, setUnreadCount] = useState(0);
   const inInbox = hash === "#/notifications";
   useEffect(() => {
@@ -186,7 +196,9 @@ function Workspace({
       session={session}
       hash={hash}
       classId={route?.id}
-      signOut={signOut}
+      signOut={() => {
+        if (confirmDiscard(dirtyRef.current)) signOut();
+      }}
       unreadCount={unreadCount}
     >
       {historyLab && session.role === "student" ? (
@@ -220,7 +232,8 @@ function Workspace({
       ) : (route?.page === "new" || route?.draftId || hash === "#/new") &&
         session.role === "ta" ? (
         <CreateLabPage
-          key={route?.draftId ?? route?.id ?? "legacy"}
+          key={hash}
+          dirtyRef={dirtyRef}
           session={session}
           initialClassId={route?.id}
           draftId={route?.draftId}

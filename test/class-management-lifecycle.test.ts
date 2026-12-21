@@ -603,6 +603,7 @@ describe("class lifecycle", () => {
     );
     expect((await app.inject({ url, headers: ta })).json()).toEqual({
       items: [],
+      availableTopics: [],
       nextCursor: null,
     });
   });

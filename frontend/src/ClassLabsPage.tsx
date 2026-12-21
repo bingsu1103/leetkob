@@ -6,8 +6,10 @@ import {
   readClass,
   type ClassSummary,
   type LabSummary,
-  type Page,
+  type LabPage,
+  type DifficultyGroup,
 } from "./api.js";
+import { LabMetadata, difficultyNames, levels } from "./LabMetadata.js";
 import type { Session } from "./session.js";
 import { ErrorText, formatTime, Title } from "./ui.js";
 
@@ -18,6 +20,40 @@ const labels = {
   published: "Đã công bố điểm",
 };
 
+const groups: readonly DifficultyGroup[] = [...levels, "unclassified"];
+
+function ClassProgress({
+  progress,
+}: {
+  progress: NonNullable<LabPage["progress"]>;
+}) {
+  return (
+    <div className="class-progress">
+      <h2>Số bài đạt AC trong lớp</h2>
+      <ul>
+        {groups.map((group) => {
+          const { ac, total } = progress[group];
+          return (
+            <li key={group} className={group}>
+              <div>
+                <span>{difficultyNames[group]}</span>{" "}
+                <strong>
+                  {ac}/{total}
+                </strong>
+              </div>
+              <progress
+                aria-label={difficultyNames[group]}
+                max={total || 1}
+                value={ac}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export function ClassLabsPage({
   classId,
   session,
@@ -26,7 +62,10 @@ export function ClassLabsPage({
   session: Session;
 }) {
   const [entry, setEntry] = useState<ClassSummary>();
-  const [result, setResult] = useState<Page<LabSummary>>();
+  const [result, setResult] = useState<LabPage>();
+  const [loading, setLoading] = useState(true);
+  const [difficulty, setDifficulty] = useState<DifficultyGroup | "">("");
+  const [topic, setTopic] = useState("");
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [status, setStatus] = useState<LabSummary["status"] | "">("");
@@ -37,17 +76,21 @@ export function ClassLabsPage({
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
+    setProblem("");
     void Promise.all([
       readClass(session.token, classId, controller.signal),
       listLabs(
         session.token,
         classId,
         {
-          q: term,
+          ...(term ? { q: term } : {}),
+          ...(difficulty ? { difficulty } : {}),
+          ...(topic ? { topic } : {}),
           ...(status ? { status } : {}),
           ...(cursor ? { cursor } : {}),
           ...(due
-            ? { dueBefore: new Date(due + "T23:59:59").toISOString() }
+            ? { dueBefore: new Date(due + "T23:59:59.999").toISOString() }
             : {}),
         },
         controller.signal,
@@ -55,16 +98,29 @@ export function ClassLabsPage({
     ]).then(
       ([nextClass, next]) => {
         if (controller.signal.aborted) return;
+        setLoading(false);
         setEntry(nextClass);
         setResult(next);
         setProblem("");
       },
       (failure: unknown) => {
-        if (!controller.signal.aborted) setProblem(errorMessage(failure));
+        if (controller.signal.aborted) return;
+        setLoading(false);
+        setProblem(errorMessage(failure));
       },
     );
     return () => controller.abort();
-  }, [classId, session.token, term, status, due, cursor, retry]);
+  }, [
+    classId,
+    session.token,
+    term,
+    status,
+    due,
+    difficulty,
+    topic,
+    cursor,
+    retry,
+  ]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,7 +129,7 @@ export function ClassLabsPage({
   }
 
   return (
-    <main className="narrow stack">
+    <main className="lab-catalog stack">
       <Title>{entry ? entry.name + " · Labs" : "Danh sách lab"}</Title>
       <div className="actions">
         <a href={`#/classes/${encodeURIComponent(classId)}`}>Về lớp</a>
@@ -91,6 +147,9 @@ export function ClassLabsPage({
           </a>
         )}
       </div>
+      {session.role === "student" && result?.progress && (
+        <ClassProgress progress={result.progress} />
+      )}
       <form className="stack" onSubmit={search}>
         <label htmlFor="search-lab">Tìm theo tiêu đề</label>
         <div className="go">
@@ -102,48 +161,104 @@ export function ClassLabsPage({
           />
           <button>Tìm</button>
         </div>
-      </form>
-      <div className="actions">
-        <label>
-          Trạng thái{" "}
-          <select
-            value={status}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (
-                value === "" ||
-                value === "draft" ||
-                value === "open" ||
-                value === "closed" ||
-                value === "published"
-              ) {
+        <div className="catalog-filters">
+          <label>
+            Độ khó
+            <select
+              value={difficulty}
+              onChange={(event) => {
                 setCursor(null);
-                setStatus(value);
-              }
-            }}
-          >
-            <option value="">Tất cả</option>
-            {Object.entries(labels)
-              .filter(([value]) => value !== "draft" || session.role === "ta")
-              .map(([value, name]) => (
-                <option key={value} value={value}>
+                setDifficulty(
+                  groups.find((group) => group === event.target.value) ?? "",
+                );
+              }}
+            >
+              <option value="">Tất cả</option>
+              {groups.map((group) => (
+                <option key={group} value={group}>
+                  {difficultyNames[group]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Chủ đề
+            <select
+              value={topic}
+              onChange={(event) => {
+                setCursor(null);
+                setTopic(event.target.value);
+              }}
+            >
+              <option value="">Tất cả</option>
+              {topic && !result?.availableTopics?.includes(topic) && (
+                <option value={topic}>{topic}</option>
+              )}
+              {result?.availableTopics?.map((name) => (
+                <option key={name} value={name}>
                   {name}
                 </option>
               ))}
-          </select>
-        </label>
-        <label>
-          Hạn trước{" "}
-          <input
-            type="date"
-            value={due}
-            onChange={(event) => {
+            </select>
+          </label>
+          <label>
+            Trạng thái{" "}
+            <select
+              value={status}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (
+                  value === "" ||
+                  value === "draft" ||
+                  value === "open" ||
+                  value === "closed" ||
+                  value === "published"
+                ) {
+                  setCursor(null);
+                  setStatus(value);
+                }
+              }}
+            >
+              <option value="">Tất cả</option>
+              {Object.entries(labels)
+                .filter(([value]) => value !== "draft" || session.role === "ta")
+                .map(([value, name]) => (
+                  <option key={value} value={value}>
+                    {name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Hạn trước{" "}
+            <input
+              type="date"
+              value={due}
+              onChange={(event) => {
+                setCursor(null);
+                setDue(event.target.value);
+              }}
+            />
+          </label>
+        </div>
+        {(q || term || difficulty || topic || status || due) && (
+          <button
+            type="button"
+            className="plain clear-filters"
+            onClick={() => {
+              setQ("");
+              setTerm("");
+              setDifficulty("");
+              setTopic("");
+              setStatus("");
+              setDue("");
               setCursor(null);
-              setDue(event.target.value);
             }}
-          />
-        </label>
-      </div>
+          >
+            Xóa bộ lọc
+          </button>
+        )}
+      </form>
       {problem && (
         <>
           <ErrorText>{problem}</ErrorText>
@@ -155,9 +270,11 @@ export function ClassLabsPage({
           </button>
         </>
       )}
-      {!result && !problem && <p role="status">Đang tải lab…</p>}
-      {result?.items.length === 0 && <p>Chưa có lab phù hợp.</p>}
-      {result && result.items.length > 0 && (
+      {loading && <p role="status">Đang tải lab…</p>}
+      {!loading && !problem && result?.items.length === 0 && (
+        <p>Chưa có lab phù hợp.</p>
+      )}
+      {!loading && !problem && result && result.items.length > 0 && (
         <table className="data-table">
           <thead>
             <tr>
@@ -183,6 +300,7 @@ export function ClassLabsPage({
                       {lab.title || "Bản nháp chưa đặt tên"}
                     </a>
                   )}
+                  <LabMetadata lab={lab} />
                 </td>
                 <td>{lab.deadline ? formatTime(lab.deadline) : "Chưa đặt"}</td>
                 <td>{labels[lab.status]}</td>
@@ -191,7 +309,7 @@ export function ClassLabsPage({
           </tbody>
         </table>
       )}
-      {result?.nextCursor && (
+      {!loading && !problem && result?.nextCursor && (
         <button className="plain" onClick={() => setCursor(result.nextCursor)}>
           Trang tiếp
         </button>

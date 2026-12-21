@@ -15,7 +15,8 @@ and up to 12
 `deduction` from 0 to 10. Optional `outputComparison` defaults to
 `exact`. Use `ignore-trailing-whitespace` to ignore spaces and tabs at line
 ends while preserving line breaks and internal whitespace. The policy is
-snapshotted with the tests. The JSON request body limit is 20 MiB. The API
+snapshotted with the tests. The optional [classification fields](classes-and-authoring.md#classification-and-drafts)
+`difficulty` and `topics` are independent of judging. The JSON request body limit is 20 MiB. The API
 returns `201` with `id`, `title`, and
 `deadline`. Its `Location` points to the lab. Invalid definitions return
 `400`; a class outside the TA's assignments returns `404`. The caller's
@@ -25,7 +26,7 @@ and further labs return `429` with type `lab-limit`.
 
 `GET /labs/{labId}` is available to a TA assigned to the class and students
 enrolled in it. The projection contains `id`, `title`, `statement`,
-`deadline`, `constraints`, and `publishedAt`. The judge tests stay private.
+`deadline`, `constraints`, and `publishedAt`, plus `difficulty` and `topics` when set. The judge tests stay private.
 
 ## TA review
 

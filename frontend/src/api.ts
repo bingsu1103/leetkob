@@ -148,7 +148,13 @@ export interface Constraint {
   deduction: number;
 }
 
-export interface Lab {
+export type Difficulty = "easy" | "medium" | "hard";
+export type DifficultyGroup = Difficulty | "unclassified";
+export interface LabMetadata {
+  difficulty?: Difficulty | undefined;
+  topics?: string[] | undefined;
+}
+export interface Lab extends LabMetadata {
   id: string;
   title: string;
   statement: string;
@@ -157,7 +163,7 @@ export interface Lab {
   publishedAt: string | null;
 }
 
-export interface NewLab {
+export interface NewLab extends LabMetadata {
   title: string;
   statement: string;
   deadline: string;
@@ -663,7 +669,7 @@ export interface LabDraft {
   openedLabId: string | null;
 }
 
-export interface LabSummary {
+export interface LabSummary extends LabMetadata {
   id: string;
   classId: string;
   title: string;
@@ -678,7 +684,14 @@ export interface LabTemplate {
   definition: NewLab;
 }
 
+export interface LabPage extends Page<LabSummary> {
+  availableTopics?: string[];
+  progress?: Record<DifficultyGroup, { ac: number; total: number }>;
+}
+
 type LabQuery = Partial<{
+  difficulty: DifficultyGroup;
+  topic: string;
   q: string;
   status: LabSummary["status"];
   dueBefore: string;
@@ -693,7 +706,7 @@ export function listLabs(
 ) {
   const query = new URLSearchParams(filters);
   const base = classId ? `/classes/${id(classId)}/labs` : "/me/labs";
-  return request<Page<LabSummary>>(
+  return request<LabPage>(
     `${base}${query.size ? "?" + query.toString() : ""}`,
     token,
     { signal },

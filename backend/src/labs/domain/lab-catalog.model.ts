@@ -1,7 +1,8 @@
 import type { Constraint } from "../../constraints/domain/constraint.model.js";
 import type { JudgeCase } from "../../judging/domain/judge.model.js";
+import type { LabClassification } from "./lab-classification.policy.js";
 
-export interface DraftDefinition {
+export interface DraftDefinition extends LabClassification {
   title: string;
   statement: string;
   deadline: string;
@@ -20,7 +21,7 @@ export interface LabDraft {
 
 export type LabStatus = "draft" | "open" | "closed" | "published";
 
-export interface LabSummary {
+export interface LabSummary extends LabClassification {
   id: string;
   classId: string;
   title: string;

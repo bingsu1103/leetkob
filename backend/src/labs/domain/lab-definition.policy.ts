@@ -1,9 +1,13 @@
+import {
+  type LabClassification,
+  parseClassification,
+} from "./lab-classification.policy.js";
 import type { Constraint } from "../../constraints/domain/constraint.model.js";
 import type { JudgeCase } from "../../judging/domain/judge.model.js";
 
 export const MAX_LABS_PER_CLASS = 200;
 
-interface LabDefinition {
+interface LabDefinition extends LabClassification {
   title: string;
   statement: string;
   deadline: Date;
@@ -60,7 +64,7 @@ export function parseLabDefinition(value: unknown): LabDefinition | undefined {
     !hasKeys(
       value,
       ["title", "statement", "deadline", "tests", "constraints"],
-      ["outputComparison"],
+      ["outputComparison", "difficulty", "topics"],
     )
   ) {
     return undefined;
@@ -98,7 +102,10 @@ export function parseLabDefinition(value: unknown): LabDefinition | undefined {
   ) {
     return undefined;
   }
+  const classification = parseClassification(value);
+  if (!classification) return undefined;
   return {
+    ...classification,
     title: title.trim(),
     statement,
     deadline: parsed,

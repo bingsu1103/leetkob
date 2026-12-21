@@ -304,7 +304,17 @@ describe("lab catalog and template lifecycle", () => {
           headers: student,
         })
       ).json(),
-    ).toEqual({ items: [], nextCursor: null });
+    ).toEqual({
+      items: [],
+      nextCursor: null,
+      availableTopics: [],
+      progress: {
+        easy: { ac: 0, total: 0 },
+        medium: { ac: 0, total: 0 },
+        hard: { ac: 0, total: 0 },
+        unclassified: { ac: 0, total: 2 },
+      },
+    });
     expect(
       (
         await app.inject({
@@ -494,4 +504,153 @@ describe("lab catalog and template lifecycle", () => {
       (await app.inject({ url: `/lab-drafts/${id}`, headers: ta })).json(),
     ).toMatchObject({ id, version: 3, openedLabId: null });
   });
+});
+
+it("keeps normalized classification through preview, open, detail and templates", async () => {
+  const metadata = { difficulty: "hard", topics: ["Đồ thị", "DP"] };
+  const draft = await app.inject({
+    url: "/classes/origin/lab-drafts",
+    method: "POST",
+    headers: ta,
+    payload: {
+      definition: {
+        ...definition,
+        difficulty: "hard",
+        topics: ["  Đồ   thị ", "đồ thị", "", "DP"],
+      },
+    },
+  });
+  expect(draft.json()).toMatchObject({ definition: metadata });
+  const url = "/lab-drafts/" + draft.json<{ id: string }>().id;
+  for (const headers of [student, peer, admin]) {
+    problem(
+      await app.inject({ url: url + "/student-preview", headers }),
+      404,
+      "draft-not-found",
+    );
+  }
+  expect(
+    (await app.inject({ url: url + "/student-preview", headers: ta })).json(),
+  ).toMatchObject(metadata);
+  expect(
+    (
+      await app.inject({ url: "/classes/origin/labs", headers: student })
+    ).json(),
+  ).toMatchObject({ availableTopics: [] });
+  expect(
+    (
+      await app.inject({ url: "/classes/origin/labs?topic=dp", headers: ta })
+    ).json(),
+  ).toMatchObject({
+    items: [metadata],
+    availableTopics: metadata.topics,
+  });
+  const opened = await app.inject({
+    url: url + "/open",
+    headers: ta,
+    method: "POST",
+    payload: { expectedVersion: 1 },
+  });
+  const labId = opened.json<{ id: string }>().id;
+  expect(
+    (await app.inject({ url: "/labs/" + labId, headers: student })).json(),
+  ).toMatchObject(metadata);
+  expect(
+    (
+      await app.inject({
+        url: "/lab-templates",
+        headers: ta,
+        method: "POST",
+        payload: { labId },
+      })
+    ).json(),
+  ).toMatchObject({ definition: metadata });
+});
+
+it("filters before paging and reports whole-class progress using only the student's last receipt", async () => {
+  for (let i = 0; i < 26; i++)
+    seedLab("old" + i, "origin", "Echo", "2026-12-09T00:00:00.000Z");
+  seedLab("other", "destination", "Echo", definition.deadline);
+  const url = "/classes/origin/labs";
+  const metadata = { difficulty: "easy", topics: ["Đồ thị"] };
+  const created = await app.inject({
+    url,
+    headers: ta,
+    method: "POST",
+    payload: { ...definition, ...metadata },
+  });
+  expect(created.statusCode).toBe(201);
+  const { id } = created.json<{ id: string }>();
+  const list = async (query: string) =>
+    (await app.inject({ url: url + "?" + query, headers: student })).json();
+  const judge = (verdict: "AC" | "WA") => {
+    const claim = queue.claim(now.getTime(), 60000);
+    if (!claim) throw new Error("Missing claim");
+    expect(queue.complete(claim, { verdict, tests: [{ verdict }] })).toBe(true);
+  };
+  queue.enqueue(id, "synthetic-student", "first", "int main(){}", []);
+  judge("AC");
+  const progress = {
+    easy: { ac: 1, total: 1 },
+    medium: { ac: 0, total: 0 },
+    hard: { ac: 0, total: 0 },
+    unclassified: { ac: 0, total: 26 },
+  };
+  expect(
+    await list(
+      "difficulty=easy&topic=ĐỒ%20%20THỊ&q=sample&status=open&dueBefore=2026-12-10",
+    ),
+  ).toMatchObject({ items: [{ id, ...metadata }], nextCursor: null, progress });
+  expect(await list("topic=DP")).toEqual({
+    items: [],
+    nextCursor: null,
+    availableTopics: metadata.topics,
+    progress,
+  });
+  expect(await list("difficulty=unclassified")).toMatchObject({
+    progress,
+    nextCursor: "2026-12-09T00:00:00.000Z:old8",
+  });
+  queue.enqueue(id, "synthetic-student", "second", "int main(){}", []);
+  expect(await list("")).toMatchObject({
+    progress: { easy: { ac: 0, total: 1 } },
+  });
+  judge("WA");
+  expect(await list("")).toMatchObject({
+    progress: { easy: { ac: 0, total: 1 } },
+  });
+});
+
+it("rejects invalid classification in definitions and filters", async () => {
+  for (const metadata of [
+    { difficulty: "unclassified" },
+    { topics: "math" },
+    { topics: [2] },
+    { topics: ["a".repeat(201)] },
+  ]) {
+    const body = { ...definition, ...metadata };
+    for (const [suffix, payload] of [
+      ["labs", body],
+      ["lab-drafts", { definition: body }],
+    ] as const)
+      problem(
+        await app.inject({
+          url: "/classes/origin/" + suffix,
+          headers: ta,
+          method: "POST",
+          payload,
+        }),
+        400,
+        "invalid-lab",
+      );
+  }
+  for (const query of ["difficulty=unknown", "topic=a&topic=b"])
+    problem(
+      await app.inject({
+        url: "/classes/origin/labs?" + query,
+        headers: student,
+      }),
+      400,
+      "invalid-lab",
+    );
 });

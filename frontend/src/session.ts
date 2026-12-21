@@ -12,12 +12,14 @@ export interface Session {
   role: keyof typeof roleLabels;
   label: string;
   accountId?: string;
+  expiresAt?: string;
 }
 
 export function profileSession(profile: SessionProfile): Session {
   return {
     token: `account:${profile.id}`,
     accountId: profile.id,
+    expiresAt: profile.expiresAt,
     role: profile.role,
     label: `${roleLabels[profile.role]} ${profile.displayName}`,
   };
@@ -52,7 +54,7 @@ export function loadSession() {
 }
 
 export function saveSession(session: Session | undefined) {
-  if (!session) forgetUnresolved();
+  clearPreviousWork(session);
   attempt(() =>
     session?.token && !session.accountId
       ? sessionStorage.setItem(TOKEN_KEY, session.token)
@@ -104,18 +106,78 @@ export const rememberAttempt = (token: string, lab: string, id: string) =>
 const unresolved = new Map<string, Record<string, string>>();
 const KEYS_PREFIX = "leetkob:keys:";
 
-// Pending retries hold source code, which must not outlive the sign-in.
-function forgetUnresolved() {
-  for (const name of unresolved.keys())
-    attempt(() => sessionStorage.removeItem(name));
-  unresolved.clear();
+const DRAFT_PREFIX = "leetkob:draft:";
+let revision = 0;
+
+function workOwner(session: Session | string) {
+  if (typeof session === "string") return scope(session);
+  return session.accountId
+    ? JSON.stringify([session.accountId, session.expiresAt])
+    : scope(session.token);
+}
+function draftPrefix(session: Session) {
+  return DRAFT_PREFIX + workOwner(session) + ":";
+}
+
+// Pending retries and drafts hold source and must not outlive the sign-in.
+function clearPreviousWork(session: Session | undefined) {
+  revision++;
+  const drafts = session && draftPrefix(session);
+  const keys = session && keysName(session, "");
+  const obsolete = (name: string) =>
+    (name.startsWith(KEYS_PREFIX) && (!keys || !name.startsWith(keys))) ||
+    (name.startsWith(DRAFT_PREFIX) && (!drafts || !name.startsWith(drafts)));
+  for (const name of unresolved.keys()) {
+    if (obsolete(name)) {
+      unresolved.delete(name);
+      attempt(() => sessionStorage.removeItem(name));
+    }
+  }
   attempt(() => {
     for (const name of Object.keys(sessionStorage))
-      if (name.startsWith(KEYS_PREFIX)) sessionStorage.removeItem(name);
+      if (obsolete(name)) sessionStorage.removeItem(name);
   });
 }
-const keysName = (token: string, lab: string) =>
-  `${KEYS_PREFIX}${scope(token)}:${lab}`;
+
+export function openDraft(session: Session, lab: string) {
+  const name = draftPrefix(session) + lab;
+  // Logout can run before React flushes the editor's unmount cleanup.
+  const opened = revision;
+  const initial = attempt(() => {
+    const raw = sessionStorage.getItem(name);
+    if (raw === null) return { source: "", savedAt: "" };
+    const data: unknown = JSON.parse(raw);
+    if (
+      data &&
+      typeof data === "object" &&
+      "source" in data &&
+      typeof data.source === "string" &&
+      "savedAt" in data &&
+      typeof data.savedAt === "string" &&
+      Number.isFinite(Date.parse(data.savedAt))
+    )
+      return { source: data.source, savedAt: data.savedAt };
+    return undefined;
+  });
+  return {
+    initial,
+    save(source: string) {
+      if (opened !== revision) return;
+      const result = attempt(() => {
+        const savedAt = source ? new Date().toISOString() : "";
+        if (source)
+          sessionStorage.setItem(name, JSON.stringify({ source, savedAt }));
+        else sessionStorage.removeItem(name);
+        return savedAt;
+      });
+      if (result === undefined) attempt(() => sessionStorage.removeItem(name));
+      return result;
+    },
+  };
+}
+
+const keysName = (session: Session | string, lab: string) =>
+  `${KEYS_PREFIX}${workOwner(session)}:${lab}`;
 
 function readKeys(name: string): Record<string, string> {
   const current = unresolved.get(name);
@@ -133,8 +195,12 @@ function writeKeys(name: string, keys: Record<string, string>) {
   attempt(() => sessionStorage.setItem(name, JSON.stringify(keys)));
 }
 
-export function submissionKey(token: string, lab: string, source: string) {
-  const name = keysName(token, lab);
+export function submissionKey(
+  session: Session | string,
+  lab: string,
+  source: string,
+) {
+  const name = keysName(session, lab);
   const keys = readKeys(name);
   const key =
     keys[source] ??
@@ -145,8 +211,12 @@ export function submissionKey(token: string, lab: string, source: string) {
   return key;
 }
 
-export function resolveSubmission(token: string, lab: string, source: string) {
-  const name = keysName(token, lab);
+export function resolveSubmission(
+  session: Session | string,
+  lab: string,
+  source: string,
+) {
+  const name = keysName(session, lab);
   writeKeys(
     name,
     Object.fromEntries(
