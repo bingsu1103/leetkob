@@ -69,7 +69,13 @@ export interface OperationsMetrics {
     accepted: number;
     students: number;
     final: number;
+    duplicateSubmissions: number;
     duplicateFinals: number;
+    reclaims: number;
+    firstAcceptedAt: string;
+    lastAcceptedAt: string;
+    lastCompletedAt: string | null;
+    drainMs: number | null;
     modelSubmissions: number;
     modelCalls: number;
     runCostUsd: number;

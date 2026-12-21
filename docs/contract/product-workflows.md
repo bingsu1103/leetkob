@@ -59,8 +59,11 @@ nothing.
   It returns request totals per minute, judging and model latency, model
   errors, timeouts, tokens and cost, the unsure rate, and one `labs` row per
   lab. A `labs` row covers the submissions accepted in the range: `accepted`,
-  `students`, `final`, `duplicateFinals`, `modelSubmissions`, `modelCalls`,
-  and `runCostUsd`. Its `spent`, `reserved`, and `cap` cover the whole lab.
+  `students`, `final`, `duplicateSubmissions` (rows beyond one per student),
+  `duplicateFinals` (completions beyond one per row), `reclaims`,
+  `firstAcceptedAt`, `lastAcceptedAt`, `lastCompletedAt`, `drainMs` (null
+  until every row is final), `modelSubmissions`, `modelCalls`, and
+  `runCostUsd`. Its `spent`, `reserved`, and `cap` cover the whole lab.
 - `/ops/alerts` returns the current SLO cohort and the 20 latest alerts with
   `firedAt`, `resolvedAt`, counts, and up to 20 missed trace IDs.
 - `/ops/events?traceId={submissionId}` returns the steps of one submission.

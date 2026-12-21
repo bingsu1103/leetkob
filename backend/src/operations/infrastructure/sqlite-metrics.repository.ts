@@ -10,6 +10,14 @@ interface LabRow {
   accepted: number;
   students: number;
   final: number;
+  firstAccepted: number;
+  lastAccepted: number;
+}
+
+interface LabEventRow {
+  labId: string;
+  reclaims: number;
+  lastCompletedAt: string | null;
 }
 
 interface LabModelRow {
@@ -202,20 +210,45 @@ export class SqliteMetricsRepository {
         to,
       ).map((row) => [row.labId, row]),
     );
+    const events = new Map(
+      this.all<LabEventRow>(
+        `
+        SELECT s.lab_id AS labId,
+          COUNT(CASE WHEN e.kind = 'judge.reclaimed' THEN 1 END) AS reclaims,
+          MAX(CASE WHEN e.kind = 'judge.completed' THEN e.occurred_at END) AS lastCompletedAt
+        FROM submissions s JOIN operations_events e ON e.trace_id = s.id
+        WHERE ${cohort} GROUP BY s.lab_id
+      `,
+        from,
+        to,
+      ).map((row) => [row.labId, row]),
+    );
     return this.all<LabRow>(
       `
       SELECT s.lab_id AS labId, COUNT(*) AS accepted,
-        COUNT(DISTINCT s.student_id) AS students, COUNT(s.result) AS final
+        COUNT(DISTINCT s.student_id) AS students, COUNT(s.result) AS final,
+        MIN(s.submitted_at) AS firstAccepted, MAX(s.submitted_at) AS lastAccepted
       FROM submissions s WHERE ${cohort} GROUP BY s.lab_id ORDER BY s.lab_id
     `,
       from,
       to,
-    ).map((lab) => {
+    ).map(({ firstAccepted, lastAccepted, ...lab }) => {
       const calls = model.get(lab.labId);
+      const { reclaims = 0, lastCompletedAt = null } =
+        events.get(lab.labId) ?? {};
       const { spent, reserved, cap } = this.budget(lab.labId);
       return {
         ...lab,
+        duplicateSubmissions: lab.accepted - lab.students,
         duplicateFinals: duplicates.get(lab.labId) ?? 0,
+        reclaims,
+        firstAcceptedAt: new Date(firstAccepted).toISOString(),
+        lastAcceptedAt: new Date(lastAccepted).toISOString(),
+        lastCompletedAt,
+        drainMs:
+          lab.final === lab.accepted && lastCompletedAt !== null
+            ? Date.parse(lastCompletedAt) - firstAccepted
+            : null,
         modelSubmissions: calls?.modelSubmissions ?? 0,
         modelCalls: calls?.modelCalls ?? 0,
         runCostUsd: calls?.runCostUsd ?? 0,

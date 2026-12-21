@@ -228,7 +228,7 @@ describe("operations metrics", () => {
       enqueue("student-1", "a", 50_000),
       enqueue("student-2", "a", 45_000),
     ];
-    for (const _ of ids) {
+    for (let judged = 0; judged < ids.length; judged += 1) {
       const claim = queue.claim(instant, 1000);
       if (!claim) throw new Error("Fixture job did not queue");
       queue.complete(claim, { verdict: "AC", tests: [] });

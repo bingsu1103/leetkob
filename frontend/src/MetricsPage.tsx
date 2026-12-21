@@ -154,7 +154,9 @@ function Labs({ data }: { data: OperationsMetrics["labs"] }) {
                 <th>Lab</th>
                 <th>Nhận / SV</th>
                 <th>Có kết quả</th>
-                <th>Trùng kết quả</th>
+                <th>Trùng bài / kết quả</th>
+                <th>Reclaim</th>
+                <th>Cạn hàng đợi</th>
                 <th>Bài qua model</th>
                 <th>Chi phí lần chạy</th>
                 <th>Tổng đã chi / giữ chỗ / giới hạn</th>
@@ -168,7 +170,13 @@ function Labs({ data }: { data: OperationsMetrics["labs"] }) {
                     {lab.accepted} / {lab.students}
                   </td>
                   <td>{lab.final}</td>
-                  <td>{lab.duplicateFinals}</td>
+                  <td>
+                    {lab.duplicateSubmissions} / {lab.duplicateFinals}
+                  </td>
+                  <td>{lab.reclaims}</td>
+                  <td>
+                    {lab.drainMs === null ? "Chưa xong" : waited(lab.drainMs)}
+                  </td>
                   <td>
                     {lab.modelSubmissions} ({lab.modelCalls} lượt)
                   </td>

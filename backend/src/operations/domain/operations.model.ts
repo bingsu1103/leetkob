@@ -63,7 +63,15 @@ export interface OperationsMetrics {
     accepted: number;
     students: number;
     final: number;
+    // Rows beyond one per student, and completions beyond one per row.
+    duplicateSubmissions: number;
     duplicateFinals: number;
+    reclaims: number;
+    firstAcceptedAt: string;
+    lastAcceptedAt: string;
+    lastCompletedAt: string | null;
+    // Null until every accepted submission has a final result.
+    drainMs: number | null;
     modelSubmissions: number;
     modelCalls: number;
     runCostUsd: number;

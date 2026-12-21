@@ -49,7 +49,13 @@ const metrics = {
       accepted: 80,
       students: 80,
       final: 79,
+      duplicateSubmissions: 1,
       duplicateFinals: 0,
+      reclaims: 2,
+      firstAcceptedAt: "2026-12-22T11:50:00.000Z",
+      lastAcceptedAt: "2026-12-22T11:50:09.000Z",
+      lastCompletedAt: "2026-12-22T11:52:08.000Z",
+      drainMs: 128_000,
       modelSubmissions: 40,
       modelCalls: 40,
       runCostUsd: 0.08,
@@ -147,6 +153,8 @@ it("shows queue, request, judging, model, spend and alert data together", async 
 
   const lab = screen.getByRole("row", { name: /lab-load/ });
   expect(lab).toHaveTextContent("79");
+  expect(lab).toHaveTextContent("1 / 0");
+  expect(lab).toHaveTextContent("128 giây");
   expect(lab).toHaveTextContent(/0,10\s*USD.*0,50\s*USD/);
   const alert = screen.getByRole("row", { name: /#7/ });
   expect(alert).toHaveTextContent("Đang mở");
