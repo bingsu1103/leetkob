@@ -21,3 +21,14 @@ No live model was called in these checks. Production model name and measured spe
 
 - Tool — Codex inspected the [failed main run](https://github.com/bingsu1103/leetkob/actions/runs/50459932015/job/155696964465). Playwright matched both the preflight warning and the missing acknowledgement after the first open request.
 - Changed — Require the retry instruction in the alert before clicking Open again. The existing warning alone could previously satisfy the assertion before the request finished. Keep the visibility, retry and no-extra-write checks.
+
+## PA5 C2 and C4 · Nguyễn Bảo An
+
+Codex with Superpowers, 21 December 2026. Work on `feat/pa5-product-load`.
+
+- Changed — The HTTP acceptance test covers two students, publication, ownership, two appeal decisions and the revised grade. Playwright initially failed to find the TA identifier because the detail screen omitted the API's decision author and time. The UI now displays both and the browser test checks them in both roles. All seven browser journeys passed sequentially after one parallel run timed out while closing a browser context.
+- Rejected — Reopening a rejected appeal would conflict with [FAQ-14](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-14). The test checks the identical retry, the 409 for a changed reason and acceptance of a different deduction. The first comparison assumed deduction order. The HTTP response exposed that assumption, so the test checks the count and each constraint with its amount.
+- Changed — A separate operator command provisions synthetic accounts and an echo lab. The API test authenticates all 80 and reads the same lab. The Docker client shares the earlier drill's program and receipt validation, signs in ahead of the burst, retains keys on 429 and observes verdicts over HTTP. Offline tests cover duplicate identities, invalid origins, throttling, malformed verdicts, timeouts and 5xx.
+- Rejected — Local bearer tokens and direct SQLite polling would give the marking client capabilities unavailable on HTTPS. The client image contains only the HTTP implementation. Operator-side counts are reconciled separately in the [run record](load/RESULT.md). No live model calls or public load were made.
+- Changed after verification — The review workspace timed out under parallel load. A second full run exposed a focus race at the existing assertion in `frontend/test/review-workspace.test.tsx`. React had mounted the next heading but the document body still had focus. The sheet now sets focus in a layout effect before paint. The test and its timeout are unchanged.
+- Measured — Two local runs produced 160 distinct receipt IDs and 160 AC results. The Docker client run used two workers and drained in 128.234 seconds compared with 180.193 seconds for the one-worker baseline. The [record](load/RESULT.md) distinguishes the client transports and contains the dashboard image. Neither run verifies the public deployment.

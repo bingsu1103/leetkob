@@ -51,7 +51,16 @@ Compare the version with the previous SHA if supported. On a legacy release veri
 
 ## Walkthrough and FAQ
 
-Follow the [six-step acceptance plan](docs/PA5-PLAN.md). Confirm the product owners' FAQ entries on pre-publication visibility and reopening before sign-off. No official FAQ links or post-tag video have been supplied yet. Reserve a stable recording link before tagging, then record the public deployment continuously for at most ten minutes after tagging.
+Record the tagged HTTPS site in one take under ten minutes. Verify the release first, prepare separate signed-in browser profiles for the TA and two marking students, and hide all login information. Use a fresh lab with a deadline about three minutes after opening. Keep the clock visible. Avoid cuts, clock changes and direct database edits.
+
+1. **0–2 min · TA.** In an assigned class create “Sort a pair” with input `2 1` and output `1 2`. Add “Do not call \`std::sort\`.” (2 points) and “Sort in place.” (3 points). Preview, save and open submissions. See [FAQ-01](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-01), [FAQ-06](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-06) and [FAQ-07](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-07).
+2. **2–4 min · Students.** Use the two synthetic programs from the [C2 test](test/pa5-product.test.ts). A sorts the input array with std::sort and B produces no output. Show the two receipts and automatic updates to AC and WA. Show public constraints and deduction amounts, with review decisions still hidden. See [FAQ-02](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-02), [FAQ-03](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-03), [FAQ-04](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-04), [FAQ-05](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-05) and [FAQ-08](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-08).
+3. **4–5 min · Before Publish.** Show that A has no appeal action yet. The HTTP test checks that filing early returns 404 with `appeal-not-found`. After the deadline show that pending reviews still block Publish.
+4. **5–7 min · TA.** Resolve every pending decision. For this synthetic demonstration confirm the call ban and deliberately misclassify the in-place rule for the later correction. Cite the sort line and enter a reason for each. Publish once. See [FAQ-09](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-09), [FAQ-10](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-10) and [FAQ-12](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-12).
+5. **7–8 min · Students.** Show A's 5/10 and both deductions. B cannot appeal A's work. The HTTP test checks the same 404 as an invisible resource. A files two separate appeals within seven days, questioning the ban for a pair and explaining that the original array is sorted in place. See [FAQ-11](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-11) and [FAQ-13](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-13).
+6. **8–9½ min · Decisions.** Reject the first because the ban applies to every size. Show the unchanged grade. [FAQ-14](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-14) forbids student reopening. An identical retry returns the same decision and changed reasons get 409. Accept the second because the input array itself was sorted. Show both decisions, reviewer, time and reasons, then A's revised 8/10 and remaining two-point deduction.
+
+The [browser test](e2e/appeal-journey.spec.ts) verifies automatic verdict updates and the decision audit in both roles. The [authoring test](e2e/lab-authoring.spec.ts) covers draft visibility and opening. The HTTP test uses synthetic judge completions. The public video link is pending deployment of tag `pa5`.
 
 ## Operations and load
 
@@ -59,7 +68,7 @@ The existing operations API includes [/ops/overview](https://leetkob.18-143-117-
 
 Proposed SLO for implementation by Nhật Đạt: at least 95% of accepted submissions reach a stored judge verdict within 60 seconds. Every minute evaluate submissions accepted between 16 minutes and 1 minute ago. Include missing verdicts as misses. Alert below 95% for a nonempty cohort, retain the timestamp, counts and linked trace IDs, and resolve on recovery. Treat an empty cohort as no data. No firing is claimed yet.
 
-Bảo An owns the container command, load/RESULT.md and dashboard capture. The [earlier local drill](docs/operations/load-test.md) used a different setup. The official run requires 80 separate students, sandbox enforcement and public HTTPS.
+Use the [C4 operator and client instructions](load/README.md) and [run record](load/RESULT.md). The [earlier local drill](docs/operations/load-test.md) used a different setup. The official run requires 80 separate students, sandbox enforcement and public HTTPS.
 
 ## Incident
 
