@@ -1,3 +1,16 @@
+# Web · AI log
+
+## Nguyễn Bảo An · WEB-05, WEB-06 and WEB-07
+
+Codex with Superpowers, 21 December 2026.
+
+- Changed — Unified both lab authoring routes and added a confirmation for unsaved changes. Playwright exercised the class picker, cancellation, draft reload, student preview and opening the lab.
+- Changed — Added optional difficulty and topics to the existing lab definition. The API counts each student's latest attempt across the class. Contract tests cover a later non-AC attempt, filters, pagination and draft visibility. React renders a limited Markdown subset with literal HTML.
+- Changed — Added per-tab source drafts, file replacement confirmation and deadline feedback. Component tests caught a late file read after navigation and a stale save during logout. The editor now ignores late reads and invalidates pending writes on session changes.
+- Rejected — Comparing only the account ID on focus missed a replacement session for the same user. Review and regression tests showed old source could survive in pending retries. Session expiry now scopes both drafts and retries. A second regression test keeps a removed topic visible while its filter is still active.
+- Changed after verification — TypeScript caught callers that still pass legacy access tokens to the retry helpers. Both session forms remain supported. The mobile browser check exposed an unreadable hour count for distant deadlines, so the countdown displays whole days separately.
+- Added tests after the first full run passed all cases but missed coverage thresholds. Rendering the whole workspace exposed untested navigation, template and submission paths. The new cases follow both roles through those paths, including failed requests and retries. Coverage thresholds are unchanged.
+
 # PA#5 · AI log
 
 ## PA5 release and incident

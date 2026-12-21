@@ -46,30 +46,30 @@
 
 ### WEB-05 · Chọn lớp và quản lý bản nháp lab
 
-- [ ] Khi trợ giảng chọn “Tạo lab” từ thanh bên, cho chọn lớp phụ trách theo tên và mã lớp. Bỏ lớp demo được điền sẵn.
-- [ ] Khi tạo lab từ một lớp cụ thể, tự chọn lớp đó và mở thẳng biểu mẫu soạn đề.
-- [ ] Hiển thị hướng dẫn liên hệ quản trị viên khi chưa được phân công lớp và nút “Thử lại” khi tải danh sách lỗi.
-- [ ] Cho phép lưu nháp, xem trước và mở nhận bài từ cả hai lối vào. Hiển thị cố định lớp đã chọn khi sửa nháp.
-- [ ] Cảnh báo trước khi rời biểu mẫu có thay đổi chưa lưu. Chỉ cho trợ giảng phụ trách lớp xem và sửa nháp.
+- [x] Khi trợ giảng chọn “Tạo lab” từ thanh bên, cho chọn lớp phụ trách theo tên và mã lớp. Bỏ lớp demo được điền sẵn.
+- [x] Khi tạo lab từ một lớp cụ thể, tự chọn lớp đó và mở thẳng biểu mẫu soạn đề.
+- [x] Hiển thị hướng dẫn liên hệ quản trị viên khi chưa được phân công lớp và nút “Thử lại” khi tải danh sách lỗi.
+- [x] Cho phép lưu nháp, xem trước và mở nhận bài từ cả hai lối vào. Hiển thị cố định lớp đã chọn khi sửa nháp.
+- [x] Cảnh báo trước khi rời biểu mẫu có thay đổi chưa lưu. Chỉ cho trợ giảng phụ trách lớp xem và sửa nháp.
 
 ### WEB-06 · Trình bày đề, phân loại và theo dõi tiến độ theo độ khó
 
-- [ ] Hiển thị Markdown thống nhất ở bản xem trước của trợ giảng và trang làm bài của sinh viên. Hỗ trợ tiêu đề, danh sách, mã trong dòng và khối mã cho ví dụ Input/Output.
-- [ ] Giữ xuống dòng và khoảng trắng của đề văn bản thường. Hiện “Chưa có mô tả đề bài” khi đề trống.
-- [ ] Cho trợ giảng chọn độ khó Easy, Medium hoặc Hard khi soạn hoặc nhập đề. Hiển thị “Chưa phân loại” nếu bỏ trống.
-- [ ] Cho phép gắn nhiều chủ đề cho một lab, tự bỏ khoảng trắng thừa và chủ đề trùng.
-- [ ] Lưu độ khó và chủ đề dưới dạng thông tin tùy chọn của lab, tách khỏi tệp đề gốc và quy tắc chấm điểm.
-- [ ] Cho tìm bài theo tiêu đề và kết hợp bộ lọc độ khó, chủ đề, trạng thái và hạn nộp trong lớp.
-- [ ] Trên danh sách lab, hiển thị số bài đạt AC trên tổng số bài được giao của từng nhóm độ khó, kể cả nhóm chưa phân loại. Tính theo lần nộp được hệ thống chọn cho mỗi lab trong toàn lớp.
+- [x] Hiển thị Markdown thống nhất ở bản xem trước của trợ giảng và trang làm bài của sinh viên. Hỗ trợ tiêu đề, danh sách, mã trong dòng và khối mã cho ví dụ Input/Output.
+- [x] Giữ xuống dòng và khoảng trắng của đề văn bản thường. Hiện “Chưa có mô tả đề bài” khi đề trống.
+- [x] Cho trợ giảng chọn độ khó Easy, Medium hoặc Hard khi soạn hoặc nhập đề. Hiển thị “Chưa phân loại” nếu bỏ trống.
+- [x] Cho phép gắn nhiều chủ đề cho một lab, tự bỏ khoảng trắng thừa và chủ đề trùng.
+- [x] Lưu độ khó và chủ đề dưới dạng thông tin tùy chọn của lab, tách khỏi tệp đề gốc và quy tắc chấm điểm.
+- [x] Cho tìm bài theo tiêu đề và kết hợp bộ lọc độ khó, chủ đề, trạng thái và hạn nộp trong lớp.
+- [x] Trên danh sách lab, hiển thị số bài đạt AC trên tổng số bài được giao của từng nhóm độ khó, kể cả nhóm chưa phân loại. Tính theo lần nộp được hệ thống chọn cho mỗi lab trong toàn lớp.
 
 ### WEB-07 · Lưu nháp code, theo dõi hạn nộp và xem kết quả
 
-- [ ] Tự lưu code trong tab hiện tại sau khoảng một giây ngừng gõ và khi rời trang làm bài. Tách bản nháp theo tài khoản và lab.
-- [ ] Khôi phục code khi tải lại trang và hiển thị thời điểm lưu gần nhất. Xóa nháp khi người dùng xóa hết code, đăng xuất, đổi tài khoản hoặc hết phiên.
-- [ ] Hỏi trước khi ghi đè code bằng tệp .cpp. Giữ nội dung cũ nếu người dùng hủy hoặc không đọc được tệp.
-- [ ] Cảnh báo khi trình duyệt không lưu được nháp và vẫn cho phép nộp bài. Khôi phục nháp không tự động gửi bài.
-- [ ] Hiển thị hạn nộp và đồng hồ đếm ngược. Nhắc sinh viên rằng lần nộp hợp lệ cuối cùng trước hạn được tính kể cả khi chưa AC.
-- [ ] Hiển thị kết quả tổng và trạng thái từng test, giữ kín dữ liệu kiểm thử. Phân biệt kết quả AC với điểm chính thức sau công bố.
+- [x] Tự lưu code trong tab hiện tại sau khoảng một giây ngừng gõ và khi rời trang làm bài. Tách bản nháp theo tài khoản và lab.
+- [x] Khôi phục code khi tải lại trang và hiển thị thời điểm lưu gần nhất. Xóa nháp khi người dùng xóa hết code, đăng xuất, đổi tài khoản hoặc hết phiên.
+- [x] Hỏi trước khi ghi đè code bằng tệp .cpp. Giữ nội dung cũ nếu người dùng hủy hoặc không đọc được tệp.
+- [x] Cảnh báo khi trình duyệt không lưu được nháp và vẫn cho phép nộp bài. Khôi phục nháp không tự động gửi bài.
+- [x] Hiển thị hạn nộp và đồng hồ đếm ngược. Nhắc sinh viên rằng lần nộp hợp lệ cuối cùng trước hạn được tính kể cả khi chưa AC.
+- [x] Hiển thị kết quả tổng và trạng thái từng test, giữ kín dữ liệu kiểm thử. Phân biệt kết quả AC với điểm chính thức sau công bố.
 
 ## Trương Nhật Đạt · Quản trị và tiến độ theo lớp
 
