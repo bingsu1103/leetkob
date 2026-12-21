@@ -226,6 +226,14 @@ export function AppealDetailPage({
           {entry.decision && (
             <section className="stack">
               <h3>Quyết định của trợ giảng</h3>
+              {entry.decision.decidedBy && entry.decision.decidedAt && (
+                <p>
+                  Người xử lý <strong>{entry.decision.decidedBy}</strong> ·{" "}
+                  <time dateTime={entry.decision.decidedAt}>
+                    {formatTime(entry.decision.decidedAt)}
+                  </time>
+                </p>
+              )}
               <p>{entry.decision.reason}</p>
               <p>
                 Điểm {points(entry.decision.previousScore)}/10 →{" "}
