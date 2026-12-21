@@ -5,6 +5,7 @@ export const roleLabels = {
   ta: "Trợ giảng",
   student: "Sinh viên",
   admin: "Quản trị",
+  viewer: "Chỉ xem",
 };
 
 export interface Session {
@@ -25,13 +26,16 @@ export function profileSession(profile: SessionProfile): Session {
   };
 }
 
+export const canReadOperations = ({ role }: Session) =>
+  role === "admin" || role === "viewer";
+
 export function sessionScope(session: Session): string {
   return session.accountId ? `account:${session.accountId}` : session.token;
 }
 
 export function parseToken(value: string): Session | undefined {
   const token = value.trim();
-  const match = /^(ta|student|admin):([!-~]+)$/.exec(token);
+  const match = /^(ta|student|admin|viewer):([!-~]+)$/.exec(token);
   if (!match) return undefined;
   const role = match[1] as Session["role"];
   // A signed access code ends with the signature.

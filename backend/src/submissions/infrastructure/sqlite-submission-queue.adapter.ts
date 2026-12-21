@@ -1,8 +1,9 @@
 import type { OperationEvent } from "../../operations/domain/operations.model.js";
 import {
   migrateTelemetry,
-  writeOperationEvent,
+  recordEvent,
 } from "../../operations/infrastructure/telemetry.adapter.js";
+import type { LogEvent } from "../../operations/infrastructure/structured-log.adapter.js";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -32,7 +33,11 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
   private readonly db: DatabaseSync;
   readonly reviews: SqliteReviewRepository;
 
-  constructor(filename: string, drawSampleRank?: () => string) {
+  constructor(
+    filename: string,
+    drawSampleRank?: () => string,
+    private readonly log?: LogEvent,
+  ) {
     if (filename !== ":memory:") {
       mkdirSync(dirname(filename), { recursive: true, mode: 0o700 });
     }
@@ -263,7 +268,7 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
           WHERE turn.lab_id = s.lab_id AND turn.student_id = s.student_id
         ), rowid LIMIT 1
       )
-      RETURNING id, lab_id, student_id, source, tests, constraints, statement, claim_count
+      RETURNING id, lab_id, student_id, source, tests, constraints, statement, claim_count, submitted_at
     `,
       )
       .get(token, now + leaseMs, now, now) as
@@ -276,6 +281,7 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
           constraints: string;
           statement: string;
           claim_count: number;
+          submitted_at: number | null;
         }
       | undefined;
     if (row)
@@ -283,7 +289,11 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
         kind: row.claim_count > 1 ? "judge.reclaimed" : "judge.claimed",
         traceId: row.id,
         requestId: null,
-        durationMs: null,
+        durationMs:
+          row.submitted_at === null
+            ? null
+            : Math.max(0, now - row.submitted_at),
+        attributes: { labId: row.lab_id },
         occurredAt: new Date(now).toISOString(),
       });
     return (
@@ -352,6 +362,10 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
             updated.claimed_at === null
               ? null
               : Math.max(0, finished - updated.claimed_at),
+          attributes: {
+            outcome: result.verdict,
+            ...(claim.labId ? { labId: claim.labId } : {}),
+          },
         });
       }
       this.db.exec("COMMIT");
@@ -362,10 +376,6 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
     }
   }
   private observe(event: OperationEvent): void {
-    try {
-      writeOperationEvent(this.db, event);
-    } catch {
-      console.error("Could not record a worker event");
-    }
+    recordEvent(this.db, this.log, event);
   }
 }

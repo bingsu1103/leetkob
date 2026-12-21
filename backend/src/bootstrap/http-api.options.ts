@@ -18,4 +18,7 @@ export interface HttpApiOptions {
   submissionHistory?: SubmissionHistoryRepository;
   operationsReportDirectory?: string;
   labBudgetCapUsd?: number;
+  // Omit to leave the SLO alert unevaluated, as in contract tests.
+  sloIntervalMs?: number;
+  writeLog?: (line: string) => void;
 }

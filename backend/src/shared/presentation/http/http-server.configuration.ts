@@ -95,7 +95,27 @@ function setSecurityHeaders(
   next();
 }
 
+export interface CompletedRequest {
+  requestId: string;
+  method: string;
+  route: string;
+  status: number;
+  durationMs: number;
+}
+
+// The matched pattern, never the raw path, which can name a person or lab.
+function routePattern(request: Request): string {
+  const route: unknown = request.route;
+  return typeof route === "object" &&
+    route !== null &&
+    "path" in route &&
+    typeof route.path === "string"
+    ? route.path
+    : "unmatched";
+}
+
 export interface HttpServerOptions {
+  observeRequest?: ((request: CompletedRequest) => void) | undefined;
   staticRoot?: string | undefined;
   accessCodeSecret?: string | undefined;
   logReceipt?:
@@ -127,6 +147,7 @@ export function configureHttpServer(
     authorizeLabCreation,
     authorizeDraft,
     logReceipt,
+    observeRequest,
     sessionAuthentication,
   }: HttpServerOptions,
 ): void {
@@ -226,12 +247,22 @@ export function configureHttpServer(
   app.enable("strict routing");
   app.useGlobalFilters(new ProblemDetailsFilter());
   app.use(setSecurityHeaders);
-  if (logReceipt) {
+  if (logReceipt || observeRequest) {
     app.use((request: Request, response: Response, next: NextFunction) => {
       const requestId = randomUUID();
       const started = Date.now();
       response.setHeader("X-Request-ID", requestId);
-      if (request.method === "POST")
+      if (observeRequest)
+        response.once("finish", () =>
+          observeRequest({
+            requestId,
+            method: request.method,
+            route: routePattern(request),
+            status: response.statusCode,
+            durationMs: Math.max(0, Date.now() - started),
+          }),
+        );
+      if (logReceipt && request.method === "POST")
         response.once("finish", () => {
           const location = response.getHeader("Location");
           if (response.statusCode !== 202 || typeof location !== "string")

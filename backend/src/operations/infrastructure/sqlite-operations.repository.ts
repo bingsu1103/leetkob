@@ -3,7 +3,10 @@ import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 
 import type { OperationsReadModel } from "../application/read-operations.use-case.js";
+import { SqliteMetricsRepository } from "./sqlite-metrics.repository.js";
 import type {
+  MetricsWindow,
+  OperationAttributes,
   OperationEvent,
   OperationsReportKind,
 } from "../domain/operations.model.js";
@@ -243,7 +246,16 @@ export class SqliteOperationsRepository implements OperationsReadModel {
     private readonly reportDir: string,
     private readonly staleWorkerMs = 30_000,
     private readonly queueAlertMs = 120_000,
+    private readonly flushRequests: () => void = () => undefined,
   ) {}
+
+  metrics(window: MetricsWindow) {
+    this.flushRequests();
+    return new SqliteMetricsRepository(this.database, (labId) => ({
+      ...this.cost(labId),
+      cap: this.capUsd,
+    })).read(window);
+  }
 
   overview(now: Date) {
     const queue = this.database
@@ -282,6 +294,12 @@ export class SqliteOperationsRepository implements OperationsReadModel {
     if (oldestQueuedMs !== null && oldestQueuedMs >= this.queueAlertMs)
       alerts.push("Bài đang chờ quá ngưỡng");
     if (stats.judgeErrors > 0) alerts.push("Có lỗi hạ tầng chấm trong 24 giờ");
+    if (
+      this.database
+        .prepare("SELECT 1 FROM operations_alerts WHERE resolved_at IS NULL")
+        .get()
+    )
+      alerts.push("Dưới 95% bài có kết quả trong 60 giây");
     const { spent, reserved } = this.cost(null);
     return {
       observedAt: now.toISOString(),
@@ -323,14 +341,23 @@ export class SqliteOperationsRepository implements OperationsReadModel {
   }
 
   events(traceId: string | null) {
-    return this.database
+    const rows = this.database
       .prepare(
         `
-      SELECT occurred_at AS occurredAt, kind, trace_id AS traceId, request_id AS requestId, duration_ms AS durationMs
+      SELECT occurred_at AS occurredAt, kind, trace_id AS traceId, request_id AS requestId, duration_ms AS durationMs, attributes
       FROM operations_events WHERE (? IS NULL OR trace_id = ?) ORDER BY id DESC LIMIT 100
     `,
       )
-      .all(traceId, traceId) as unknown as OperationEvent[];
+      .all(traceId, traceId) as unknown as (Omit<
+      OperationEvent,
+      "attributes"
+    > & { attributes: string | null })[];
+    return rows.map(({ attributes, ...event }) => ({
+      ...event,
+      ...(attributes === null
+        ? {}
+        : { attributes: JSON.parse(attributes) as OperationAttributes }),
+    }));
   }
 
   reports(kind: OperationsReportKind): object[] {

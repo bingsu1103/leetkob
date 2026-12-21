@@ -1,0 +1,41 @@
+# Judging SLO alert drill
+
+Use this drill to record one real alert on the deployed release. It stops judging for about three minutes. Run it before the marking window opens on 24 December, outside the load run and with Gia An's agreement. Use one synthetic marking student. Do not use real student accounts.
+
+## Fire
+
+1. On the host, note the time and stop the worker. The API keeps evaluating the SLO.
+
+   ```sh
+   date -u +%FT%TZ
+   sudo systemctl stop leetkob-worker
+   ```
+
+2. As the synthetic student, submit one echo program to an open lab through the HTTPS site. Copy the receipt ID.
+3. Wait three minutes. The submission joins the cohort after one minute and the API evaluates every minute. The verdict is missing, so the cohort is 0 of 1 within 60 seconds.
+4. Read the alert with the viewer code and save the response. Load the code from a private file. Do not paste it into the shell history.
+
+   ```sh
+   curl -fsS -H "Authorization: Bearer $(cat ~/viewer.code)" \
+     https://leetkob.18-143-117-147.sslip.io/ops/alerts > alert-fired.json
+   sudo journalctl -u leetkob-api --since "10 min ago" -o cat | grep '"slo.fired"'
+   ```
+
+   Expect one open alert whose `traceIds` contains the receipt ID. Its `firedAt` matches the `time` field of the `slo.fired` log line. The API logs the time a few milliseconds after it stores `firedAt`.
+
+5. Take a screenshot of [the dashboard](https://leetkob.18-143-117-147.sslip.io/#/ops/metrics) with the open alert. Open the receipt ID from the alert row to show its trace.
+
+## Resolve
+
+1. Start the worker. The delayed submission gets its verdict but still counts as a miss.
+
+   ```sh
+   sudo systemctl start leetkob-worker
+   ```
+
+2. Wait until the missed submission leaves the cohort, 16 minutes after it was accepted. Then submit one more echo program as the same student and wait three minutes.
+3. Save `/ops/alerts` again as `alert-resolved.json` and the matching `slo.resolved` log line. The same alert now has `resolvedAt`.
+
+## Record
+
+Commit only the two JSON responses, the log lines and the screenshot under `docs/evidence/pa5-slo-alert/`. Check that they contain no access code, password or cookie first. Link them from the observability section of [PA5.md](../../PA5.md) and in [AI-LOG.md](../../AI-LOG.md). If the alert does not fire, record what you observed instead of a claim.

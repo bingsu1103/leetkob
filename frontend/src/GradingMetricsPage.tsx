@@ -8,7 +8,7 @@ import {
   operationUsd,
   useOperationRequest,
 } from "./OperationsPage.js";
-import type { Session } from "./session.js";
+import { canReadOperations, type Session } from "./session.js";
 import { Title } from "./ui.js";
 
 function Budget({ data }: { data: OperationsBudget }) {
@@ -51,7 +51,7 @@ export function GradingMetricsPage({
   const [selected, setSelected] = useState("");
   const lab = labId ?? selected;
   const canView =
-    session.role === "admin" || (session.role === "ta" && Boolean(labId));
+    canReadOperations(session) || (session.role === "ta" && Boolean(labId));
   const read = useCallback(
     (token: string, signal: AbortSignal) =>
       readOperationsBudget(token, lab, signal),
@@ -75,7 +75,7 @@ export function GradingMetricsPage({
   return (
     <main className="narrow stack">
       <Title>{title}</Title>
-      {session.role === "admin" ? (
+      {canReadOperations(session) ? (
         <OperationsNavigation />
       ) : (
         <a href={`#/labs/${encodeURIComponent(lab)}`}>Về lab</a>

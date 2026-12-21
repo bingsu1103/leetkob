@@ -23,6 +23,84 @@ export interface OperationEvent {
   traceId: string;
   requestId: string | null;
   durationMs: number | null;
+  attributes?: {
+    constraint?: string;
+    outcome?: string;
+    model?: string;
+    inputTokens?: number;
+    outputTokens?: number;
+    costUsd?: number;
+  };
+}
+
+interface RequestTotals {
+  total: number;
+  clientErrors: number;
+  serverErrors: number;
+}
+
+export interface OperationsMetrics {
+  from: string;
+  to: string;
+  requests: RequestTotals & {
+    perMinute: (RequestTotals & { minute: string })[];
+  };
+  judging: {
+    completed: number;
+    failed: number;
+    p50Ms: number | null;
+    p95Ms: number | null;
+  };
+  model: {
+    calls: number;
+    errors: number;
+    timeouts: number;
+    budgetExhausted: number;
+    p50Ms: number | null;
+    p95Ms: number | null;
+    inputTokens: number;
+    outputTokens: number;
+    costUsd: number;
+    models: string[];
+  };
+  semantic: { decisions: number; unsure: number; unsureRate: number | null };
+  labs: {
+    labId: string;
+    accepted: number;
+    students: number;
+    final: number;
+    duplicateSubmissions: number;
+    duplicateFinals: number;
+    reclaims: number;
+    firstAcceptedAt: string;
+    lastAcceptedAt: string;
+    lastCompletedAt: string | null;
+    drainMs: number | null;
+    modelSubmissions: number;
+    modelCalls: number;
+    runCostUsd: number;
+    spent: number;
+    reserved: number;
+    cap: number;
+  }[];
+}
+
+export interface OperationAlerts {
+  slo: {
+    objective: number;
+    verdictWithinMs: number;
+    accepted: number;
+    met: number;
+    ratio: number | null;
+  };
+  items: {
+    id: number;
+    firedAt: string;
+    resolvedAt: string | null;
+    accepted: number;
+    met: number;
+    traceIds: string[];
+  }[];
 }
 
 interface IdentifiedReport {
@@ -1261,6 +1339,22 @@ export function decideVersionedReview(
 
 export function readOperations(token: string, signal?: AbortSignal) {
   return request<OperationsOverview>("/ops/overview", token, { signal });
+}
+
+export function readOperationMetrics(
+  token: string,
+  from: Date,
+  signal?: AbortSignal,
+) {
+  return request<OperationsMetrics>(
+    `/ops/metrics?from=${from.toISOString()}`,
+    token,
+    { signal },
+  );
+}
+
+export function readOperationAlerts(token: string, signal?: AbortSignal) {
+  return request<OperationAlerts>("/ops/alerts", token, { signal });
 }
 
 export function readOperationsBudget(

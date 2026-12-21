@@ -10,10 +10,19 @@ import {
 import type { Request } from "express";
 
 import { parseDevelopmentBearerToken } from "../../shared/presentation/http/development-bearer-token.parser.js";
-import { ReadOperations } from "../application/read-operations.use-case.js";
+import {
+  ReadOperations,
+  type OperationsReader,
+} from "../application/read-operations.use-case.js";
 
-const user = (request: Request) =>
-  parseDevelopmentBearerToken(request.headers.authorization);
+// In production the signature was verified before this point.
+function user(request: Request): OperationsReader | null {
+  const { authorization } = request.headers;
+  const viewer = /^Bearer viewer:([!-~]+)$/.exec(authorization ?? "")?.[1];
+  return viewer
+    ? { id: viewer, role: "viewer" }
+    : parseDevelopmentBearerToken(authorization);
+}
 
 @Controller("ops")
 export class OperationsController {
@@ -25,6 +34,22 @@ export class OperationsController {
   @Header("Cache-Control", "no-store")
   overview(@Req() request: Request) {
     return this.operations.overview(user(request));
+  }
+
+  @Get("alerts")
+  @Header("Cache-Control", "no-store")
+  alerts(@Req() request: Request) {
+    return this.operations.alerts(user(request));
+  }
+
+  @Get("metrics")
+  @Header("Cache-Control", "no-store")
+  metrics(
+    @Req() request: Request,
+    @Query("from") from: unknown,
+    @Query("to") to: unknown,
+  ) {
+    return this.operations.metrics(user(request), { from, to });
   }
 
   @Get("labs/:labId/budget")
