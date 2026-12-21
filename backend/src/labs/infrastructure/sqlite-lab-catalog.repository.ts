@@ -13,6 +13,10 @@ import type {
   LabSummary,
   LabTemplate,
 } from "../domain/lab-catalog.model.js";
+import {
+  distinctTopics,
+  type ClassProgress,
+} from "../domain/lab-classification.policy.js";
 import { MAX_LABS_PER_CLASS } from "../domain/lab-definition.policy.js";
 import type { NewLab } from "../domain/lab.model.js";
 
@@ -194,43 +198,96 @@ export class SqliteLabCatalogRepository implements LabCatalogRepository {
   }
 
   listLabs(user: AuthenticatedUser, filters: LabFilters, now: Date) {
+    const classView = filters.classId !== null;
+    const studentView = classView && user.role === "student";
+    // The standalone authoring harness may run before the queue has been initialized.
+    const hasSubmissions =
+      studentView &&
+      this.db
+        .prepare(
+          "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='submissions'",
+        )
+        .get();
+    const counted = hasSubmissions
+      ? `(
+      SELECT json_extract(s.result, '$.verdict') = 'AC'
+      FROM submissions s WHERE s.lab_id = c.id AND s.student_id = $user
+      ORDER BY s.rowid DESC LIMIT 1
+    )`
+      : "NULL";
     const rows = this.db
       .prepare(
         `
       WITH catalog AS (
         SELECT id, class_id, json_extract(record, '$.title') AS title, json_extract(record, '$.deadline') AS deadline,
+          json_extract(record,'$.difficulty') AS difficulty, json_extract(record,'$.topics') AS topics,
           CASE WHEN json_extract(record, '$.publishedAt') IS NOT NULL THEN 'published'
-               WHEN json_extract(record, '$.deadline') <= ? THEN 'closed' ELSE 'open' END AS status
-        FROM labs
+               WHEN json_extract(record, '$.deadline') <= $now THEN 'closed' ELSE 'open' END AS status
+        FROM labs WHERE $class IS NULL OR class_id = $class
         UNION ALL
-        SELECT id, class_id, json_extract(definition, '$.title'), json_extract(definition, '$.deadline'), 'draft'
-        FROM lab_drafts WHERE opened_lab_id IS NULL AND ? = 'ta'
+        SELECT id, class_id, json_extract(definition, '$.title'), json_extract(definition, '$.deadline'),
+          json_extract(definition,'$.difficulty'), json_extract(definition,'$.topics'), 'draft'
+        FROM lab_drafts WHERE opened_lab_id IS NULL AND $role = 'ta' AND ($class IS NULL OR class_id = $class)
       )
-      SELECT id, class_id AS classId, title, deadline, status FROM catalog c
-      WHERE (? IS NULL OR class_id = ?) AND (? IS NULL OR status = ?)
-      AND (? IS NULL OR instr(lower(title),lower(?)) > 0)
-      AND (? IS NULL OR (deadline <> '' AND deadline <= ?))
-      AND (deadline || ':' || id) > ?
-      AND (? = 'admin' OR EXISTS (SELECT 1 FROM lab_class_members m WHERE m.class_id = c.class_id AND m.user_id = ? AND m.role = ?))
-      ORDER BY deadline, id LIMIT 26
+      SELECT id, class_id AS classId, title, deadline, status, difficulty, topics, ${counted} AS ac FROM catalog c
+      WHERE $role = 'admin' OR EXISTS (SELECT 1 FROM lab_class_members m WHERE m.class_id = c.class_id AND m.user_id = $user AND m.role = $role)
+      ORDER BY deadline, id
     `,
       )
-      .all(
-        now.toISOString(),
-        user.role,
-        filters.classId,
-        filters.classId,
-        filters.status,
-        filters.status,
-        filters.q,
-        filters.q,
-        filters.dueBefore,
-        filters.dueBefore,
-        filters.cursor,
-        user.role,
-        user.id,
-        user.role,
-      ) as unknown as LabSummary[];
-    return page(rows, (row) => row.deadline + ":" + row.id);
+      .iterate({
+        $now: now.toISOString(),
+        $class: filters.classId,
+        $user: user.id,
+        $role: user.role,
+      }) as unknown as Iterable<
+      Omit<LabSummary, "topics" | "difficulty"> & {
+        difficulty: LabSummary["difficulty"] | null;
+        topics: string | null;
+        ac: number | null;
+      }
+    >;
+    const progress: ClassProgress = {
+      easy: { ac: 0, total: 0 },
+      medium: { ac: 0, total: 0 },
+      hard: { ac: 0, total: 0 },
+      unclassified: { ac: 0, total: 0 },
+    };
+    const available: string[] = [];
+    const matches: LabSummary[] = [];
+    const cursor = (row: LabSummary) => row.deadline + ":" + row.id;
+    const search = filters.q?.toLowerCase();
+    for (const { ac, difficulty, topics: raw, ...row } of rows) {
+      const topics = raw ? (JSON.parse(raw) as string[]) : undefined;
+      const group = difficulty ?? "unclassified";
+      if (classView && topics)
+        for (const topic of topics) available.push(topic);
+      if (studentView) {
+        progress[group].total++;
+        if (ac) progress[group].ac++;
+      }
+      if (
+        matches.length >= 26 ||
+        cursor(row) <= filters.cursor ||
+        (filters.difficulty && group !== filters.difficulty) ||
+        (filters.topic &&
+          !topics?.some((topic) => topic.toLowerCase() === filters.topic)) ||
+        (filters.status && row.status !== filters.status) ||
+        (search && !row.title.toLowerCase().includes(search)) ||
+        (filters.dueBefore &&
+          (!row.deadline || row.deadline > filters.dueBefore))
+      )
+        continue;
+      matches.push({
+        ...row,
+        ...(difficulty && { difficulty }),
+        ...(topics && { topics }),
+      });
+      if (!classView && matches.length === 26) break;
+    }
+    return {
+      ...page(matches, cursor),
+      ...(classView && { availableTopics: distinctTopics(available) }),
+      ...(studentView && { progress }),
+    };
   }
 }

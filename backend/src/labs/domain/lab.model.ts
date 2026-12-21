@@ -1,7 +1,8 @@
 import type { Constraint } from "../../constraints/domain/constraint.model.js";
 import type { JudgeCase } from "../../judging/domain/judge.model.js";
+import type { LabClassification } from "./lab-classification.policy.js";
 
-export interface Lab {
+export interface Lab extends LabClassification {
   id: string;
   classId: string;
   title: string;

@@ -1,3 +1,16 @@
+# Web · AI log
+
+## Nguyễn Bảo An · WEB-05, WEB-06 and WEB-07
+
+Codex with Superpowers, 21 December 2026.
+
+- Changed — Unified both lab authoring routes and added a confirmation for unsaved changes. Playwright exercised the class picker, cancellation, draft reload, student preview and opening the lab.
+- Changed — Added optional difficulty and topics to the existing lab definition. The API counts each student's latest attempt across the class. Contract tests cover a later non-AC attempt, filters, pagination and draft visibility. React renders a limited Markdown subset with literal HTML.
+- Changed — Added per-tab source drafts, file replacement confirmation and deadline feedback. Component tests caught a late file read after navigation and a stale save during logout. The editor now ignores late reads and invalidates pending writes on session changes.
+- Rejected — Comparing only the account ID on focus missed a replacement session for the same user. Review and regression tests showed old source could survive in pending retries. Session expiry now scopes both drafts and retries. A second regression test keeps a removed topic visible while its filter is still active.
+- Changed after verification — TypeScript caught callers that still pass legacy access tokens to the retry helpers. Both session forms remain supported. The mobile browser check exposed an unreadable hour count for distant deadlines, so the countdown displays whole days separately.
+- Added tests after the first full run passed all cases but missed coverage thresholds. Rendering the whole workspace exposed untested navigation, template and submission paths. The new cases follow both roles through those paths, including failed requests and retries. Coverage thresholds are unchanged.
+
 # PA#5 · AI log
 
 ## PA5 release and incident
@@ -34,3 +47,14 @@ Tool: Claude Code (Claude Opus 5.5), 19 December 2026, for Nhật Đạt. Failin
 - Rejected — The first dashboard tests rendered the whole App component. CI passed all 468 tests but [failed the coverage thresholds](https://github.com/bingsu1103/leetkob/actions/runs/50491749520/job/155795685341), because importing App counted page components that only Playwright exercises. The thresholds stayed unchanged. Viewer routing moved to [a browser test against the built API](e2e/operations-viewer.spec.ts), and new unit tests cover missing data, failed sources, resolved alerts and chart grouping.
 
 No live model was called. The rehearsal used synthetic events on a disposable local database, so its alert and cost are not release evidence. The production model name and measured lab spend remain to be recorded from the public dashboard.
+
+## PA5 C2 and C4 · Nguyễn Bảo An
+
+Codex with Superpowers, 21 December 2026. Work on `feat/pa5-product-load`.
+
+- Changed — The HTTP acceptance test covers two students, publication, ownership, two appeal decisions and the revised grade. Playwright initially failed to find the TA identifier because the detail screen omitted the API's decision author and time. The UI now displays both and the browser test checks them in both roles. All seven browser journeys passed sequentially after one parallel run timed out while closing a browser context.
+- Rejected — Reopening a rejected appeal would conflict with [FAQ-14](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-14). The test checks the identical retry, the 409 for a changed reason and acceptance of a different deduction. The first comparison assumed deduction order. The HTTP response exposed that assumption, so the test checks the count and each constraint with its amount.
+- Changed — A separate operator command provisions synthetic accounts and an echo lab. The API test authenticates all 80 and reads the same lab. The Docker client shares the earlier drill's program and receipt validation, signs in ahead of the burst, retains keys on 429 and observes verdicts over HTTP. Offline tests cover duplicate identities, invalid origins, throttling, malformed verdicts, timeouts and 5xx.
+- Rejected — Local bearer tokens and direct SQLite polling would give the marking client capabilities unavailable on HTTPS. The client image contains only the HTTP implementation. Operator-side counts are reconciled separately in the [run record](load/RESULT.md). No live model calls or public load were made.
+- Changed after verification — The review workspace timed out under parallel load. A second full run exposed a focus race at the existing assertion in `frontend/test/review-workspace.test.tsx`. React had mounted the next heading but the document body still had focus. The sheet now sets focus in a layout effect before paint. The test and its timeout are unchanged.
+- Measured — Two local runs produced 160 distinct receipt IDs and 160 AC results. The Docker client run used two workers and drained in 128.234 seconds compared with 180.193 seconds for the one-worker baseline. The [record](load/RESULT.md) distinguishes the client transports and contains the dashboard image. Neither run verifies the public deployment.

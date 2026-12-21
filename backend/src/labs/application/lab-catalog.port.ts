@@ -8,8 +8,14 @@ import type {
   LabTemplate,
 } from "../domain/lab-catalog.model.js";
 import type { NewLab } from "../domain/lab.model.js";
+import type {
+  DifficultyGroup,
+  ClassProgress,
+} from "../domain/lab-classification.policy.js";
 
 export interface LabFilters {
+  difficulty: DifficultyGroup | null;
+  topic: string | null;
   classId: string | null;
   status: LabStatus | null;
   q: string | null;
@@ -38,5 +44,8 @@ export interface LabCatalogRepository {
     user: AuthenticatedUser,
     filters: LabFilters,
     now: Date,
-  ): Page<LabSummary>;
+  ): Page<LabSummary> & {
+    availableTopics?: string[];
+    progress?: ClassProgress;
+  };
 }

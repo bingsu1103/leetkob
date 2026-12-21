@@ -14,6 +14,9 @@ import {
   type Submission,
   type Verdict,
 } from "./api.js";
+import { LabMetadata } from "./LabMetadata.js";
+import { ProblemStatement } from "./ProblemStatement.js";
+import { useSourceDraft } from "./use-source-draft.js";
 import { sourceLines } from "./problem-files.js";
 import { LabRubricHistory } from "./LabRubricHistory.js";
 import { SubmissionHistory } from "./SubmissionHistory.js";
@@ -37,6 +40,36 @@ const verdictLabels: Record<Verdict | "CE", string> = {
   CE: "Lỗi biên dịch",
 };
 
+function Countdown({ deadline }: { deadline: string }) {
+  const [now, setNow] = useState(Date.now);
+  const end = Date.parse(deadline);
+  useEffect(() => {
+    if (end <= Date.now()) return;
+    const timer = setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (time >= end) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [end]);
+  const seconds = Math.ceil((end - now) / 1000);
+  const days = Math.floor(seconds / 86400);
+  const time = [
+    Math.floor(seconds / 3600) % 24,
+    Math.floor(seconds / 60) % 60,
+    seconds % 60,
+  ]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
+  return (
+    <strong role="timer">
+      {seconds > 0
+        ? "Còn " + (days ? days + " ngày " : "") + time
+        : "Đã hết hạn"}
+    </strong>
+  );
+}
+
 function Result({ submission }: { submission: Submission }) {
   if (submission.status !== "judged")
     return (
@@ -52,6 +85,12 @@ function Result({ submission }: { submission: Submission }) {
       <span className="verdict">{verdict}</span>
       <div>
         <strong>{verdictLabels[verdict]}</strong>
+        {verdict === "AC" && (
+          <p>
+            AC chỉ xác nhận bài đã qua các test. Điểm chính thức có sau khi trợ
+            giảng công bố.
+          </p>
+        )}
         <ol className="tests">
           {tests.map((test, index) => (
             <li key={index} title={verdictLabels[test.verdict]}>
@@ -106,7 +145,8 @@ export function StudentLab({
   const [tracked, setTracked] = useState(initialReceipt);
   const [serverHistory, setServerHistory] = useState<MySubmissionSummary[]>();
   const [submission, setSubmission] = useState<Submission>();
-  const [source, setSource] = useState("");
+  const { source, edit, savedAt } = useSourceDraft(session, lab.id);
+  const [reading, setReading] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const [pollError, setPollError] = useState("");
@@ -139,14 +179,22 @@ export function StudentLab({
       setSendError("Chọn tệp .cpp không quá 64 KiB.");
       return;
     }
+    if (
+      source &&
+      !window.confirm("Ghi đè mã nguồn hiện tại bằng tệp .cpp đã chọn?")
+    )
+      return;
+    setReading(true);
     try {
-      setSource(
+      edit(
         new TextDecoder("utf-8", { fatal: true }).decode(
           await file.arrayBuffer(),
         ),
       );
     } catch {
       setSendError("Không đọc được tệp. Hãy dùng tệp UTF-8.");
+    } finally {
+      setReading(false);
     }
   }
 
@@ -236,13 +284,13 @@ export function StudentLab({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending) return;
+    if (sending || reading) return;
     setSending(true);
     setSendError("");
-    const key = submissionKey(scope, lab.id, source);
+    const key = submissionKey(session, lab.id, source);
     try {
       const receipt = await submitCode(lab.id, token, source, key);
-      resolveSubmission(scope, lab.id, source);
+      resolveSubmission(session, lab.id, source);
       setHistory(rememberAttempt(scope, lab.id, receipt.id));
       track(receipt.id);
       setSubmission(receipt);
@@ -252,7 +300,7 @@ export function StudentLab({
         error.status >= 400 &&
         error.status < 500
       )
-        resolveSubmission(scope, lab.id, source);
+        resolveSubmission(session, lab.id, source);
       setSendError(errorMessage(error));
     } finally {
       setSending(false);
@@ -264,7 +312,11 @@ export function StudentLab({
       <div className="head">
         <div>
           <Title>{lab.title}</Title>
-          <p className="soft">Hạn nộp {formatTime(lab.deadline)}</p>
+          <LabMetadata lab={lab} />
+          <p className="soft">
+            Hạn nộp {formatTime(lab.deadline)} ·{" "}
+            <Countdown deadline={lab.deadline} />
+          </p>
           <a href={`#/labs/${encodeURIComponent(lab.id)}/history`}>
             Xem mọi lần nộp
           </a>
@@ -281,7 +333,7 @@ export function StudentLab({
             </p>
           )}
           <h2>Đề bài</h2>
-          <p className="statement">{lab.statement}</p>
+          <ProblemStatement text={lab.statement} />
           <h2>Ràng buộc</h2>
           <LabRubricHistory
             labId={lab.id}
@@ -313,7 +365,7 @@ export function StudentLab({
                 <input
                   type="file"
                   accept=".cpp"
-                  disabled={sending}
+                  disabled={sending || reading}
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (file) void attach(file);
@@ -321,6 +373,22 @@ export function StudentLab({
                   }}
                 />
               </label>
+            </div>
+            <div
+              id="draft"
+              role="status"
+              className={
+                savedAt === undefined ? "sheet-head error" : "sheet-head soft"
+              }
+            >
+              {reading
+                ? "Đang đọc tệp…"
+                : savedAt === undefined
+                  ? "Không thể lưu nháp trong tab này. Hãy sao chép mã nguồn để dự phòng."
+                  : savedAt
+                    ? "Đã lưu nháp trong tab này lúc " +
+                      new Date(savedAt).toLocaleString("vi-VN")
+                    : "Bản nháp chỉ được lưu trong tab này."}
             </div>
             <div className="editor">
               <pre aria-hidden="true">
@@ -330,14 +398,15 @@ export function StudentLab({
               </pre>
               <textarea
                 id="source"
+                readOnly={reading}
                 required
                 spellCheck={false}
                 wrap="off"
                 rows={lineCount}
                 value={source}
                 placeholder="Dán mã nguồn của bạn vào đây"
-                aria-describedby="size notice"
-                onChange={(event) => setSource(event.target.value)}
+                aria-describedby="size notice draft"
+                onChange={(event) => edit(event.target.value)}
               />
             </div>
             <div className="submit-bar">
@@ -346,18 +415,16 @@ export function StudentLab({
                 bằng mô hình AI, sau khi bỏ chú thích và danh tính. Trợ giảng
                 quyết định mọi khoản trừ.
               </p>
-              {judged && submission.result.verdict === "AC" && (
-                <p className="soft">
-                  Nếu nộp lại, lần mới nhất trước hạn được tính kể cả khi
-                  verdict thay đổi.
-                </p>
-              )}
+              <p className="soft">
+                Lần nộp hợp lệ cuối cùng trước hạn được tính điểm, kể cả khi
+                chưa AC.
+              </p>
               <span id="size" className={bytes > LIMIT ? "error" : "soft"}>
                 {bytes.toLocaleString("vi-VN")} B / 64 KiB
               </span>
               <button
                 className="primary"
-                disabled={sending || !source.trim() || bytes > LIMIT}
+                disabled={sending || reading || !source.trim() || bytes > LIMIT}
               >
                 {sending ? "Đang nộp…" : "Nộp bài"}
               </button>

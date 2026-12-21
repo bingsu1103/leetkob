@@ -19,6 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p frontend/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json",
+    "pretest": "node --test load/*.test.mjs",
     "test": "vitest run --coverage",
     "test:backend": "vitest run --project backend",
     "test:frontend": "vitest run --project frontend",

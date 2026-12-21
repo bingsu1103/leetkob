@@ -1,3 +1,7 @@
+import {
+  isDifficulty,
+  normalizeTopic,
+} from "../domain/lab-classification.policy.js";
 import { ApplicationError } from "../../shared/application/application.error.js";
 import type { AuthenticatedUser } from "../../shared/domain/user.model.js";
 import type { DraftDefinition } from "../domain/lab-catalog.model.js";
@@ -104,6 +108,14 @@ export class LabDraftService {
       status !== "draft"
     )
       throw new ApplicationError("invalid-lab");
+    const difficulty = query(input.difficulty);
+    if (
+      difficulty !== null &&
+      difficulty !== "unclassified" &&
+      !isDifficulty(difficulty)
+    )
+      throw new ApplicationError("invalid-lab");
+    const topic = normalizeTopic(query(input.topic) ?? "").toLowerCase();
     const dueBefore = query(input.dueBefore, 32);
     if (dueBefore && !Number.isFinite(Date.parse(dueBefore)))
       throw new ApplicationError("invalid-lab");
@@ -112,6 +124,8 @@ export class LabDraftService {
       {
         classId,
         status,
+        difficulty,
+        topic: topic || null,
         q: query(input.q),
         dueBefore: dueBefore ? new Date(dueBefore).toISOString() : null,
         cursor: query(input.cursor) ?? "",
@@ -160,8 +174,18 @@ export class LabDraftService {
 
   preview(user: AuthenticatedUser | null, id: string) {
     const draft = this.authorizeDraft(user, id);
-    const { title, statement, deadline, constraints } = draft.definition;
-    return { id, title, statement, deadline, constraints, publishedAt: null };
+    const { title, statement, deadline, constraints, difficulty, topics } =
+      draft.definition;
+    return {
+      id,
+      title,
+      statement,
+      deadline,
+      constraints,
+      difficulty,
+      topics,
+      publishedAt: null,
+    };
   }
 
   open(user: AuthenticatedUser | null, id: string, input: unknown) {
@@ -216,6 +240,8 @@ export class LabDraftService {
       throw new ApplicationError("ta-lab-not-found");
     return this.catalog.createTemplate(lab.classId, actor.id, {
       title: lab.title,
+      ...(lab.difficulty && { difficulty: lab.difficulty }),
+      ...(lab.topics && { topics: lab.topics }),
       statement: lab.statement ?? "",
       deadline: "",
       tests: (lab.tests ?? []).map(({ input, expectedOutput }) => ({

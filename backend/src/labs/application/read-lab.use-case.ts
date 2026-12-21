@@ -23,6 +23,8 @@ export class ReadLabUseCase {
     return {
       id: lab.id,
       title: lab.title,
+      difficulty: lab.difficulty,
+      topics: lab.topics,
       statement: lab.statement ?? "",
       deadline: lab.deadline.toISOString(),
       constraints: lab.constraints ?? [],
