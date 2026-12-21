@@ -68,3 +68,10 @@ Codex with Superpowers, 21 December 2026. Work on `feat/pa5-product-load`.
 - Rejected — Local bearer tokens and direct SQLite polling would give the marking client capabilities unavailable on HTTPS. The client image contains only the HTTP implementation. Operator-side counts are reconciled separately in the [run record](load/RESULT.md). No live model calls or public load were made.
 - Changed after verification — The review workspace timed out under parallel load. A second full run exposed a focus race at the existing assertion in `frontend/test/review-workspace.test.tsx`. React had mounted the next heading but the document body still had focus. The sheet now sets focus in a layout effect before paint. The test and its timeout are unchanged.
 - Measured — Two local runs produced 160 distinct receipt IDs and 160 AC results. The Docker client run used two workers and drained in 128.234 seconds compared with 180.193 seconds for the one-worker baseline. The [record](load/RESULT.md) distinguishes the client transports and contains the dashboard image. Neither run verifies the public deployment.
+
+## Web · Ngô Gia An · WEB-01, WEB-02, WEB-03, WEB-15
+
+Tool: Codex, 20 December 2026.
+
+- Changed — Added sign-in guidance, a read-only profile, navigation and a personal submission calendar. Tests cover account roles, session expiry, failed pagination, repeated IDs and the Vietnamese day boundary.
+- Rejected — Playwright found two matches for the password field in three existing scenarios because the visibility button also used an explicit password label. Kept the input label and gave the button its accessible name through its text. Preserved the original browser tests.

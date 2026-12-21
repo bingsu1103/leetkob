@@ -1,6 +1,12 @@
 import { useState, type FormEvent } from "react";
 
-import { activateAccount, errorMessage, startSession } from "./api.js";
+import "./account.css";
+import {
+  ApiError,
+  activateAccount,
+  errorMessage,
+  startSession,
+} from "./api.js";
 import { parseToken, profileSession, type Session } from "./session.js";
 import { CodeLine, ErrorText, Underlined } from "./ui.js";
 
@@ -23,7 +29,9 @@ const example = [
 
 export function LoginPage({
   onSignIn,
+  expired = false,
 }: {
+  expired?: boolean;
   onSignIn: (session: Session) => void;
 }) {
   const [mode, setMode] = useState<"login" | "activation" | "code">("login");
@@ -31,7 +39,12 @@ export function LoginPage({
   const [password, setPassword] = useState("");
   const [token, setToken] = useState("");
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [notice, setNotice] = useState(
+    expired
+      ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục."
+      : "",
+  );
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -51,15 +64,25 @@ export function LoginPage({
     try {
       if (mode === "activation") {
         await activateAccount(token.trim(), password);
-        setMode("login");
-        setPassword("");
-        setToken("");
+        choose("login");
         setNotice("Tài khoản đã kích hoạt. Bạn có thể đăng nhập.");
       } else {
         onSignIn(profileSession(await startSession(username, password)));
       }
     } catch (failure) {
-      setError(errorMessage(failure));
+      if (failure instanceof ApiError && failure.status === 429)
+        setError("Bạn đã thử quá nhiều lần. Vui lòng đợi một lát rồi thử lại.");
+      else if (
+        failure instanceof ApiError &&
+        failure.status >= 400 &&
+        failure.status < 500
+      )
+        setError(
+          mode === "activation"
+            ? "Mã kích hoạt hoặc mật khẩu không hợp lệ."
+            : "Tên đăng nhập hoặc mật khẩu không đúng.",
+        );
+      else setError(errorMessage(failure));
     } finally {
       setPending(false);
     }
@@ -67,6 +90,7 @@ export function LoginPage({
 
   function choose(next: typeof mode) {
     setMode(next);
+    setVisible(false);
     setError("");
     setNotice("");
     setToken("");
@@ -95,6 +119,14 @@ export function LoginPage({
               void submit(event);
             }}
           >
+            {notice && <p role="status">{notice}</p>}
+            <p className="soft account-help">
+              {mode === "activation"
+                ? "Nhập mã kích hoạt do quản trị viên cấp để đặt mật khẩu lần đầu."
+                : mode === "code"
+                  ? "Dùng mã truy cập PA#3 được cấp riêng để mở phiên demo."
+                  : "Đã kích hoạt? Dùng tên đăng nhập và mật khẩu. Lần đầu sử dụng? Chọn “Kích hoạt tài khoản” bên dưới."}
+            </p>
             {mode === "code" && import.meta.env.DEV && (
               <fieldset>
                 <legend>Chọn tài khoản demo</legend>
@@ -142,18 +174,38 @@ export function LoginPage({
             {mode !== "code" && (
               <>
                 <label htmlFor="password">Mật khẩu</label>
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  required
-                  minLength={mode === "activation" ? 12 : undefined}
-                  autoComplete={
-                    mode === "activation" ? "new-password" : "current-password"
-                  }
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
+                <div className="password-field">
+                  <input
+                    id="password"
+                    name="password"
+                    type={visible ? "text" : "password"}
+                    maxLength={mode === "activation" ? 128 : undefined}
+                    aria-describedby={
+                      mode === "activation" ? "password-rule" : undefined
+                    }
+                    required
+                    minLength={mode === "activation" ? 12 : undefined}
+                    autoComplete={
+                      mode === "activation"
+                        ? "new-password"
+                        : "current-password"
+                    }
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="plain"
+                    aria-controls="password"
+                    onClick={() => setVisible(!visible)}
+                  >
+                    {visible ? "Ẩn" : "Hiện"}
+                    <span className="visually-hidden"> mật khẩu</span>
+                  </button>
+                </div>
+                {mode === "activation" && (
+                  <small id="password-rule">Dùng từ 12 đến 128 ký tự.</small>
+                )}
               </>
             )}
             <div className="actions">
@@ -166,8 +218,16 @@ export function LoginPage({
               </button>
             </div>
             {error && <ErrorText>{error}</ErrorText>}
-            {notice && <p role="status">{notice}</p>}
           </form>
+          {mode !== "code" && (
+            <details className="account-help">
+              <summary>Quên mật khẩu? Chưa có tài khoản?</summary>
+              <p>
+                Liên hệ quản trị viên của lớp để được cấp tài khoản hoặc hỗ trợ
+                đặt lại mật khẩu.
+              </p>
+            </details>
+          )}
           <div className="actions">
             {mode !== "login" && (
               <button

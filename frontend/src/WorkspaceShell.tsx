@@ -1,25 +1,83 @@
 import { useEffect, useState, type ReactNode } from "react";
 
-import { listClasses, type ClassSummary } from "./api.js";
+import { AccountMenu, ProfileClasses } from "./ProfilePage.js";
+import { listLabs, listClasses, type ClassSummary } from "./api.js";
 import type { Session } from "./session.js";
+
+function currentSection(hash: string, role: Session["role"]) {
+  const path = hash.split("?")[0] || "#/";
+  if (role === "viewer" && (path === "#/" || path === "#/ops/metrics"))
+    return "#/ops/metrics";
+  if (path.startsWith("#/ops/")) return "#/ops";
+  if (path.startsWith("#/appeals/") || path.endsWith("/appeals"))
+    return "#/appeals";
+  if (path.startsWith("#/classes/")) {
+    if (role === "admin") return "#/admin/classes";
+    if (role === "ta" && (path.endsWith("/new") || path.includes("/drafts/")))
+      return "#/new";
+    return "#/";
+  }
+  if (path.startsWith("#/labs/"))
+    return path.endsWith("/history") ? "#/me/submissions" : "#/";
+  return path;
+}
+
+function useLabClass(token: string, labId: string | undefined) {
+  const [match, setMatch] = useState<{ lab: string; id: string }>();
+  useEffect(() => {
+    if (!labId) return;
+    const controller = new AbortController();
+    async function findClass(lab: string) {
+      let cursor: string | null = null;
+      do {
+        const page = await listLabs(
+          token,
+          null,
+          cursor ? { cursor } : {},
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        const found = page.items.find(
+          (item) => item.id === lab && item.status !== "draft",
+        );
+        if (found) {
+          setMatch({ lab, id: found.classId });
+          return;
+        }
+        cursor = page.nextCursor;
+      } while (cursor);
+    }
+    // Class context is optional. A failed lookup must not block opening the lab.
+    void findClass(labId).catch(() => undefined);
+    return () => controller.abort();
+  }, [labId, token]);
+  return match && match.lab === labId ? match.id : undefined;
+}
 
 export function WorkspaceShell({
   session,
   hash,
   classId,
+  labId,
   signOut,
   unreadCount = 0,
   children,
 }: {
   session: Session;
   hash: string;
+  labId?: string | undefined;
   classId?: string | undefined;
   signOut: () => void;
   unreadCount?: number;
   children: ReactNode;
 }) {
-  const [classes, setClasses] = useState<ClassSummary[]>([]);
   const viewer = session.role === "viewer";
+  const [loaded, setClasses] = useState<ClassSummary[]>();
+  const classes = loaded ?? [];
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const parentId = useLabClass(session.token, viewer ? undefined : labId);
+  const active = currentSection(hash, session.role);
   useEffect(() => {
     if (viewer) return;
     const controller = new AbortController();
@@ -35,13 +93,16 @@ export function WorkspaceShell({
         );
         if (controller.signal.aborted) return;
         classes.push(...page.items);
-        setClasses([...classes]);
+
         cursor = page.nextCursor;
       } while (cursor);
+      setClasses(classes);
     }
-    void loadClasses().catch(() => undefined);
+    void loadClasses().catch(() => {
+      if (!controller.signal.aborted) setFailed(true);
+    });
     return () => controller.abort();
-  }, [session.token, session.accountId, viewer]);
+  }, [session.token, session.accountId, viewer, retry]);
 
   const nav = viewer
     ? [
@@ -70,7 +131,9 @@ export function WorkspaceShell({
           { label: "Lịch", path: "#/calendar" },
           { label: "Thông báo", path: "#/notifications" },
         ];
-  const selectedClass = classes.find((item) => item.id === classId);
+  const selectedClass = classes.find(
+    (item) => item.id === (classId ?? parentId),
+  );
 
   return (
     <div className="workspace">
@@ -93,7 +156,7 @@ export function WorkspaceShell({
             <a
               key={item.path}
               href={item.path}
-              aria-current={(hash || "#/") === item.path ? "page" : undefined}
+              aria-current={active === item.path ? "page" : undefined}
             >
               {item.label}
               {item.path === "#/notifications" && unreadCount > 0 && (
@@ -115,9 +178,32 @@ export function WorkspaceShell({
             {selectedClass && (
               <>
                 <span aria-hidden="true">/</span>
-                <span>{selectedClass.name}</span>
+                {labId ? (
+                  <a href={"#/classes/" + encodeURIComponent(selectedClass.id)}>
+                    Về lớp {selectedClass.name}
+                  </a>
+                ) : (
+                  <span>{selectedClass.name}</span>
+                )}
               </>
             )}
+            {viewer ? null : failed ? (
+              <span>
+                Không tải được lớp.{" "}
+                <button
+                  onClick={() => {
+                    setFailed(false);
+                    setRetry(retry + 1);
+                  }}
+                >
+                  Thử lại tải lớp
+                </button>
+              </span>
+            ) : !loaded ? (
+              <span>Đang tải danh sách lớp…</span>
+            ) : !classes.length && session.role !== "admin" ? (
+              <span>Chưa có lớp</span>
+            ) : null}
             {classes.length > 0 && (
               <label className="class-picker">
                 <span className="visually-hidden">Chuyển lớp</span>
@@ -141,13 +227,16 @@ export function WorkspaceShell({
             )}
           </div>
           <div className="workspace-account">
-            <span className="soft">{session.label}</span>
-            <button className="plain" onClick={signOut}>
-              Đăng xuất
-            </button>
+            <AccountMenu
+              session={session}
+              signOut={signOut}
+              active={hash === "#/profile"}
+            />
           </div>
         </header>
-        {children}
+        <ProfileClasses.Provider value={loaded}>
+          {children}
+        </ProfileClasses.Provider>
       </div>
     </div>
   );

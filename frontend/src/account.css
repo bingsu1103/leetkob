@@ -1,0 +1,191 @@
+.account-help {
+  font-size: 14px;
+  line-height: 1.6;
+}
+details.account-help {
+  margin: 12px 0;
+}
+.account-help summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.password-field {
+  position: relative;
+}
+.password-field input {
+  padding-right: 72px;
+}
+.password-field .plain {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.account-menu {
+  position: relative;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.account-menu > button {
+  max-width: 100%;
+  text-align: left;
+}
+#account-links {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 190px;
+  z-index: 10;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 10px 32px #33220f20;
+}
+#account-links > * {
+  display: block;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  text-align: left;
+  text-decoration: none;
+}
+#account-links > *:hover,
+#account-links > [aria-current] {
+  background: var(--wash);
+}
+.profile-page {
+  max-width: 940px;
+  margin: auto;
+  padding: clamp(16px, 4vw, 48px);
+  overflow-wrap: anywhere;
+}
+.profile-identity,
+.activity-heading,
+.activity-legend,
+.activity-legend span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.profile-identity strong {
+  font-size: 20px;
+}
+.profile-identity span {
+  background: var(--wash);
+  color: var(--amber);
+  padding: 3px 12px;
+  border-radius: 24px;
+  font-weight: 600;
+}
+.profile-page section {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  margin-top: 22px;
+  padding: clamp(14px, 2vw, 26px);
+}
+.activity-heading {
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--soft);
+}
+.activity-heading h2 {
+  color: var(--ink);
+}
+.activity-totals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 24px 0 12px;
+}
+.activity-totals dt,
+.activity-totals small {
+  font-size: 13px;
+  color: var(--soft);
+}
+.activity-totals dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 26px;
+}
+.activity-chart {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  --cell: 20px;
+  font-size: 11px;
+  color: var(--soft);
+}
+.activity-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  flex: 1;
+  padding: 4px 4px 10px;
+}
+.activity-week,
+.activity-days {
+  display: grid;
+  grid-template-rows: 22px repeat(7, var(--cell));
+  gap: 4px;
+}
+.activity-week {
+  padding-top: 4px;
+  align-items: center;
+}
+.activity-week:before {
+  content: "";
+}
+.activity-days button {
+  border: 0;
+  border-radius: 4px;
+  padding: 0;
+  position: relative;
+}
+.activity-days > span {
+  align-self: center;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+}
+.activity-days button:hover:not(:disabled) {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  background: var(--tone);
+}
+.activity-legend span {
+  gap: 4px;
+}
+.activity-legend i {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+}
+.activity-card [data-level] {
+  background: var(--tone);
+}
+.activity-card [data-level="0"] {
+  --tone: #eeeae1;
+}
+.activity-card [data-level="1"] {
+  --tone: #fac76e;
+}
+.activity-card [data-level="2"] {
+  --tone: #e17b27;
+}
+.activity-card [data-level="3"] {
+  --tone: #973e12;
+}
+@media (max-width: 720px) {
+  .activity-totals {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .activity-chart {
+    --cell: 24px;
+  }
+  .workspace-header .workspace-account {
+    margin-left: auto;
+    max-width: 100%;
+  }
+}
