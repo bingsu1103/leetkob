@@ -11,6 +11,14 @@ Codex with Superpowers, 21 December 2026.
 - Changed after verification — TypeScript caught callers that still pass legacy access tokens to the retry helpers. Both session forms remain supported. The mobile browser check exposed an unreadable hour count for distant deadlines, so the countdown displays whole days separately.
 - Added tests after the first full run passed all cases but missed coverage thresholds. Rendering the whole workspace exposed untested navigation, template and submission paths. The new cases follow both roles through those paths, including failed requests and retries. Coverage thresholds are unchanged.
 
+## Ngô Gia An · WEB-01, WEB-02, WEB-03, WEB-15
+
+Tool: Codex, 20 December 2026.
+
+- Changed — Added sign-in guidance, a read-only profile, navigation and a personal submission calendar. Tests cover account roles, session expiry, failed pagination, repeated IDs and the Vietnamese day boundary.
+- Rejected — Playwright found two matches for the password field in three existing scenarios because the visibility button also used an explicit password label. Kept the input label and gave the button its accessible name through its text. Preserved the original browser tests.
+- Changed after integration — Kept the viewer role on the operations dashboard and preserved the unsaved draft prompt. The lab navigation tests caught an admin deep link to the TA editor landing on the new 404 screen. The link now returns to the role dashboard as before.
+
 # PA5 AI log
 
 | Member   | Criteria | Entries                                                                                                             |

@@ -34,7 +34,20 @@ import { StudentLab } from "./StudentLab.js";
 import { StudentDashboard } from "./StudentDashboard.js";
 import { TaDashboard } from "./TaDashboard.js";
 import { ErrorText } from "./ui.js";
+import { ProfilePage } from "./ProfilePage.js";
 import { WorkspaceShell } from "./WorkspaceShell.js";
+
+// Preserve the dashboard fallback for legacy links with undecodable IDs.
+function isDashboardFallback(path: string, role: Session["role"]) {
+  if (path === "#/new" && role !== "ta") return true;
+  if (!/^#\/(labs|classes)\//.test(path)) return false;
+  try {
+    decodeURIComponent(path);
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 function labIdOf(hash: string): string | undefined {
   const encoded = /^#\/labs\/([^/?]+)(?:\?.*)?$/.exec(hash)?.[1];
@@ -230,6 +243,7 @@ function Workspace({
       session={session}
       hash={hash}
       classId={route?.id}
+      labId={id ?? historyLab ?? staffLab?.[1]}
       signOut={() => {
         if (confirmDiscard(dirtyRef.current)) signOut();
       }}
@@ -237,6 +251,8 @@ function Workspace({
     >
       {session.role === "viewer" ? (
         (operations ?? <MetricsPage session={session} />)
+      ) : hash === "#/profile" ? (
+        <ProfilePage session={session} />
       ) : historyLab && session.role === "student" ? (
         <MySubmissionsPage
           key={historyLab}
@@ -307,6 +323,14 @@ function Workspace({
         <ReviewInboxPage session={session} />
       ) : operations ? (
         operations
+      ) : path && path !== "#/" && !isDashboardFallback(path, session.role) ? (
+        <main className="narrow stack">
+          <h1>404 · Không tìm thấy trang</h1>
+          <p>Đường dẫn này không tồn tại hoặc bạn không có quyền truy cập.</p>
+          <a href="#/">
+            Về {session.role === "admin" ? "trang quản trị" : "lớp của tôi"}
+          </a>
+        </main>
       ) : session.role === "student" ? (
         <StudentDashboard session={session} />
       ) : session.role === "ta" ? (

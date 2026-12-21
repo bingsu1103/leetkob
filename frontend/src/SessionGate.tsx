@@ -17,6 +17,7 @@ export function SessionGate({
 }) {
   const [session, setSession] = useState<Session>();
   const [loading, setLoading] = useState(true);
+  const [expired, setExpired] = useState(false);
   const [signOutError, setSignOutError] = useState("");
 
   useEffect(() => {
@@ -47,14 +48,16 @@ export function SessionGate({
   }, []);
 
   useEffect(() => {
+    if (!session) return;
     function expire() {
+      setExpired(true);
       saveSession(undefined);
       setSession(undefined);
       setSignOutError("");
     }
     addEventListener("leetkob:session-expired", expire);
     return () => removeEventListener("leetkob:session-expired", expire);
-  }, []);
+  }, [session]);
 
   useEffect(() => {
     if (!session?.accountId) return;
@@ -90,6 +93,8 @@ export function SessionGate({
   }, [session]);
 
   function change(next: Session | undefined) {
+    setExpired(false);
+    setSignOutError("");
     saveSession(next);
     setSession(next);
   }
@@ -113,7 +118,7 @@ export function SessionGate({
         <p role="status">Đang kiểm tra phiên…</p>
       </main>
     );
-  if (!session) return <LoginPage onSignIn={change} />;
+  if (!session) return <LoginPage expired={expired} onSignIn={change} />;
   return (
     <>
       {signOutError && <ErrorText>{signOutError}</ErrorText>}
