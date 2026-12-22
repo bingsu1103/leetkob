@@ -44,6 +44,16 @@ No live model was called in these checks. Production model name and measured spe
 
 - Changed — A disposable clone built successfully at 5e3ed8a, then a deliberate TypeScript error (TS2322) stopped the next build. The old dist/revision still identified the previous commit. Codex added a prebuild step to remove that stamp before compilation. The release guide also waits for the API to listen before checking the public SHA.
 
+### EC2 candidate · Gia An · 22 December 2026
+
+- Changed — Codex deployed main at `5c95044` after verifying SQLite backups and starting both releases against a migrated copy. The public release verifier matched the exact commit. Four sessions, a viewer and a synthetic AC exercised the [deployment checks](PA5.md#deploy-and-verify). No model was invoked for this submission.
+- Rejected — The sample /srv symlink switch would have left the running units on PA4. Checking systemd and the live process directories showed separate release overrides under /opt. Updated both overrides and checked their database paths and the worker heartbeat. A 200 on /health alone had concealed the missing /version. The final tag check remains open.
+
+### Team domain · Gia An · 22 December 2026
+
+- Changed — Codex configured the team Worker and Nginx for [LeeTKOB](https://leetkob.judge-labs.workers.dev/). The public SHA matched `5c95044`. A synthetic student signed in, read the session and signed out. Replaying the expired cookie returned 401. The test account was deactivated. The viewer read the earlier sandbox trace and received 401 on the accounts route.
+- Rejected — Testing /health alone missed a 403 on same-origin sign-in. The first Nginx map exceeded the default hash bucket size. Restored the previous configuration, switched to an anchored match, verified the configuration and tested both legacy web redirects.
+
 ## PA5 browser test after merging PR #9
 
 - Tool — Codex inspected the [failed main run](https://github.com/bingsu1103/leetkob/actions/runs/50459932015/job/155696964465). Playwright matched both the preflight warning and the missing acknowledgement after the first open request.
@@ -87,3 +97,10 @@ Codex with Superpowers, 21 December 2026. Work on `feat/pa5-product-load`.
 - Rejected — Local bearer tokens and direct SQLite polling would give the marking client capabilities unavailable on HTTPS. The client image contains only the HTTP implementation. Operator-side counts are reconciled separately in the [run record](load/RESULT.md). No live model calls or public load were made.
 - Changed after verification — The review workspace timed out under parallel load. A second full run exposed a focus race at the existing assertion in `frontend/test/review-workspace.test.tsx`. React had mounted the next heading but the document body still had focus. The sheet now sets focus in a layout effect before paint. The test and its timeout are unchanged.
 - Measured — Two local runs produced 160 distinct receipt IDs and 160 AC results. The Docker client run used two workers and drained in 128.234 seconds compared with 180.193 seconds for the one-worker baseline. The [record](load/RESULT.md) distinguishes the client transports and contains the dashboard image. Neither run verifies the public deployment.
+
+## PA5 OpenCode Go · Gia An
+
+Codex, 22 December 2026.
+
+- Added a direct worker profile for GLM-5.3-Flash with a separate deployment secret, a bounded request, independent balance and allowance reporting, and offline provider tests. Kept 9Router available in code and disabled on the host.
+- The first synthetic probe returned HTTP 200 but the adapter rejected it because OpenCode uses `x-opencode-log-id`. A repeat captured provider ID `01a29e88-81db-7111-a17e-d271be4c6dab` and returned pass. A fake response without any request ID still yields unsure. ESLint also caught an unsafe body conversion in the test.

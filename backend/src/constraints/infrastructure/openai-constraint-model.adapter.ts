@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { addAbortListener } from "node:events";
 
 import type { CheckSemanticConstraint } from "../application/constraint-checker.port.js";
@@ -20,6 +21,14 @@ const profiles = {
     inputRate: 750,
     cachedRate: 75,
     outputRate: 4_500,
+  },
+  "opencode-go": {
+    model: "glm-5.3-flash",
+    endpoint: "https://opencode.ai/inference/go/openai/v1/chat/completions",
+    inputLimit: 180_000,
+    inputRate: 150,
+    cachedRate: 30,
+    outputRate: 500,
   },
   "9router": {
     model: `cx/${routerModel}`,
@@ -245,7 +254,9 @@ export function createConfiguredModel({
   if (env.MODEL_OFF === "1" || !env.MODEL_PROVIDER) return undefined;
   const provider = env.MODEL_PROVIDER;
   if (
-    (provider !== "openai" && provider !== "9router") ||
+    (provider !== "openai" &&
+      provider !== "9router" &&
+      provider !== "opencode-go") ||
     (env.MODEL_NAME && env.MODEL_NAME !== profiles[provider].model)
   ) {
     throw new Error(
@@ -272,7 +283,8 @@ export function createConfiguredModel({
   }
   const promptInstructions =
     provider === "9router" ? routerInstructions : instructions;
-  const key = env.MODEL_API_KEY?.trim();
+  const go = provider === "opencode-go";
+  const key = (go ? env.OPENCODE_API_KEY : env.MODEL_API_KEY)?.trim();
   if (!key)
     throw new Error("The configured model provider requires a server API key");
 
@@ -298,7 +310,7 @@ export function createConfiguredModel({
         model: profile.model,
         messages: [
           {
-            role: "developer",
+            role: go ? "system" : "developer",
             content:
               constraint.clarification === undefined
                 ? promptInstructions
@@ -308,9 +320,13 @@ export function createConfiguredModel({
         ],
         response_format: format,
         reasoning_effort: "low",
-        max_completion_tokens: OUTPUT_LIMIT,
-        service_tier: "default",
-        store: false,
+        ...(go
+          ? { max_tokens: OUTPUT_LIMIT }
+          : {
+              max_completion_tokens: OUTPUT_LIMIT,
+              service_tier: "default",
+              store: false,
+            }),
       });
       const record: ModelCallAudit = {
         labId: context.labId,
@@ -329,7 +345,7 @@ export function createConfiguredModel({
       // Keep routed prompts in the short-context pricing band, with room
       // for the provider's message framing and schema tokens.
       const bodyBytes = Buffer.byteLength(body);
-      if (provider === "9router" && bodyBytes > ROUTER_BODY_BYTE_LIMIT) {
+      if (provider !== "openai" && bodyBytes > ROUTER_BODY_BYTE_LIMIT) {
         record.status = "input-too-large";
         audit?.(record);
         return unsure("model-input-too-large");
@@ -368,6 +384,16 @@ export function createConfiguredModel({
             headers: {
               "content-type": "application/json",
               authorization: "Bearer " + key,
+              ...(go
+                ? {
+                    "user-agent": "LeeTKOB/0.2.0",
+                    "x-opencode-session":
+                      "ses_" +
+                      createHash("sha256")
+                        .update(context.submissionId ?? randomUUID())
+                        .digest("hex"),
+                  }
+                : {}),
             },
             signal,
             redirect: "error",
@@ -379,7 +405,9 @@ export function createConfiguredModel({
           response.headers.get("x-request-id") ??
           (provider === "9router"
             ? response.headers.get("x-oai-request-id")
-            : null);
+            : go
+              ? response.headers.get("x-opencode-log-id")
+              : null);
         if (!response.ok) {
           if (response.body)
             await beforeDeadline(response.body.cancel(), signal);
@@ -391,6 +419,22 @@ export function createConfiguredModel({
 
         const usage = readUsage(reply, profile);
         if (usage === undefined) return unsure("invalid-model-response");
+        if (go && isRecord(reply.usage)) {
+          // Go includes subscription usage even when no balance was debited.
+          const { cost, opencode } = reply.usage;
+          if (typeof cost === "number" && Number.isFinite(cost) && cost >= 0) {
+            record.balanceChargeUsd = cost;
+            usage.cost = Math.max(usage.cost, Math.ceil(cost * MICRO_USD));
+          }
+          const allowance = isRecord(opencode) ? opencode.allowance : undefined;
+          if (
+            typeof allowance === "number" &&
+            Number.isFinite(allowance) &&
+            allowance >= 0
+          ) {
+            record.allowanceUsd = allowance;
+          }
+        }
         budget.settle(id, usage.cost);
         record.inputTokens = usage.input;
         record.outputTokens = usage.output;
@@ -398,7 +442,7 @@ export function createConfiguredModel({
         if (usage.input > inputBound) return unsure("invalid-model-response");
 
         // A router can omit the upstream ID. Leave it null in the audit.
-        if (provider === "openai" && !record.providerRequestId)
+        if (provider !== "9router" && !record.providerRequestId)
           return unsure("invalid-model-response");
         const verdict = readVerdict(reply, source, visibleEvidenceLines);
         if (performance.now() - started >= timeoutMs) {
