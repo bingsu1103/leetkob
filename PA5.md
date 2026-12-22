@@ -38,6 +38,18 @@ node scripts/verify-release.mjs https://leetkob.18-143-117-147.sslip.io pa5
 
 The script saves the previous path and image ID in `releases/before-pa5.env` for rollback. Verify the worker heartbeat. Sign in separately as the marking admin, TA and two distinct students. Confirm class access for the TA and both students, submit a synthetic solution and check that the other student cannot access its private data. Verify dashboard access in a separate read-only session. Create its signed code on the host with `node scripts/access-code.mjs viewer:marker`, with ACCESS_CODE_SECRET loaded from the API configuration. The code opens only the operations pages and endpoints. Send marking access privately to Nhật Đạt for the ZIP only. Check the receipt, final result and trace before reopening traffic. Keep pa5 live through 30 December 2026 at 22:00 ICT. A different revision during marking fails the release check.
 
+### Add a second worker
+
+Queue wait was the first bottleneck in the [local rehearsal](load/RESULT.md#local-sandbox-rehearsal--21-december-2026-utc). Two workers drained the same 80 submissions 28.8% faster. Run the public baseline with one worker, then add the second and repeat. Leases keep each job on one worker and both share the model budget in SQLite. Each worker can hold one sandbox container of 1 CPU and 256 MB, so check the host's free capacity first.
+
+```sh
+sudo cp "$(systemctl show -p FragmentPath --value leetkob-worker)" /etc/systemd/system/leetkob-worker-2.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now leetkob-worker-2
+```
+
+Copy any drop-in configuration too. The dashboard should show two active workers. From then on stop and start both units in the deployment, rollback and alert drill commands.
+
 ## Roll back
 
 Close writes, stop both units and preserve the current SQLite database. Confirm schema compatibility with the previous release on a copy. If incompatible, follow the backup runbook to restore into a new path, reconcile subsequent writes and point both units to the verified database before starting. The script reads the values that deployment saved.
@@ -75,20 +87,20 @@ Sign in with the viewer code to open the [dashboard](https://leetkob.18-143-117-
 
 **Trace a submission.** Paste its ID into "Trace theo mã bài nộp", or request `/ops/events?traceId=<submission ID>`. The same ID links every step:
 
-| Step                    | Records                                                                  |
-| ----------------------- | ------------------------------------------------------------------------ |
-| `submission.received`   | HTTP request ID and duration                                             |
-| `judge.claimed`         | Time spent in the queue (`judge.reclaimed` after a lost lease)           |
-| `sandbox.completed`     | Docker compile and test duration, verdict                                |
-| `hard-rules.completed`  | Syntax fact extraction and ban list duration                             |
-| `model.completed`       | One per call: model, outcome, latency, tokens, cost, provider request ID |
-| `constraints.completed` | Semantic decisions and how many were unsure                              |
-| `judge.completed`       | Verdict saved, total judging duration                                    |
-| `judge.failed`          | An attempt that will be retried                                          |
+| Step                    | Records                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `submission.received`   | HTTP request ID and duration                                                          |
+| `judge.claimed`         | Time since acceptance (`judge.reclaimed` when a failed or expired attempt runs again) |
+| `sandbox.completed`     | Docker compile and test duration, verdict                                             |
+| `hard-rules.completed`  | Syntax fact extraction and ban list duration                                          |
+| `model.completed`       | One per call: model, outcome, latency, tokens, cost, provider request ID              |
+| `constraints.completed` | Semantic decisions and how many were unsure                                           |
+| `judge.completed`       | Verdict saved, duration of the attempt that produced it                               |
+| `judge.failed`          | An attempt that will be retried                                                       |
 
 The API and worker also print one JSON line per event with `time`, `level`, `service`, `event` and `id`. Filter either service log by the submission ID. An allow-list keeps prompts, source, student identities and credentials out of both.
 
-**Reconcile a load run.** Request `/ops/metrics?from=<start>&to=<end>` with the UTC times of the run, or choose the range on the dashboard. The lab's row counts every submission accepted in that range, including any whose response never reached the client. Compare `accepted` and `students` with the client report. A clean run has `final` equal to `accepted`, `duplicateSubmissions` (rows beyond one per student) and `duplicateFinals` (completions beyond one per row) both 0. `reclaims` counts jobs taken over after a lost lease. `firstAcceptedAt` to `lastAcceptedAt` is the server-side send window. `drainMs` runs from the first acceptance to the last completion and stays null until every row is final. `modelSubmissions`, `modelCalls` and `runCostUsd` give model use and measured spend for the run, and `spent`, `reserved` and `cap` the lab's running totals.
+**Reconcile a load run.** Request `/ops/metrics?from=<start>&to=<end>` with the UTC times of the run, or choose the range on the dashboard. The lab's row counts every submission accepted in that range, including any whose response never reached the client. Compare `accepted` and `students` with the client report. A clean run has `final` equal to `accepted`, `duplicateSubmissions` (rows beyond one per student) and `duplicateFinals` (completions beyond one per row) both 0. `reclaims` counts jobs that ran again after a failure or a lost lease. `firstAcceptedAt` to `lastAcceptedAt` is the server-side send window. `drainMs` runs from the first acceptance to the last completion and stays null until every row is final. `modelSubmissions`, `modelCalls` and `runCostUsd` give model use and measured spend for the run, and `spent`, `reserved` and `cap` the lab's running totals.
 
 **SLO.** At least 95% of accepted submissions reach a stored judge verdict within 60 seconds. Every minute the API evaluates submissions accepted between 16 minutes and 1 minute ago. Missing verdicts count as misses, so a stopped worker also raises the alert. Below 95% for a nonempty cohort it opens one alert, logs `slo.fired`, and stores the time, counts and up to 20 trace IDs. It logs `slo.resolved` when a nonempty cohort recovers. An empty cohort is no data and leaves the alert as it is. `/ops/alerts` keeps the history. To record one firing on the public host, follow the [alert drill](docs/operations/slo-alert-drill.md). No public firing is claimed yet.
 

@@ -21,11 +21,11 @@ Tool: Codex, 20 December 2026.
 
 # PA5 AI log
 
-| Member   | Criteria | Entries                                                                                                             |
-| -------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| Gia An   | C1, C5   | [Release and incident](#pa5-release-and-incident), [browser test after PR #9](#pa5-browser-test-after-merging-pr-9) |
-| Bảo An   | C2, C4   | [C2 and C4](#pa5-c2-and-c4--nguyễn-bảo-an)                                                                          |
-| Nhật Đạt | C3, C6   | [Logs, metrics, traces and dashboard](#pa5-logs-metrics-traces-and-read-only-dashboard)                             |
+| Member   | Criteria | Entries                                                                                                                  |
+| -------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Gia An   | C1, C5   | [Release and incident](#pa5-release-and-incident), [browser test after PR #9](#pa5-browser-test-after-merging-pr-9)      |
+| Bảo An   | C2, C4   | [C2 and C4](#pa5-c2-and-c4--nguyễn-bảo-an)                                                                               |
+| Nhật Đạt | C3, C6   | [Logs, metrics, traces and dashboard](#pa5-logs-metrics-traces-and-read-only-dashboard), [final audit](#pa5-final-audit) |
 
 ## PA5 release and incident
 
@@ -65,6 +65,17 @@ Tool: Claude Code (Claude Opus 5.5), 19 December 2026, for Nhật Đạt. Failin
 - Changed — Added `scripts/package-submission.mjs` for the ZIP. A rehearsal against a throwaway clone and a local-only tag produced an archive with `.git` and ACCESS.md. The same run refused an ACCESS.md that still said TODO. [Unit tests](test/submission-package.test.ts) build their fake keys at runtime so the repository scan does not flag them.
 
 No live model was called. The rehearsal used synthetic events on a disposable local database, so its alert and cost are not release evidence. The production model name and measured lab spend remain to be recorded from the public dashboard.
+
+## PA5 final audit
+
+Tool: Claude Code (Claude Opus 5.6), 22 December 2026, for Nhật Đạt. Three read-only agents reviewed separate criteria. Each finding was checked against the code before any change.
+
+- Changed — The API saw the reverse proxy's address for every visitor, so 20 sign-ins per minute were shared by the whole site and the load cohort could have locked out markers. The API now trusts the loopback proxy. [The test](test/identity-contract.test.ts) also checks that an invented address prefix does not avoid the limit.
+- Changed — Published grades and appeal decisions needed a page reload, although FAQ-12 says students see a new grade at once. Both pages now refresh, and the [browser test](e2e/appeal-journey.spec.ts) no longer reloads. The link to an accepted appeal also stays on the grade.
+- Changed — One infrastructure failure counted as two retries, and an idle worker could record its claim before the receipt. [Tests](test/operations-metrics.test.ts) cover both. The deployment script gained the backup it only described and now saves the values that rollback reads.
+- Rejected — An agent proposed storing a separate completion time because a failed event write could count as an SLO miss. The event is written in the same transaction as the verdict, so the extra column was not added.
+- Rejected — An agent proposed an extra lessons section for the post-mortem. The plan asks for seven sections and all seven were present.
+- Changed after verification — The first sign-in test failed only because password hashing passed the five-second timeout, which proved nothing about the limit. With an empty body it failed for the expected reason without the fix, then passed with it. The first draft of the deployment script used echo around a command substitution, which would have hidden a failed image lookup from `set -e`.
 
 ## PA5 C2 and C4 · Nguyễn Bảo An
 
