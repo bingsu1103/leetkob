@@ -239,7 +239,8 @@ describe("operations observations", () => {
 
     expect((await overview()).json()).toMatchObject({
       observedAt: iso(),
-      retries: 2,
+      // The failed attempt and its reclaim are one retry.
+      retries: 1,
       judgeErrors: 1,
       workers: [
         { id: fresh.id, lastSeen: iso(1000), active: true },
