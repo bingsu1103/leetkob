@@ -22,7 +22,7 @@ Hạn nộp 22:00 ngày 23/12/2026 (giờ Việt Nam). Giữ HTTPS và đúng SH
 3. Bảo An quay một mạch tối đa 10 phút trên bản đã gắn tag theo [kịch bản sáu bước](../PA5.md#walkthrough-and-faq). Nhật Đạt kiểm tra video bằng trình duyệt chưa đăng nhập.
 4. Nhật Đạt tạo ZIP từ tag với `.git` và `ACCESS.md` riêng, đối chiếu tổng điểm và nộp trước hạn. Không đưa thông tin đăng nhập hoặc khóa model vào Git.
 
-**Lưu ý khi tích hợp** — `main` yêu cầu `quality-gate` và `constraint-eval`. Khi bàn giao, 9Router trên EC2 đã tắt, còn workflow đánh giá PA4 vẫn trỏ tới 9Router. Kiểm tra kết quả của cả hai job trên đúng commit trước khi chốt.
+**Lưu ý khi tích hợp** — `main` yêu cầu `quality-gate` và `constraint-eval`. Workflow đánh giá trên nhánh này dùng OpenCode Go với secret riêng trong GitHub Actions. Giữ 9Router trên EC2 ở trạng thái tắt. Kiểm tra kết quả của cả hai job trên đúng commit trước khi chốt.
 
 ## Ngô Gia An · 23120205 · codex/pa5-release
 

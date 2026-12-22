@@ -330,11 +330,13 @@ the real Docker sandbox tests, first build `leetkob-sandbox:pa3`, then run
 `JUDGE_SANDBOX_TEST=1 npm test`. The tests use fake model responses.
 
 The `constraint-eval` job checks fresh predictions from both `dev-set` and
-`pa4-cases` using the published `dev-set/eval.mjs`. It takes the provider key from the
-Actions secret `PA4_MODEL_API_KEY` and the provider and HTTPS URL from
-`PA4_MODEL_PROVIDER` and `PA4_MODEL_ENDPOINT`. To reproduce it on a
-trusted host with the sandbox image available and the key already injected,
-run `npm run build` and `bash scripts/eval-pa4.sh tmp/pa4-eval 3`.
+`pa4-cases` using the published `dev-set/eval.mjs`. CI uses
+`MODEL_PROVIDER=opencode-go` and `MODEL_NAME=glm-5.3-flash`. Only the
+evaluation step receives the Actions secret `OPENCODE_API_KEY`. The
+older PA4 router settings remain separate. To reproduce the evaluation
+on a trusted host with the sandbox image available, inject the Go secret,
+export the same provider and model, then run `npm run build` and
+`bash scripts/eval-pa4.sh tmp/pa4-eval 3`.
 
 To build and run the marking checker on a Linux Docker host:
 

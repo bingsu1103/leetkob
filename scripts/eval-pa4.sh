@@ -8,9 +8,13 @@ if [[ "$repetitions" != 1 && "$repetitions" != 3 ]]; then
   echo "Use one or three repetitions." >&2
   exit 2
 fi
-: "${MODEL_API_KEY:?Configure a server-side evaluation model key}"
 export MODEL_OFF=0 MODEL_AUDIT_REQUIRE_REQUEST_ID=1 MODEL_AUDIT_PROMPTS=0
 export MODEL_PROVIDER=${MODEL_PROVIDER:-openai}
+if [[ "$MODEL_PROVIDER" == "opencode-go" ]]; then
+  : "${OPENCODE_API_KEY:?Configure OPENCODE_API_KEY for OpenCode Go evaluation}"
+else
+  : "${MODEL_API_KEY:?Configure a server-side evaluation model key}"
+fi
 export MODEL_MONTHLY_SPENDING_CAP_USD=${MODEL_MONTHLY_SPENDING_CAP_USD:-5}
 export MODEL_SPENDING_CAP_USD_PER_LAB=${MODEL_SPENDING_CAP_USD_PER_LAB:-0.50}
 
