@@ -2,6 +2,28 @@
 
 Hạn nộp 22:00 ngày 23/12/2026 (giờ Việt Nam). Giữ HTTPS và đúng SHA của tag pa5 trong suốt 24–30/12 tới 22:00. Các mốc bên dưới là kế hoạch nội bộ. Mỗi người làm trên nhánh riêng từ main, gửi bằng chứng và mục AI-LOG cho Nhật Đạt khi tích hợp.
 
+## Bàn giao lúc 00:17 ngày 23/12/2026 (giờ Việt Nam)
+
+**Link gửi nhóm và người chấm** — [https://leetkob.judge-labs.workers.dev/](https://leetkob.judge-labs.workers.dev/). [Health](https://leetkob.judge-labs.workers.dev/health) và [version](https://leetkob.judge-labs.workers.dev/version) đã xác nhận bản chạy thử `0845aa0`. Đây là SHA trước khi chốt tag. [Hướng dẫn triển khai và khôi phục](../PA5.md#deploy-and-verify) ghi cách kiểm tra lại khi phát hành.
+
+| Phần | Đã kiểm tra                                                                                                                                                       | Việc còn lại                                                                                                 |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| C1   | Đăng nhập admin, TA, hai sinh viên và viewer trên HTTPS. EC2 chạy hai worker dùng OpenCode Go.                                                                    | Gia An bàn giao quyền truy cập riêng, triển khai đúng tag và xác minh SHA.                                   |
+| C2   | [Hai sinh viên, công bố điểm và phúc khảo](evidence/pa5-c2.json). Điểm A từ 5 lên 8 sau lần chấp nhận, B giữ 10.                                                  | Bảo An chuẩn bị URL video trước khi chốt tag, quay sau khi triển khai tag.                                   |
+| C3   | [Dashboard, cảnh báo mở và đóng cùng log](../PA5.md#operations-and-load).                                                                                         | Nhật Đạt ghi rõ cả hai lần tải đều hụt SLO 95% trong 60 giây.                                                |
+| C4   | [Hai lượt tải công khai](../load/RESULT.md) đều đạt 80/80 AC trong 15 phút, không trùng, không lỗi HTTP. Thời gian xử lý giảm từ 341,608 giây xuống 190,125 giây. | Giữ riêng nhóm 80 tài khoản chưa sử dụng cho giảng viên chạy lại.                                            |
+| C5   | [Post-mortem và kiểm tra hồi quy](postmortem/2026-12-01-semantic-recall.md).                                                                                      | Đã có bằng chứng.                                                                                            |
+| C6   | [Nhật ký AI](../AI-LOG.md#pa5-ai-log) đã bổ sung chi phí, kết quả đo và lỗi phát hiện khi kiểm tra.                                                               | Nhật Đạt rà soát và chốt điểm từng mục cùng tổng điểm trong [bản tự đánh giá](../SELF_ASSESSMENT_REPORT.md). |
+
+**Thứ tự còn lại**
+
+1. Gia An bàn giao riêng thông tin chấm, quyền viewer và tài khoản chạy lại cho Nhật Đạt. Bảo An gửi URL dành cho video. Nhật Đạt hoàn thiện tài liệu trên `main`, kiểm tra liên kết và xác nhận commit được phép gắn tag.
+2. Gia An tạo và đẩy tag `pa5` theo xác nhận của Nhật Đạt, triển khai đúng tag, đối chiếu SHA, kiểm tra lại tài khoản và duy trì dịch vụ đến 22:00 ngày 30/12.
+3. Bảo An quay một mạch tối đa 10 phút trên bản đã gắn tag theo [kịch bản sáu bước](../PA5.md#walkthrough-and-faq). Nhật Đạt kiểm tra video bằng trình duyệt chưa đăng nhập.
+4. Nhật Đạt tạo ZIP từ tag với `.git` và `ACCESS.md` riêng, đối chiếu tổng điểm và nộp trước hạn. Không đưa thông tin đăng nhập hoặc khóa model vào Git.
+
+**Lưu ý khi tích hợp** — `main` yêu cầu `quality-gate` và `constraint-eval`. Khi bàn giao, 9Router trên EC2 đã tắt, còn workflow đánh giá PA4 vẫn trỏ tới 9Router. Kiểm tra kết quả của cả hai job trên đúng commit trước khi chốt.
+
 ## Ngô Gia An · 23120205 · codex/pa5-release
 
 - C1 (10) và C5 (20). Thêm GET /version, đối chiếu SHA với tag, cấu hình HTTPS, hướng dẫn deploy, sao lưu và rollback. Viết post-mortem bảy mục từ lần diễn tập CI có bằng chứng, thêm test phát hiện lỗi.
