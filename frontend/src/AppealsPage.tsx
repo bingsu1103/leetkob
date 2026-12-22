@@ -137,6 +137,9 @@ export function AppealsPage({
   );
 }
 
+const isMissing = (error: unknown) =>
+  error instanceof ApiError && error.status === 404;
+
 export function AppealDetailPage({
   session,
   id,
@@ -151,16 +154,32 @@ export function AppealDetailPage({
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    void readAppeal(session.token, id, controller.signal).then(
-      (next) => {
-        if (!controller.signal.aborted) setEntry(next);
-      },
-      (error: unknown) => {
-        if (!controller.signal.aborted) setProblem(errorMessage(error));
-      },
-    );
-    return () => controller.abort();
-  }, [session.token, id]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function poll() {
+      try {
+        const next = await readAppeal(session.token, id, controller.signal);
+        if (controller.signal.aborted) return;
+        setEntry(next);
+        setProblem("");
+        // A TA works on the version they opened. Only a student waits here.
+        if (session.role !== "student" || next.state !== "pending") return;
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setProblem(errorMessage(error));
+        if (session.role !== "student" || isMissing(error)) return;
+      }
+      timer = setTimeout(() => {
+        void poll();
+      }, 5000);
+    }
+
+    void poll();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [session.token, session.role, id]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -274,7 +293,7 @@ export function AppealDetailPage({
                 <textarea
                   required
                   rows={4}
-                  maxLength={1000}
+                  maxLength={2000}
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
                 />
