@@ -273,20 +273,28 @@ run name. The daily and monthly budgets still use the configured shared ledger.
 Model credentials live only in the deployment secret store. They must never enter Git history, logs, prompts, or the code-judging sandbox.
 
 For [OpenCode Go](https://opencode.ai/docs/console/go/), set
-`MODEL_PROVIDER=opencode-go`, `MODEL_NAME=glm-5.3-flash` and `MODEL_OFF=0`
-in the worker. Inject only `OPENCODE_API_KEY` from its secret store.
+`MODEL_PROVIDER=opencode-go` and `MODEL_OFF=0`. Use
+`MODEL_NAME=deepseek-v4.1-flash` for the PA5 demo workers. CI explicitly
+selects `MODEL_NAME=glm-5.3-flash`, also the default for existing Go clients. Inject only `OPENCODE_API_KEY` from its secret store.
 Disable **Use balance** in Go to block overages. The worker calls the
 [Go catalog](https://opencode.ai/inference/go/v1/models) model directly at
 `https://opencode.ai/inference/go/openai/v1/chat/completions`, with a
 hashed submission session and the LeeTKOB user agent. It ignores the router
 endpoint and key. A missing provider request or log ID yields `unsure`.
 
-Use the same spending caps. Each Go call reserves USD 0.028024 for 180,000
+Use the same spending caps. Each GLM call reserves USD 0.028024 for 180,000
 input and 2,048 output tokens. The ledger charges the greater of the balance
 debit and token value rounded up to microdollars (USD 0.15 input, 0.03 cached,
 0.50 output per million). The private worker event `model.billing` records
 the reported balance debit and subscription allowance separately when supplied.
 A zero debit can still consume the subscription quota.
+
+DeepSeek V4.1 Flash uses USD 0.15 input, 0.003 cached and 0.60 output per
+million tokens. Each call reserves USD 0.056458 including the catalog's
+2x peak multiplier. Settlement covers the reported list cost, allowance
+and balance charge with a floor at token value. A missing list cost uses
+the peak estimate. Enable Global regions in the Go workspace if the
+provider restricts this model. Only authorized, sanitized inputs may be sent.
 
 For the local 9Router route, set `MODEL_PROVIDER=9router` and
 `MODEL_NAME=cx/gpt-6.1-sol`. The worker sends requests to loopback port

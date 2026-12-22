@@ -39,7 +39,15 @@ const profiles = {
     outputRate: 10_000,
   },
 } as const;
-type ModelProfile = (typeof profiles)[keyof typeof profiles];
+const deepSeekFlash = {
+  ...profiles["opencode-go"],
+  model: "deepseek-v4.1-flash",
+  cachedRate: 3,
+  outputRate: 600,
+} as const;
+type ModelProfile =
+  | (typeof profiles)[keyof typeof profiles]
+  | typeof deepSeekFlash;
 const ROUTER_BODY_BYTE_LIMIT = 160_000;
 const ROUTER_FRAMING_TOKENS =
   profiles["9router"].inputLimit - ROUTER_BODY_BYTE_LIMIT;
@@ -253,17 +261,19 @@ export function createConfiguredModel({
 }: ModelOptions): ModelAdapter | undefined {
   if (env.MODEL_OFF === "1" || !env.MODEL_PROVIDER) return undefined;
   const provider = env.MODEL_PROVIDER;
-  if (
-    (provider !== "openai" &&
-      provider !== "9router" &&
-      provider !== "opencode-go") ||
-    (env.MODEL_NAME && env.MODEL_NAME !== profiles[provider].model)
-  ) {
+  const profile =
+    provider === "opencode-go" && env.MODEL_NAME === deepSeekFlash.model
+      ? deepSeekFlash
+      : provider === "openai" ||
+          provider === "9router" ||
+          provider === "opencode-go"
+        ? profiles[provider]
+        : undefined;
+  if (!profile || (env.MODEL_NAME && env.MODEL_NAME !== profile.model)) {
     throw new Error(
       "Unsupported model provider or model without configured pricing",
     );
   }
-  const profile = profiles[provider];
   let endpoint: string = profile.endpoint;
   if (provider === "9router" && env.MODEL_9ROUTER_ENDPOINT) {
     const url = URL.parse(env.MODEL_9ROUTER_ENDPOINT);
@@ -356,7 +366,10 @@ export function createConfiguredModel({
         provider === "9router"
           ? bodyBytes + ROUTER_FRAMING_TOKENS
           : profile.inputLimit;
-      const reservation = tokenCost(profile, inputBound, 0, OUTPUT_LIMIT);
+      // Go can apply a 2x peak multiplier to DeepSeek across a UTC hour boundary.
+      const reservation =
+        tokenCost(profile, inputBound, 0, OUTPUT_LIMIT) *
+        (profile === deepSeekFlash ? 2 : 1);
       const today = new Date().toISOString();
       const id = budget.reserve(
         context.labId,
@@ -433,6 +446,22 @@ export function createConfiguredModel({
             allowance >= 0
           ) {
             record.allowanceUsd = allowance;
+          }
+          if (profile === deepSeekFlash) {
+            const listCost = isRecord(opencode)
+              ? opencode.list_cost
+              : undefined;
+            const peakCost =
+              typeof listCost === "number" &&
+              Number.isFinite(listCost) &&
+              listCost >= 0
+                ? Math.ceil(listCost * MICRO_USD)
+                : 2 * usage.cost;
+            usage.cost = Math.max(
+              usage.cost,
+              peakCost,
+              Math.ceil((record.allowanceUsd ?? 0) * MICRO_USD),
+            );
           }
         }
         budget.settle(id, usage.cost);

@@ -115,4 +115,64 @@ describe("OpenCode Go", () => {
       model?.close();
     }
   });
+
+  it("reserves peak DeepSeek rates and settles reported Go usage separately from balance", async () => {
+    const modelName = "deepseek-v4.1-flash";
+    const calls: ModelCallAudit[] = [];
+    let requests = 0;
+    const model = createConfiguredModel({
+      env: {
+        ...env,
+        MODEL_NAME: modelName,
+        MODEL_SPENDING_CAP_USD_PER_LAB: "0.0565",
+      },
+      databasePath: ":memory:",
+      audit: (r) => calls.push(r),
+      fetch: (_, init) => {
+        requests++;
+        if (typeof init?.body !== "string") throw new Error("Expected JSON");
+        expect(JSON.parse(init.body)).toMatchObject({ model: modelName });
+        return Promise.resolve(
+          Response.json(
+            {
+              model: modelName,
+              choices: [
+                {
+                  finish_reason: "stop",
+                  message: { content: '{"verdict":"pass","evidenceLines":[]}' },
+                },
+              ],
+              usage: {
+                prompt_tokens: 120,
+                completion_tokens: 20,
+                prompt_tokens_details: { cached_tokens: 20 },
+                cost: 0,
+                opencode: { list_cost: 0.00002706, allowance: 0.00005412 },
+              },
+            },
+            { headers: { "x-opencode-log-id": "req_deepseek" } },
+          ),
+        );
+      },
+    });
+    try {
+      expect(
+        (await model?.check("return 0;", constraint, context))?.verdict,
+      ).toBe("pass");
+      expect(calls[0]).toMatchObject({
+        status: "ok",
+        model: modelName,
+        providerRequestId: "req_deepseek",
+        costUsd: 0.000055,
+        balanceChargeUsd: 0,
+        allowanceUsd: 0.00005412,
+      });
+      expect(
+        (await model?.check("return 0;", constraint, context))?.reason,
+      ).toBe("model-budget-exhausted");
+      expect(requests).toBe(1);
+    } finally {
+      model?.close();
+    }
+  });
 });
