@@ -1,6 +1,6 @@
 # Judging SLO alert drill
 
-Use this drill to record one real alert on the deployed release. It stops judging for about three minutes. Run it before the marking window opens on 24 December, outside the load run and with Gia An's agreement. Use one synthetic marking student. Do not use real student accounts.
+A load burst can trigger this alert without pausing any worker. See [the observed public alert](../../PA5.md#operations-and-load) for the 22 December run. Use the following manual drill only for a separate reproduction. It stops judging for about three minutes. Run it before the marking window opens on 24 December, outside the load run and with Gia An's agreement. Use one synthetic marking student. Do not use real student accounts.
 
 ## Fire
 
@@ -19,13 +19,13 @@ Start only when `/ops/alerts` shows no open alert. An open alert keeps the count
 
    ```sh
    curl -fsS -H "Authorization: Bearer $(cat ~/viewer.code)" \
-     https://leetkob.18-143-117-147.sslip.io/ops/alerts > alert-fired.json
+     https://leetkob.judge-labs.workers.dev/ops/alerts > alert-fired.json
    sudo journalctl -u leetkob-api --since "10 min ago" -o cat | grep '"slo.fired"'
    ```
 
    Expect one open alert whose `traceIds` contains the receipt ID. Its `firedAt` matches the `time` field of the `slo.fired` log line. The API logs the time a few milliseconds after it stores `firedAt`.
 
-5. Take a screenshot of [the dashboard](https://leetkob.18-143-117-147.sslip.io/#/ops/metrics) with the open alert. Open the receipt ID from the alert row to show its trace.
+5. Take a screenshot of [the dashboard](https://leetkob.judge-labs.workers.dev/#/ops/metrics) with the open alert. Open the receipt ID from the alert row to show its trace.
 
 ## Resolve
 

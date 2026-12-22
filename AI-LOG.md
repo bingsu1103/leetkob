@@ -36,7 +36,7 @@ Tool: Codex, 19 December 2026. Codex checked the release workflow and CI rehears
 - Changed — Reconstructed the [incident](docs/postmortem/2026-12-01-semantic-recall.md) from the original commits and CI job times. The ordinary quality gate passed during the injected fault. Added a fake-provider test that failed with model-unsure against the historical faulty checker and passed with exact evidence against the restored checker.
 - Rejected — Using job completion as the first failure would put detection four seconds late. Step 9 ended at 23:34:10 ICT and the job at 23:34:14 ICT according to the [failed job](https://github.com/bingsu1103/leetkob/actions/runs/46692143660/job/142802141985).
 
-No live model was called in these checks. Production model name and measured spend for a PA5 lab remain to be recorded from the dashboard.
+No live model was called in these checks. See [the public run](#pa5-live-verification--gia-an) for subsequent production measurements.
 
 - Changed after verification — ESLint reported no-undef for the Node globals in verify-release.mjs and require-await for both fake callbacks. Bound the globals explicitly and returned resolved promises from the fakes.
 
@@ -104,3 +104,13 @@ Codex, 22 December 2026.
 
 - Added a direct worker profile for GLM-5.3-Flash with a separate deployment secret, a bounded request, independent balance and allowance reporting, and offline provider tests. Kept 9Router available in code and disabled on the host.
 - The first synthetic probe returned HTTP 200 but the adapter rejected it because OpenCode uses `x-opencode-log-id`. A repeat captured provider ID `01a29e88-81db-7111-a17e-d271be4c6dab` and returned pass. A fake response without any request ID still yields unsure. ESLint also caught an unsafe body conversion in the test.
+
+## PA5 live verification · Gia An
+
+Codex, 22 December 2026, on the release branch.
+
+- Changed — The [C2 rehearsal](docs/evidence/pa5-c2.json) initially hit HTTP 409 when publishing after the first student’s reviews. The TA still had two passes to review on the second AC. Completing both allowed publication. The exercise confirmed a deliberate synthetic grading mistake, demonstrated a rejected appeal with no score change and corrected the second deduction from 5 to 8.
+- Rejected — A simultaneous batch of 20 login attempts exceeded the public endpoint’s capacity. The [first client](load/evidence/login-aborted.json) lost three connections and the [next](load/evidence/login-503.json) saw eight 503 responses. Neither sent a submission. The revised Docker client shares HTTP/2, signs in five at a time and reserves all initial POST slots before polls. Proxy limits were unchanged. Offline tests check request order and session isolation.
+- Measured — GLM-5.3-Flash handled 80 semantic calls for lab `5b1618ae-7296-4c83-bec9-05f12d1b7ec0`. [Worker billing](load/evidence/baseline-billing.json) showed USD 0.0028325 of Go allowance consumed with zero balance debit. [Dashboard metrics](load/evidence/baseline-ops.json) showed USD 0.002846 after per-request rounding, USD 0 reserved and a USD 0.50 cap. The first queue was the bottleneck. The second run used two independent workers with the same limits. See [both runs](load/RESULT.md).
+- Checked — Local lint, formatting, type checking and build passed. Running offline Vitest with one worker after parallel timeouts passed 492 tests, with the 48 sandbox cases gated. All ten Playwright journeys passed sequentially using the available Chromium headless shell (build 1259). The Mac sandbox run had 22 failures including timeouts and unexpected TLE verdicts. The initial isolated Linux test unit lacked the worker's Docker group. Giving the temporary test unit the same group as the worker allowed all 540 Vitest cases and 21 load-client checks to pass on EC2 at 16:46 UTC with Docker enabled. The temporary checkout used a private database, no provider key and unchanged tests.
+- Verified — [Alert 1](docs/evidence/pa5-slo-alert/alert-fired.json) opened at 16:23 UTC during the first burst. Its [dashboard trace](docs/evidence/pa5-slo-alert/alert-fired.png) and all 20 stored trace IDs matched the first cohort. The [resolution](docs/evidence/pa5-slo-alert/alert-resolved.json) followed at 16:47 UTC. Both [log entries](docs/evidence/pa5-slo-alert/slo.jsonl) matched the stored timestamps within four milliseconds. We used the live burst and a fast recovery submission instead of pausing workers.
