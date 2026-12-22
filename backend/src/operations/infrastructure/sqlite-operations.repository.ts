@@ -279,7 +279,7 @@ export class SqliteOperationsRepository implements OperationsReadModel {
     const stats = this.database
       .prepare(
         `
-      SELECT COALESCE(SUM(CASE WHEN kind IN ('judge.reclaimed', 'judge.failed') THEN 1 ELSE 0 END),0) AS retries,
+      SELECT COALESCE(SUM(CASE WHEN kind = 'judge.reclaimed' THEN 1 ELSE 0 END),0) AS retries,
         COALESCE(SUM(CASE WHEN kind = 'judge.failed' THEN 1 ELSE 0 END),0) AS judgeErrors
       FROM operations_events WHERE occurred_at >= ?
     `,
@@ -341,14 +341,19 @@ export class SqliteOperationsRepository implements OperationsReadModel {
   }
 
   events(traceId: string | null) {
+    // The receipt is recorded when the response ends, so an idle worker can claim
+    // the job first. The first receipt still starts the trace.
     const rows = this.database
       .prepare(
         `
       SELECT occurred_at AS occurredAt, kind, trace_id AS traceId, request_id AS requestId, duration_ms AS durationMs, attributes
-      FROM operations_events WHERE (? IS NULL OR trace_id = ?) ORDER BY id DESC LIMIT 100
+      FROM operations_events WHERE (? IS NULL OR trace_id = ?)
+      ORDER BY id = (
+        SELECT MIN(id) FROM operations_events WHERE trace_id = ? AND kind = 'submission.received'
+      ), id DESC LIMIT 100
     `,
       )
-      .all(traceId, traceId) as unknown as (Omit<
+      .all(traceId, traceId, traceId) as unknown as (Omit<
       OperationEvent,
       "attributes"
     > & { attributes: string | null })[];

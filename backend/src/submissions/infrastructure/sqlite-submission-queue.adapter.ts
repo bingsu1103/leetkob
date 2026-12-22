@@ -92,6 +92,9 @@ export class SqliteSubmissionQueue implements SubmissionRepository, JudgeQueue {
       this.db.exec(
         "CREATE INDEX IF NOT EXISTS submissions_student_lab ON submissions (student_id, lab_id)",
       );
+      this.db.exec(
+        "CREATE INDEX IF NOT EXISTS submissions_submitted ON submissions (submitted_at)",
+      );
       this.reviews.migrate();
       migrateRubricRechecks(this.db);
       if (!columns.some((column) => column.name === "claim_count")) {

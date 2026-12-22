@@ -265,8 +265,9 @@ export function configureHttpServer(
             durationMs: Math.max(0, Date.now() - started),
           }),
         );
+      // "close" also fires when the client leaves after the job was accepted.
       if (logReceipt && request.method === "POST")
-        response.once("finish", () => {
+        response.once("close", () => {
           const location = response.getHeader("Location");
           if (response.statusCode !== 202 || typeof location !== "string")
             return;
