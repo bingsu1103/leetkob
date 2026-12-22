@@ -4,17 +4,20 @@
 
 ## Deploy and verify
 
-The following is the target Linux host layout. Confirm the host paths and service names before rollout. Keep the API and worker on the same machine. Both service working directories must resolve to /srv/leetkob/current. Configure the service manager to run Node 22.19 or newer in the 22 series, using `npm start` and `npm run start:worker` respectively. Give the worker access to the Docker runtime. Terminate TLS at the reverse proxy and forward the whole site to 127.0.0.1:3000. Disable proxy caching for /version.
+The following is the target Linux host layout. Confirm the host paths and service names before rollout. Keep the API and worker on the same machine. Both service working directories must resolve to /srv/leetkob/current. Configure the service manager to run Node 22.19 or newer in the 22 series, using `npm start` and `npm run start:worker` respectively. Give the worker access to the Docker runtime. Terminate TLS at the reverse proxy and forward the whole site to 127.0.0.1:3000. The proxy must append the client address to X-Forwarded-For, because the API limits sign-in attempts per address. Disable proxy caching for /version.
 
 - Development uses shell configuration, the default local SQLite path and MODEL_OFF=1. CI uses workflow configuration and the CI secret store. For this layout configure systemd EnvironmentFile paths /etc/leetkob/api.conf for leetkob-api and /etc/leetkob/worker.conf for leetkob-worker. Keep both files root-only, outside Git and the sandbox. Verify the paths against the host before rollout.
 - Set NODE_ENV=production, HOST=127.0.0.1, PORT=3000 and a private ACCESS_CODE_SECRET for the API. Disable JUDGE_DEMO. Set the same absolute persistent JUDGE_DB_PATH and MODEL_SPENDING_CAP_USD_PER_LAB for both services. Put provider settings and credentials only in the worker's secret store. Use a persistent OPS_REPORT_DIR for API reports. Follow the [model policy](README.md#model-data-and-cost-pa3-policy).
-- Prepare a clean release directory on the host after publishing the tag. Build with dev dependencies available. Preserve the former sandbox image ID and release path for rollback. Drain submissions in maintenance mode and take a [verified SQLite backup](docs/operations/backup-and-restore.md) before starting either new process.
+- Prepare a clean release directory on the host after publishing the tag. Build with dev dependencies available. Preserve the former sandbox image ID and release path for rollback. The script takes a [verified SQLite backup](docs/operations/backup-and-restore.md) while both services are stopped. Submissions still queued stay in SQLite and are judged after the restart. Run it as an operator who can read the database and write to a private backup directory. If a step fails after the stop, start the previous release again with the rollback script.
 
 ```sh
 set -eu
+: "${JUDGE_DB_PATH:?}" "${LEETKOB_BACKUP_DIR:?a new directory outside the repository}"
 cd /srv/leetkob
 previous=$(readlink -f current)
 previous_image=$(docker image inspect --format '{{.Id}}' leetkob-sandbox:pa3)
+mkdir -p releases
+printf 'previous=%s\nprevious_image=%s\n' "$previous" "$previous_image" > releases/before-pa5.env
 git clone --branch pa5 --single-branch https://github.com/bingsu1103/leetkob.git releases/pa5
 cd releases/pa5
 npm ci --include=dev
@@ -22,25 +25,29 @@ npm run build
 test "$(cat dist/revision)" = "$(git rev-parse 'pa5^{commit}')"
 docker build --tag leetkob-sandbox:pa5 sandbox
 sudo systemctl stop leetkob-api leetkob-worker
+npm run ops:backup -- --source "$JUDGE_DB_PATH" --out-dir "$LEETKOB_BACKUP_DIR"
+npm run ops:verify-restore -- --backup-dir "$LEETKOB_BACKUP_DIR" --out "$LEETKOB_BACKUP_DIR.json"
+# The worker runs the image tagged pa3. Its tag name has not changed since PA#3.
 docker tag leetkob-sandbox:pa5 leetkob-sandbox:pa3
-ln -s "$PWD" /srv/leetkob/current.next
+ln -sfn "$PWD" /srv/leetkob/current.next
 mv -Tf /srv/leetkob/current.next /srv/leetkob/current
 sudo systemctl start leetkob-api leetkob-worker
 curl -fsS --retry 8 --retry-connrefused --retry-delay 2 --max-time 3 http://127.0.0.1:3000/health
 node scripts/verify-release.mjs https://leetkob.18-143-117-147.sslip.io pa5
 ```
 
-Keep the previous path and image ID in the release record. Verify the worker heartbeat. Sign in separately as the marking admin, TA and two distinct students. Confirm class access for the TA and both students, submit a synthetic solution and check that the other student cannot access its private data. Verify dashboard access in a separate read-only session. Create its signed code on the host with `node scripts/access-code.mjs viewer:marker`, with ACCESS_CODE_SECRET loaded from the API configuration. The code opens only the operations pages and endpoints. Send marking access privately to Nhật Đạt for the ZIP only. Check the receipt, final result and trace before reopening traffic. Keep pa5 live through 30 December 2026 at 22:00 ICT. A different revision during marking fails the release check.
+The script saves the previous path and image ID in `releases/before-pa5.env` for rollback. Verify the worker heartbeat. Sign in separately as the marking admin, TA and two distinct students. Confirm class access for the TA and both students, submit a synthetic solution and check that the other student cannot access its private data. Verify dashboard access in a separate read-only session. Create its signed code on the host with `node scripts/access-code.mjs viewer:marker`, with ACCESS_CODE_SECRET loaded from the API configuration. The code opens only the operations pages and endpoints. Send marking access privately to Nhật Đạt for the ZIP only. Check the receipt, final result and trace before reopening traffic. Keep pa5 live through 30 December 2026 at 22:00 ICT. A different revision during marking fails the release check.
 
 ## Roll back
 
-Close writes, stop both units and preserve the current SQLite database. Confirm schema compatibility with the previous release on a copy. If incompatible, follow the backup runbook to restore into a new path, reconcile subsequent writes and point both units to the verified database before starting. Use the saved values from deployment.
+Close writes, stop both units and preserve the current SQLite database. Confirm schema compatibility with the previous release on a copy. If incompatible, follow the backup runbook to restore into a new path, reconcile subsequent writes and point both units to the verified database before starting. The script reads the values that deployment saved.
 
 ```sh
 set -eu
+. /srv/leetkob/releases/before-pa5.env
 sudo systemctl stop leetkob-api leetkob-worker
 docker tag "$previous_image" leetkob-sandbox:pa3
-ln -s "$previous" /srv/leetkob/rollback.next
+ln -sfn "$previous" /srv/leetkob/rollback.next
 mv -Tf /srv/leetkob/rollback.next /srv/leetkob/current
 sudo systemctl start leetkob-api leetkob-worker
 curl -fsS --retry 8 --retry-connrefused --retry-delay 2 --max-time 3 http://127.0.0.1:3000/health
