@@ -65,6 +65,11 @@ const instructions = [
   "Return only the structured verdict. A violation requires one or more relevant source lines. Use the line numbers supplied with the source.",
 ].join(" ");
 
+const deepSeekInstructions = [
+  instructions,
+  "For pass or unsure return an empty evidenceLines array. For violation include only distinct integer line numbers copied from the numeric prefixes in source. Never invent line numbers or count wrapped lines.",
+].join(" ");
+
 const routerInstructions = [
   instructions,
   'Return one JSON object with exactly two fields. Example: {"verdict":"pass","evidenceLines":[]}.',
@@ -292,7 +297,11 @@ export function createConfiguredModel({
     endpoint = url.href;
   }
   const promptInstructions =
-    provider === "9router" ? routerInstructions : instructions;
+    provider === "9router"
+      ? routerInstructions
+      : profile === deepSeekFlash
+        ? deepSeekInstructions
+        : instructions;
   const go = provider === "opencode-go";
   const key = (go ? env.OPENCODE_API_KEY : env.MODEL_API_KEY)?.trim();
   if (!key)

@@ -131,7 +131,16 @@ describe("OpenCode Go", () => {
       fetch: (_, init) => {
         requests++;
         if (typeof init?.body !== "string") throw new Error("Expected JSON");
-        expect(JSON.parse(init.body)).toMatchObject({ model: modelName });
+        expect(init.body).toContain("empty evidenceLines");
+        expect(JSON.parse(init.body)).toMatchObject({
+          model: modelName,
+          messages: [
+            {
+              role: "system",
+            },
+            { role: "user" },
+          ],
+        });
         return Promise.resolve(
           Response.json(
             {
