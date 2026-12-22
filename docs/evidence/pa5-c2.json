@@ -1,0 +1,104 @@
+{
+  "origin": "https://leetkob.judge-labs.workers.dev",
+  "release": "0845aa05a5f4a72b2ba88e7fff73955bd38f3913",
+  "start": "2026-12-22T16:18:25.847Z",
+  "checks": [
+    "student 1 AC and private constraints hidden",
+    "student 2 AC and private constraints hidden",
+    "Publish blocked before review",
+    "Publish with TA audit",
+    "pre-publication and cross-student rights denied (404)",
+    "initial grade 5",
+    "owner sees rejected with TA, time, reason and grade",
+    "grade 5",
+    "identical retry returns original appeal",
+    "owner sees accepted with TA, time, reason and grade",
+    "grade 8",
+    "peer grade 10"
+  ],
+  "labId": "192ac87c-cc46-472d-b959-9fbf9d1f69d5",
+  "receipts": [
+    "a2f85979-204c-4011-a4fa-ff09d5a63a22",
+    "78cbf730-3041-430b-8ecf-a96206755772"
+  ],
+  "suggestions": [
+    {
+      "method": "hard-rule",
+      "verdict": "pass",
+      "constraint": {
+        "id": "no-sort",
+        "text": "Do not call `std::sort`.",
+        "deduction": 2
+      },
+      "submissionId": "78cbf730-3041-430b-8ecf-a96206755772"
+    },
+    {
+      "method": "hard-rule",
+      "verdict": "violation",
+      "constraint": {
+        "id": "no-sort",
+        "text": "Do not call `std::sort`.",
+        "deduction": 2
+      },
+      "submissionId": "a2f85979-204c-4011-a4fa-ff09d5a63a22"
+    },
+    {
+      "method": "model",
+      "verdict": "pass",
+      "constraint": {
+        "id": "in-place",
+        "text": "Sort in place without making a copy of the input array.",
+        "deduction": 3
+      },
+      "submissionId": "78cbf730-3041-430b-8ecf-a96206755772"
+    },
+    {
+      "method": "model",
+      "verdict": "pass",
+      "constraint": {
+        "id": "in-place",
+        "text": "Sort in place without making a copy of the input array.",
+        "deduction": 3
+      },
+      "submissionId": "a2f85979-204c-4011-a4fa-ff09d5a63a22"
+    }
+  ],
+  "publishedAt": "2026-12-22T16:19:38.719Z",
+  "scores": [5, 5, 8],
+  "decisions": [
+    {
+      "rule": "no-sort",
+      "decision": "rejected",
+      "time": "2026-12-22T16:19:39.056Z"
+    },
+    {
+      "rule": "in-place",
+      "decision": "accepted",
+      "time": "2026-12-22T16:19:39.412Z"
+    }
+  ],
+  "peerScore": 10,
+  "end": "2026-12-22T16:19:39.670Z",
+  "modelCalls": [
+    {
+      "id": "a2f85979-204c-4011-a4fa-ff09d5a63a22",
+      "model": "glm-5.3-flash",
+      "outcome": "ok",
+      "providerRequestId": "01a29e8c-119f-77ac-aef2-09d0b1cf68a4",
+      "inputTokens": 218,
+      "outputTokens": 26,
+      "costUsd": 0.000046,
+      "latencyMs": 2472
+    },
+    {
+      "id": "78cbf730-3041-430b-8ecf-a96206755772",
+      "model": "glm-5.3-flash",
+      "outcome": "ok",
+      "providerRequestId": "01a29e8c-2587-78ba-8dae-0c468e8f7937",
+      "inputTokens": 232,
+      "outputTokens": 17,
+      "costUsd": 0.000044,
+      "latencyMs": 2752
+    }
+  ]
+}

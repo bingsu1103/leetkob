@@ -9,6 +9,8 @@ export interface ModelCallAudit {
   outputTokens: number | null;
   latencyMs: number;
   costUsd: number | null;
+  balanceChargeUsd?: number;
+  allowanceUsd?: number;
   modelCalled: boolean;
   status:
     | "ok"

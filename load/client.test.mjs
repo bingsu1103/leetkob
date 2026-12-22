@@ -9,7 +9,7 @@ const commit = "b".repeat(40);
 const ac = { verdict: "AC", tests: [{ verdict: "AC" }] };
 const idFor = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
 
-function drill(count = 1, override = () => undefined) {
+function drill(count = 1, override = () => undefined, paceMs = 0) {
   let time = 0;
   const calls = [];
   const students = Array.from({ length: count }, (_, i) => ({
@@ -52,6 +52,7 @@ function drill(count = 1, override = () => undefined) {
       runLoad({
         origin,
         labId: "echo",
+        paceMs,
         students,
         sleep,
         now: () => time,
@@ -257,4 +258,14 @@ test("latencies include slower polls and use nearest rank", async () => {
   assert.equal(report.p50Ms, 0);
   assert.equal(report.p95Ms, 3700);
   assert.equal(report.elapsedMs, 3700);
+});
+
+test("paced requests give all 80 first submissions priority over polling", async () => {
+  const { calls, run } = drill(80, undefined, 100);
+  const report = await run();
+  assert.equal(report.ok, true);
+  const requests = calls.filter((c) => c.path.includes("submissions"));
+  assert.equal(requests.length, 160);
+  assert.ok(requests.slice(0, 80).every((c) => c.method === "POST"));
+  assert.ok(requests.slice(80).every((c) => c.method === "GET"));
 });

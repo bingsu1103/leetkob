@@ -272,6 +272,30 @@ run name. The daily and monthly budgets still use the configured shared ledger.
 
 Model credentials live only in the deployment secret store. They must never enter Git history, logs, prompts, or the code-judging sandbox.
 
+For [OpenCode Go](https://opencode.ai/docs/console/go/), set
+`MODEL_PROVIDER=opencode-go` and `MODEL_OFF=0`. Use
+`MODEL_NAME=deepseek-v4.1-flash` for the PA5 demo workers. CI explicitly
+selects `MODEL_NAME=glm-5.3-flash`, also the default for existing Go clients. Inject only `OPENCODE_API_KEY` from its secret store.
+Disable **Use balance** in Go to block overages. The worker calls the
+[Go catalog](https://opencode.ai/inference/go/v1/models) model directly at
+`https://opencode.ai/inference/go/openai/v1/chat/completions`, with a
+hashed submission session and the LeeTKOB user agent. It ignores the router
+endpoint and key. A missing provider request or log ID yields `unsure`.
+
+Use the same spending caps. Each GLM call reserves USD 0.028024 for 180,000
+input and 2,048 output tokens. The ledger charges the greater of the balance
+debit and token value rounded up to microdollars (USD 0.15 input, 0.03 cached,
+0.50 output per million). The private worker event `model.billing` records
+the reported balance debit and subscription allowance separately when supplied.
+A zero debit can still consume the subscription quota.
+
+DeepSeek V4.1 Flash uses USD 0.15 input, 0.003 cached and 0.60 output per
+million tokens. Each call reserves USD 0.056458 including the catalog's
+2x peak multiplier. Settlement covers the reported list cost, allowance
+and balance charge with a floor at token value. A missing list cost uses
+the peak estimate. Enable Global regions in the Go workspace if the
+provider restricts this model. Only authorized, sanitized inputs may be sent.
+
 For the local 9Router route, set `MODEL_PROVIDER=9router` and
 `MODEL_NAME=cx/gpt-6.1-sol`. The worker sends requests to loopback port
 20128 and uses the 9Router API key supplied as `MODEL_API_KEY`. Verify that
@@ -314,11 +338,13 @@ the real Docker sandbox tests, first build `leetkob-sandbox:pa3`, then run
 `JUDGE_SANDBOX_TEST=1 npm test`. The tests use fake model responses.
 
 The `constraint-eval` job checks fresh predictions from both `dev-set` and
-`pa4-cases` using the published `dev-set/eval.mjs`. It takes the provider key from the
-Actions secret `PA4_MODEL_API_KEY` and the provider and HTTPS URL from
-`PA4_MODEL_PROVIDER` and `PA4_MODEL_ENDPOINT`. To reproduce it on a
-trusted host with the sandbox image available and the key already injected,
-run `npm run build` and `bash scripts/eval-pa4.sh tmp/pa4-eval 3`.
+`pa4-cases` using the published `dev-set/eval.mjs`. CI uses
+`MODEL_PROVIDER=opencode-go` and `MODEL_NAME=glm-5.3-flash`. Only the
+evaluation step receives the Actions secret `OPENCODE_API_KEY`. The
+older PA4 router settings remain separate. To reproduce the evaluation
+on a trusted host with the sandbox image available, inject the Go secret,
+export the same provider and model, then run `npm run build` and
+`bash scripts/eval-pa4.sh tmp/pa4-eval 3`.
 
 To build and run the marking checker on a Linux Docker host:
 

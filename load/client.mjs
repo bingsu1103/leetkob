@@ -14,6 +14,7 @@ export async function runLoad({
   request = globalThis.fetch,
   now = () => performance.now(),
   sleep = delay,
+  paceMs = 0,
 }) {
   const errors = {};
   const report = {
@@ -122,9 +123,11 @@ export async function runLoad({
   const sessions = new Map();
   for (let offset = 0; offset < students.length; offset += 20) {
     if (offset) await sleep(loginWindow);
-    const batch = await Promise.all(
-      students.slice(offset, offset + 20).map(login),
-    );
+    const batch = [];
+    const group = students.slice(offset, offset + 20);
+    for (let i = 0; i < group.length; i += 5) {
+      batch.push(...(await Promise.all(group.slice(i, i + 5).map(login))));
+    }
     for (const session of batch) {
       if (!session) return report;
       const id = session["X-Leetkob-Account"];
@@ -138,11 +141,21 @@ export async function runLoad({
   const ids = new Set();
   const latencies = [];
   const path = "/labs/" + encodeURIComponent(labId) + "/submissions";
+  // Let the last login batch leave the proxy's rate window before timing.
+  if (paceMs) await sleep(2000);
+  let nextSlot = now();
+  function waitTurn() {
+    const slot = Math.max(nextSlot, now());
+    nextSlot = slot + paceMs;
+    return sleep(Math.max(0, slot - now()));
+  }
   report.startedAt = new Date().toISOString();
   const start = now();
   const deadline = start + 15 * minute;
   async function submit(session) {
     const headers = { ...session, "Idempotency-Key": randomUUID() };
+    // Reserve every initial POST before the first status poll joins the queue.
+    if (paceMs) await waitTurn();
     const sent = now();
     for (let attempt = 0; attempt < 5; attempt++) {
       const time = now();
@@ -170,6 +183,8 @@ export async function runLoad({
   }
   async function poll(id, session, sent) {
     while (now() < deadline) {
+      if (paceMs) await waitTurn();
+      if (now() >= deadline) break;
       const response = await json(
         "/submissions/" + id,
         200,

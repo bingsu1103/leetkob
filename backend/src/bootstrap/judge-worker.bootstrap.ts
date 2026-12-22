@@ -63,7 +63,16 @@ const maintenance = setInterval(maintain, 15_000);
 const model = createConfiguredModel({
   env: process.env,
   databasePath: judgeDatabasePath,
-  audit: telemetry.modelCall,
+  audit: (call) => {
+    telemetry.modelCall(call);
+    if (call.submissionId && call.balanceChargeUsd !== undefined) {
+      log("info", "model.billing", call.submissionId, {
+        providerRequestId: call.providerRequestId,
+        balanceChargeUsd: call.balanceChargeUsd,
+        allowanceUsd: call.allowanceUsd,
+      });
+    }
+  },
 });
 const identities = model
   ? new SqliteIdentityRepository(judgeDatabasePath)

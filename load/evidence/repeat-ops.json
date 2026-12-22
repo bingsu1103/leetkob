@@ -1,0 +1,35 @@
+{
+  "from": "2026-12-22T16:31:00.718Z",
+  "to": "2026-12-22T16:34:42.216Z",
+  "lab": {
+    "labId": "6a47e64d-4e39-45a0-b3e0-537b9fb1dd2c",
+    "accepted": 80,
+    "students": 80,
+    "final": 80,
+    "duplicateSubmissions": 0,
+    "duplicateFinals": 0,
+    "reclaims": 0,
+    "firstAcceptedAt": "2026-12-22T16:31:03.911Z",
+    "lastAcceptedAt": "2026-12-22T16:31:11.917Z",
+    "lastCompletedAt": "2026-12-22T16:34:14.036Z",
+    "drainMs": 190125,
+    "modelSubmissions": 80,
+    "modelCalls": 80,
+    "runCostUsd": 0.002822,
+    "spent": 0.002822,
+    "reserved": 0,
+    "cap": 0.5
+  },
+  "windowModel": {
+    "calls": 80,
+    "errors": 0,
+    "timeouts": 0,
+    "budgetExhausted": 0,
+    "inputTokens": 14400,
+    "outputTokens": 1301,
+    "costUsd": 0.002822,
+    "p50Ms": 2019,
+    "p95Ms": 2892,
+    "models": ["glm-5.3-flash"]
+  }
+}

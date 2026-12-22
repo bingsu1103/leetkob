@@ -1,0 +1,569 @@
+{
+  "labId": "5b1618ae-7296-4c83-bec9-05f12d1b7ec0",
+  "count": 80,
+  "uniqueIDs": 80,
+  "balanceChargeUsd": 0,
+  "allowanceUsd": 0.0028325,
+  "rows": [
+    {
+      "time": "2026-12-22T16:21:35.030Z",
+      "id": "e2312ce8-dc3c-4a14-bf8f-7b25958abf09",
+      "providerRequestId": "01a29e8e-e140-7f2b-8a40-09227bad2fa4",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:21:39.165Z",
+      "id": "9e44b563-b28a-426b-bd9c-6fd7581b9d40",
+      "providerRequestId": "01a29e8e-ef93-7cf5-9403-09485c50a40f",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:21:43.177Z",
+      "id": "39316734-7c26-4729-8316-0717d2688d29",
+      "providerRequestId": "01a29e8e-ffea-7d0a-bef3-731d92036ac1",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:21:47.350Z",
+      "id": "0757d5d3-5c04-4ca4-9925-d602812e2f9c",
+      "providerRequestId": "01a29e8f-0f3f-7e64-b40f-5122ad612a11",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:21:51.435Z",
+      "id": "f12aa23e-da01-46a3-861e-0ccf2115b7b7",
+      "providerRequestId": "01a29e8f-1fa8-7330-9374-4afa62618717",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    },
+    {
+      "time": "2026-12-22T16:21:55.872Z",
+      "id": "94a6f706-40a0-42f8-a927-de7f242447a3",
+      "providerRequestId": "01a29e8f-2fa9-78ab-bba7-93b5a1b4cc87",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:21:59.903Z",
+      "id": "9f473ff4-c8b9-4153-a310-cdb1f44e2c91",
+      "providerRequestId": "01a29e8f-40e7-7ec5-8a06-2c78f7d54604",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.95e-5
+    },
+    {
+      "time": "2026-12-22T16:22:04.894Z",
+      "id": "0efe91d2-d5cc-4893-8f0f-4baebf3ab7e3",
+      "providerRequestId": "01a29e8f-5488-7d46-993d-aa964ac367cf",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.65e-5
+    },
+    {
+      "time": "2026-12-22T16:22:09.196Z",
+      "id": "814af231-85a3-4f9e-bb55-c05ef590b329",
+      "providerRequestId": "01a29e8f-640e-7542-82c6-30a64132beb5",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:22:13.048Z",
+      "id": "55782fc3-39f3-4d03-9187-bbf66facc656",
+      "providerRequestId": "01a29e8f-7569-735d-b3dc-6ba0dff59156",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:22:17.697Z",
+      "id": "ca49af7f-924a-469f-b80f-fffaf8b129c0",
+      "providerRequestId": "01a29e8f-8505-77fc-9210-7db770fdd5f7",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:22:22.589Z",
+      "id": "df17e218-b3ba-4801-b8df-7cec51965673",
+      "providerRequestId": "01a29e8f-977b-7dca-a3c8-ecc5139b082d",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:22:27.906Z",
+      "id": "d47a7288-0d43-494d-b90a-4bca85455dd5",
+      "providerRequestId": "01a29e8f-acdd-759a-b87b-143a4f8bd861",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:22:34.261Z",
+      "id": "a0491806-0113-4025-b991-53a096250540",
+      "providerRequestId": "01a29e8f-c31a-7254-a6ad-b67473f62bd2",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.9e-5
+    },
+    {
+      "time": "2026-12-22T16:22:38.075Z",
+      "id": "ebe37768-592f-4e56-95d3-1fe7f74b8c6c",
+      "providerRequestId": "01a29e8f-d7a1-716e-adce-34d0eddd767e",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    },
+    {
+      "time": "2026-12-22T16:22:42.012Z",
+      "id": "f19855f0-f65e-4bc7-a288-a6d38db6d4b8",
+      "providerRequestId": "01a29e8f-e6dc-78fe-8eae-e81fdd1b9007",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:22:45.943Z",
+      "id": "764142ed-d6a4-4304-8ca6-0f262364e218",
+      "providerRequestId": "01a29e8f-f66e-75ea-9772-7b1fcc7ff3a0",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    },
+    {
+      "time": "2026-12-22T16:22:50.260Z",
+      "id": "458ce587-1f1a-4a7e-8cf3-62ead0fb0024",
+      "providerRequestId": "01a29e90-0589-7429-9352-cc8a661c6366",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    },
+    {
+      "time": "2026-12-22T16:22:54.133Z",
+      "id": "dc1e8e9e-ee76-4946-a6fd-cabe77a53ec3",
+      "providerRequestId": "01a29e90-169f-7cc6-9ae4-30d10fe1640e",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.85e-5
+    },
+    {
+      "time": "2026-12-22T16:22:58.573Z",
+      "id": "5a1218e3-fa02-46dc-9ef3-3b03cebcd455",
+      "providerRequestId": "01a29e90-262c-7f9a-9740-28d6ff601a1e",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:23:02.461Z",
+      "id": "f2268868-be18-4f41-a524-c27585a8b640",
+      "providerRequestId": "01a29e90-35fe-7e5f-b767-f30bb07d338c",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:23:06.290Z",
+      "id": "c36f3cb3-9129-4e9c-9f63-5bdfa7472e56",
+      "providerRequestId": "01a29e90-463d-7b58-9fe5-910ac30adff5",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:23:10.849Z",
+      "id": "8087a33f-1dcc-4546-a76e-8d773a9a9fa0",
+      "providerRequestId": "01a29e90-5408-72d4-9b83-cf82d4f8e151",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:23:15.627Z",
+      "id": "a61c321b-aff9-4852-ba6d-41824b96c205",
+      "providerRequestId": "01a29e90-660b-771b-b8de-d5051f2e5949",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.85e-5
+    },
+    {
+      "time": "2026-12-22T16:23:19.485Z",
+      "id": "56ba503d-1bdb-42a4-b26c-8a41bf24d0a3",
+      "providerRequestId": "01a29e90-7969-7092-8ebe-ad7ab3fa8b62",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:23:24.080Z",
+      "id": "a1e56332-2851-474a-82c6-b9113a1fdb44",
+      "providerRequestId": "01a29e90-88b4-7c30-970a-fbbddf9294ec",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:23:28.125Z",
+      "id": "f1921da4-f8ab-48d3-a35e-555b18de6d16",
+      "providerRequestId": "01a29e90-9ad4-781c-b081-2fd1c53e1403",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:23:32.074Z",
+      "id": "07dbfa69-a7a7-4eeb-b65e-8d01f2fd3c6f",
+      "providerRequestId": "01a29e90-aa21-7198-a7e7-fadc4c486770",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:23:37.584Z",
+      "id": "2ab36426-08a7-4694-ac31-f42b4bd24f0a",
+      "providerRequestId": "01a29e90-b8d4-7914-ac33-f161b76fbcf6",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 4e-5
+    },
+    {
+      "time": "2026-12-22T16:23:41.309Z",
+      "id": "327cf6c4-e5aa-4c83-ba89-b63d617506b2",
+      "providerRequestId": "01a29e90-ce77-75bc-924d-fd9fa3e81976",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:23:46.390Z",
+      "id": "a6589825-9884-4052-9ff5-9938b7c6395c",
+      "providerRequestId": "01a29e90-dd12-7d9e-bff6-3d15fcaba0f6",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.85e-5
+    },
+    {
+      "time": "2026-12-22T16:23:50.732Z",
+      "id": "3e2c5415-cc9f-413e-899b-6c21bc92506a",
+      "providerRequestId": "01a29e90-f0d6-74bc-b201-47772753a625",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:23:54.598Z",
+      "id": "9793b831-8bd5-42bb-9cd3-7670db26c466",
+      "providerRequestId": "01a29e91-0195-7cea-a921-3b6f5cd6b900",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:23:58.232Z",
+      "id": "c756f243-4982-4b61-b02a-6acadbdc9791",
+      "providerRequestId": "01a29e91-11b8-7719-8af6-73773001a8d1",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:24:02.083Z",
+      "id": "9e883e30-ab69-4266-83f7-a2914abd2276",
+      "providerRequestId": "01a29e91-203c-73d5-9d01-e52b43574454",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:24:06.465Z",
+      "id": "b4378f08-5f47-4e7e-8328-2f3a30d3ed73",
+      "providerRequestId": "01a29e91-301e-7a60-9d07-b0d79695979b",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.85e-5
+    },
+    {
+      "time": "2026-12-22T16:24:10.178Z",
+      "id": "cfd64177-810e-44c6-9a2f-26808745ab4f",
+      "providerRequestId": "01a29e91-3fa0-7766-895b-e2ae14f32a68",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    },
+    {
+      "time": "2026-12-22T16:24:14.401Z",
+      "id": "10f9d5b6-c11d-4939-b794-e71959ffb09c",
+      "providerRequestId": "01a29e91-4ee8-7518-b771-b2923398426f",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:24:18.294Z",
+      "id": "bd52165d-15ec-4f84-a2b8-edcfe59e32d8",
+      "providerRequestId": "01a29e91-5e12-7877-a438-fd7a9aebc9a2",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:24:22.646Z",
+      "id": "f17b58d6-0954-4604-be0b-b5bbc54b4adc",
+      "providerRequestId": "01a29e91-6e26-730f-a2e5-aae8f6357c84",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.85e-5
+    },
+    {
+      "time": "2026-12-22T16:24:27.145Z",
+      "id": "52386517-9620-475b-a5ba-e3c930717a3c",
+      "providerRequestId": "01a29e91-8038-79e1-95a2-9fdc3a8f8222",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.9e-5
+    },
+    {
+      "time": "2026-12-22T16:24:31.219Z",
+      "id": "1bb61daf-29f6-4d05-b763-1fb5c1156a2f",
+      "providerRequestId": "01a29e91-90a8-798d-9549-7aabb045dc72",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:24:35.625Z",
+      "id": "85ed0256-9fe8-4e9b-b225-1e2741359e7b",
+      "providerRequestId": "01a29e91-9fb4-7a40-8326-513cdb13a512",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.85e-5
+    },
+    {
+      "time": "2026-12-22T16:24:40.250Z",
+      "id": "3bfe2ecf-4a17-42a3-9ae2-d33ddaff4a59",
+      "providerRequestId": "01a29e91-b1c7-776a-bf5c-d2733a433011",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    },
+    {
+      "time": "2026-12-22T16:24:45.272Z",
+      "id": "50d7abf3-0ff6-4137-bd60-0c5b110e8d53",
+      "providerRequestId": "01a29e91-c444-714d-bc18-1b59df99b5eb",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:24:49.277Z",
+      "id": "94b213a1-2188-441d-b51e-14cd38727c8a",
+      "providerRequestId": "01a29e91-d798-759f-bedf-0def5ca78fb5",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    },
+    {
+      "time": "2026-12-22T16:24:53.718Z",
+      "id": "48231aa0-f955-445c-8d9d-4c2fe9cc843f",
+      "providerRequestId": "01a29e91-e63d-7ad1-8528-478094a27f21",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    },
+    {
+      "time": "2026-12-22T16:24:57.549Z",
+      "id": "1e239f8e-7899-4582-8514-cdbb35b4d69e",
+      "providerRequestId": "01a29e91-f7dc-7c96-9054-c9d0b40557e8",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    },
+    {
+      "time": "2026-12-22T16:25:02.147Z",
+      "id": "4c15b869-2336-4a13-8a72-e07bc5bac50c",
+      "providerRequestId": "01a29e92-0786-79c6-8a72-eda45cfcbb34",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:25:06.936Z",
+      "id": "5784d5e3-98af-4c0c-bd84-331656315ff8",
+      "providerRequestId": "01a29e92-1c8e-77cb-81c2-a8c2a5dbc88e",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:25:12.437Z",
+      "id": "74e6f889-157c-4e71-8d48-ce1e341aef5f",
+      "providerRequestId": "01a29e92-2b01-720a-98ef-4f38078d7c36",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:25:16.854Z",
+      "id": "b8905370-f855-4675-8648-1087e7ac7d2b",
+      "providerRequestId": "01a29e92-40b5-71cb-823d-0dcbd6a91a73",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.95e-5
+    },
+    {
+      "time": "2026-12-22T16:25:20.861Z",
+      "id": "b3587997-4cad-4ace-b9a2-80a58bba3c00",
+      "providerRequestId": "01a29e92-52dd-7a9e-a8a4-a70b09654f81",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:25:24.730Z",
+      "id": "3209b0d5-fb90-421d-8044-ab5bc3b1db10",
+      "providerRequestId": "01a29e92-619b-7951-b5a2-5d2ccf0c9c23",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:25:29.075Z",
+      "id": "b86c48df-504b-4080-80c3-909cb6601a01",
+      "providerRequestId": "01a29e92-7284-7b20-a809-d032150845bd",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:25:33.389Z",
+      "id": "18367784-861e-4518-b64a-72b5ee97171c",
+      "providerRequestId": "01a29e92-82d6-7e6f-a912-8b407109bd7a",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.9e-5
+    },
+    {
+      "time": "2026-12-22T16:25:37.546Z",
+      "id": "c0349163-c499-405d-92ab-32bc2b1263a2",
+      "providerRequestId": "01a29e92-92cc-7d75-9a73-6e452df20313",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:25:41.296Z",
+      "id": "72e1f46e-dd2f-4b0e-9add-80a9075373f9",
+      "providerRequestId": "01a29e92-a3d8-71cd-a6aa-fcbf8303c8f3",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:25:45.191Z",
+      "id": "30c292f1-9dee-474c-8ba4-cf0ff1aeeb15",
+      "providerRequestId": "01a29e92-b290-7f70-b763-3f29cbcd225a",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:25:50.731Z",
+      "id": "ce053ab3-3b31-4c4f-83d5-719b93f8b200",
+      "providerRequestId": "01a29e92-c337-7458-8549-f28d912dc6ee",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:25:54.445Z",
+      "id": "cd635941-aa68-4069-8277-c880e94d7e76",
+      "providerRequestId": "01a29e92-d64a-769f-859c-cb965e0aa681",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.65e-5
+    },
+    {
+      "time": "2026-12-22T16:25:58.043Z",
+      "id": "f903e70f-7300-4bdb-b763-21218c1893ca",
+      "providerRequestId": "01a29e92-e4c9-7081-a124-0f4494aee20c",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:26:01.811Z",
+      "id": "280883e4-a237-457e-b6bd-a7f31e585a3b",
+      "providerRequestId": "01a29e92-f302-7d2e-86cc-e057b500cdd2",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:26:05.990Z",
+      "id": "8d9e1d2f-c8f8-40d5-af79-b33ef52845d2",
+      "providerRequestId": "01a29e93-03a8-7528-b743-96696e3c59d6",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:26:09.871Z",
+      "id": "83a5882f-29a6-41fe-8118-22ceda23d7cc",
+      "providerRequestId": "01a29e93-1330-7d18-af8e-630e0039defb",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:26:14.063Z",
+      "id": "1fea1efe-8a94-4955-8e51-05174f0f0c2a",
+      "providerRequestId": "01a29e93-2289-7e7b-9442-5d05f6c6f691",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:26:18.266Z",
+      "id": "0e16b8bd-cc3a-4168-992b-04301448cbc7",
+      "providerRequestId": "01a29e93-32b1-77ad-ac4a-9589d9f07021",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    },
+    {
+      "time": "2026-12-22T16:26:22.758Z",
+      "id": "562b2430-6410-4ecf-9180-728777c1bf68",
+      "providerRequestId": "01a29e93-424e-7ef6-88d3-e36574f7df3c",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:26:26.741Z",
+      "id": "beff0aa9-d585-442e-90bb-379f53a3ec41",
+      "providerRequestId": "01a29e93-54aa-7241-967d-f8dd5a1a5e84",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:26:30.797Z",
+      "id": "a326ceb7-98fb-4c69-b617-a55453e459fe",
+      "providerRequestId": "01a29e93-6421-70be-96c7-ac233d2addbc",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:26:34.974Z",
+      "id": "7b831af5-b7f2-4657-b5ad-11fbb77c6815",
+      "providerRequestId": "01a29e93-736c-7ce4-90c8-17175c9f4cd5",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.95e-5
+    },
+    {
+      "time": "2026-12-22T16:26:39.216Z",
+      "id": "8fe54235-5b72-45c1-821d-a8218fdc593b",
+      "providerRequestId": "01a29e93-8471-7490-98b3-7c83180147fa",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    },
+    {
+      "time": "2026-12-22T16:26:44.515Z",
+      "id": "36ff4f29-152f-467b-8d63-2096bb47c96b",
+      "providerRequestId": "01a29e93-94ad-7049-b8a8-fe5118353795",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.65e-5
+    },
+    {
+      "time": "2026-12-22T16:26:48.183Z",
+      "id": "0f0aaa16-8e0a-4efc-af92-547b6e6e69cf",
+      "providerRequestId": "01a29e93-a97d-72fc-8edd-97f352abc02f",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:26:52.481Z",
+      "id": "f95ad946-1ec0-4f10-9032-9a3c8b652b9d",
+      "providerRequestId": "01a29e93-b769-7986-9fe9-b48a0944d3a0",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.85e-5
+    },
+    {
+      "time": "2026-12-22T16:26:56.135Z",
+      "id": "e34fe2b8-90cf-49b5-ad0c-99ff8c22df46",
+      "providerRequestId": "01a29e93-c78e-7ac8-89a2-4d692846bb39",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:27:00.277Z",
+      "id": "f7999871-47c8-483e-bf79-5363ec259387",
+      "providerRequestId": "01a29e93-d5c3-7d89-ba6a-5514a6fda1f0",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.85e-5
+    },
+    {
+      "time": "2026-12-22T16:27:04.890Z",
+      "id": "77de510d-a313-4a83-a418-766eae1968b4",
+      "providerRequestId": "01a29e93-e98e-7b3e-bbc6-ccd14f745262",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.55e-5
+    },
+    {
+      "time": "2026-12-22T16:27:08.614Z",
+      "id": "0d1bce3b-b270-41e8-8926-da8e66b1fb79",
+      "providerRequestId": "01a29e93-f91c-78db-a406-d554b52f9da2",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.4e-5
+    },
+    {
+      "time": "2026-12-22T16:27:12.756Z",
+      "id": "21dd8b70-b08a-4016-9759-4ce7d9cfbe32",
+      "providerRequestId": "01a29e94-0847-7513-946b-4ecd9582d431",
+      "balanceChargeUsd": 0,
+      "allowanceUsd": 3.5e-5
+    }
+  ]
+}
