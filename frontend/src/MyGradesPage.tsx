@@ -23,6 +23,11 @@ function DeductionDetails({
   const [reason, setReason] = useState("");
   const [filed, setFiled] = useState<Record<string, string>>({});
   const appeals = new Map(Object.entries({ ...grade.appeals, ...filed }));
+  // An accepted appeal removes its deduction but stays readable.
+  const removed = [...appeals].filter(
+    ([constraint]) =>
+      !grade.deductions.some((entry) => entry.constraint === constraint),
+  );
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState("");
   const deadline = new Date(
@@ -91,7 +96,7 @@ function DeductionDetails({
                   Lý do khiếu nại
                   <textarea
                     required
-                    maxLength={1000}
+                    maxLength={2000}
                     rows={3}
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
@@ -119,6 +124,11 @@ function DeductionDetails({
           </section>
         );
       })}
+      {removed.map(([constraint, appealId]) => (
+        <a key={constraint} href={`#/appeals/${encodeURIComponent(appealId)}`}>
+          Khoản trừ đã gỡ, xem khiếu nại
+        </a>
+      ))}
       {grade.history.length > 1 && (
         <section className="stack">
           <h3>Lịch sử điểm</h3>
@@ -157,23 +167,33 @@ export function MyGradesPage({ session }: { session: Session }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void listMyGrades(
-      session.token,
-      classId || undefined,
-      cursor,
-      controller.signal,
-    ).then(
-      (page) => {
-        if (!controller.signal.aborted) {
-          setData(page);
-          setProblem("");
-        }
-      },
-      (failure: unknown) => {
-        if (!controller.signal.aborted) setProblem(errorMessage(failure));
-      },
-    );
-    return () => controller.abort();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function poll() {
+      try {
+        const page = await listMyGrades(
+          session.token,
+          classId || undefined,
+          cursor,
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        setData(page);
+        setProblem("");
+      } catch (failure) {
+        if (controller.signal.aborted) return;
+        setProblem(errorMessage(failure));
+      }
+      timer = setTimeout(() => {
+        void poll();
+      }, 5000);
+    }
+
+    void poll();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [session.token, classId, cursor]);
 
   return (

@@ -4,7 +4,9 @@ Use this drill to record one real alert on the deployed release. It stops judgin
 
 ## Fire
 
-1. On the host, note the time and stop the worker. The API keeps evaluating the SLO.
+Start only when `/ops/alerts` shows no open alert. An open alert keeps the counts and trace IDs from the moment it fired, so a drill during one adds nothing. If the load run left one open, wait 16 minutes, submit one program and let it resolve.
+
+1. On the host, note the time and stop the worker. Stop both units if a second worker runs. The API keeps evaluating the SLO.
 
    ```sh
    date -u +%FT%TZ
@@ -27,7 +29,7 @@ Use this drill to record one real alert on the deployed release. It stops judgin
 
 ## Resolve
 
-1. Start the worker. The delayed submission gets its verdict but still counts as a miss.
+1. Start every worker that you stopped. The delayed submission gets its verdict but still counts as a miss.
 
    ```sh
    sudo systemctl start leetkob-worker

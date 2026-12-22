@@ -266,6 +266,34 @@ describe("operations metrics", () => {
     ]);
   });
 
+  it("lists the receipt first when the worker claims before the response ends", async () => {
+    const event = (
+      kind: "submission.received" | "judge.claimed" | "judge.completed",
+      ago: number,
+    ) =>
+      writeOperationEvent(database, {
+        kind,
+        traceId: "raced",
+        durationMs: 5,
+        occurredAt: at(ago),
+        requestId: null,
+      });
+    event("judge.claimed", 3000);
+    event("submission.received", 2990);
+    event("judge.completed", 1000);
+    // An idempotent replay later must stay where it happened.
+    event("submission.received", 500);
+    const { items } = (
+      await app.inject({ url: "/ops/events?traceId=raced", headers: admin })
+    ).json<{ items: { kind: string }[] }>();
+    expect(items.map(({ kind }) => kind)).toEqual([
+      "submission.received",
+      "judge.completed",
+      "judge.claimed",
+      "submission.received",
+    ]);
+  });
+
   it("limits the window and rejects malformed ranges", async () => {
     writeOperationEvent(database, {
       kind: "judge.completed",

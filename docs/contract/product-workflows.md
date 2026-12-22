@@ -33,12 +33,23 @@ the TA's published class scores, optionally filtered by lab.
 
 A student files an appeal using
 `POST /submissions/{submissionId}/deductions/{constraintId}/appeals`, with
-a reason, within seven days after publication. The student and TA list their
+a reason of up to 2,000 characters, within seven days after publication. The student and TA list their
 scoped appeals via `GET /me/appeals` and `GET /classes/{id}/appeals`.
 `GET /appeals/{id}` reads details. A TA decides with
 `PUT /appeals/{id}/decision`, which takes a reason, `expectedVersion`,
 and `accepted` or `rejected`. An accepted decision, grade revision,
 audit entry, and notification event commit together.
+
+Each deduction can be appealed once and cannot be reopened. Repeating the same
+filing, or the same decision by the same TA, returns the original result. Appeal errors are:
+
+| Problem type           | HTTP status | Meaning                                                                                                                                                  |
+| ---------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-appeal`       | 400         | The reason, decision, version or cursor is malformed.                                                                                                    |
+| `appeal-not-found`     | 404         | The lab is unpublished, the deduction does not exist, or the submission or appeal belongs to another student or class. The response is the same for all. |
+| `appeal-window-closed` | 409         | Seven days have passed since publication.                                                                                                                |
+| `appeal-conflict`      | 409         | The deduction already has an appeal with another reason, or the appeal was already resolved differently.                                                 |
+| `stale-appeal`         | 409         | `expectedVersion` is no longer current.                                                                                                                  |
 
 `GET /me/calendar` returns dates in an authorized range.
 `GET /me/notifications` lists the user's notifications and unread count, and

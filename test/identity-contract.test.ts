@@ -56,6 +56,27 @@ function cookieOf(header: string | undefined): string {
 }
 
 describe("account and browser sessions", () => {
+  it("limits sign-in per client address behind the loopback proxy", async () => {
+    const { app } = setup();
+    const attempt = (forwardedFor: string) =>
+      app.inject({
+        url: "/auth/sessions",
+        method: "POST",
+        headers: { "x-forwarded-for": forwardedFor },
+        payload: {},
+      });
+    try {
+      for (let count = 0; count < 20; count += 1)
+        expect((await attempt("203.0.113.7")).statusCode).toBe(400);
+      expect((await attempt("203.0.113.7")).statusCode).toBe(429);
+      // The proxy appends the real address, so an invented prefix changes nothing.
+      expect((await attempt("198.51.100.1, 203.0.113.7")).statusCode).toBe(429);
+      expect((await attempt("203.0.113.8")).statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("consumes activation once and expires the session at the exact deadline", async () => {
     const { app, setTime } = setup();
     try {

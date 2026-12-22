@@ -15,3 +15,5 @@ Team: Ngô Gia An (23120205), Nguyễn Bảo An (23120207), Trương Nhật Đ�
 ## What we did not manage yet
 
 No public PA5 release, full walkthrough recording, public alert or public load run has been verified. All results so far come from local runs and CI. The rehearsals used MODEL_OFF=1 or synthetic events, so no provider spend has been measured. Do not use a partial score as the ZIP total.
+
+The CPU and memory limits are fixed for every lab, so a TA cannot adjust them per lab as [FAQ-05](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-05) allows. After publication a grade changes only through an accepted appeal. There is no manual grade edit, although [FAQ-12](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-12) allows either route.

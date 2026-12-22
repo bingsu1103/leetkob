@@ -69,6 +69,9 @@ test("a TA publishes, reviews an appeal, and the student receives the updated gr
     );
     await student.getByRole("button", { name: "Nộp bài", exact: true }).click();
     const receipt = (await (await receiptResponse).json()) as { id: string };
+    await expect(student.locator(".result.pending")).toHaveText(
+      "Đang xếp hàng",
+    );
     const claim = queue.claim(now.getTime(), 60_000);
     if (!claim || claim.id !== receipt.id)
       throw new Error("Missing known submission claim");
@@ -151,11 +154,15 @@ test("a TA publishes, reviews an appeal, and the student receives the updated gr
       ta.locator("time[datetime='" + deadline.toISOString() + "']"),
     ).toBeVisible();
 
-    await student.reload();
-    await expect(student.getByText("10/10", { exact: true })).toBeVisible();
-    await student.getByText(/Lab có khiếu nại ·/).click();
+    // The open grade page updates by itself.
+    await expect(student.getByText("10/10", { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(
       student.getByText(/Đã đối chiếu và gỡ khoản trừ/),
+    ).toBeVisible();
+    await expect(
+      student.getByRole("link", { name: "Khoản trừ đã gỡ, xem khiếu nại" }),
     ).toBeVisible();
 
     const notifications = student.getByRole("link", { name: /^Thông báo/ });
