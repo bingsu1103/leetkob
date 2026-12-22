@@ -2,6 +2,10 @@
 
 LeeTKOB helps a teaching assistant verify, with evidence, that Accepted C++ lab submissions obey the assignment constraints before marks are published. This repository contains a NestJS API, a React frontend and the PA#3 submission judge for team 23120205, 23120207, and 23120231.
 
+## PA#5 release
+
+Start with the [release guide](PA5.md): deployment and rollback, the six-step walkthrough with FAQ links, tracing, metrics, the SLO alert and the incident. The [self-assessment](SELF_ASSESSMENT_REPORT.md) maps each criterion to its evidence, [load/](load/README.md) holds the 80-student load client, and the [AI log](AI-LOG.md#pa5-ai-log) records assistant use.
+
 ## PA#2 scope
 
 - The contract and executable implementation of `POST /labs/{labId}/publish`.
