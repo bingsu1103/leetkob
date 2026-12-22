@@ -47,7 +47,10 @@ const accepted: Appeal = {
   },
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 it("keeps the TA decision draft after a conflict and retries against the refreshed appeal version", async () => {
   const bodies: unknown[] = [];
@@ -237,4 +240,25 @@ it("asks a TA to select one of their classes before requesting its appeal inbox"
   render(<AppealsPage session={ta} classId="class-a" />);
   expect(await screen.findByText("Chưa có khiếu nại phù hợp.")).toBeVisible();
   expect(paths).toEqual(["/classes", "/classes/class-a/appeals"]);
+});
+
+it("shows the decision to a waiting student without a reload, then stops asking", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let current = pending;
+  let reads = 0;
+  vi.stubGlobal("fetch", () => {
+    reads += 1;
+    return Promise.resolve(Response.json(current));
+  });
+  render(<AppealDetailPage session={student} id="appeal-a" />);
+  expect(await screen.findByText(/Đang chờ ·/)).toBeInTheDocument();
+  current = accepted;
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(await screen.findByText(/Chấp nhận ·/)).toBeInTheDocument();
+  expect(
+    screen.getByText("Bỏ khoản trừ sau khi kiểm tra."),
+  ).toBeInTheDocument();
+  const settled = reads;
+  await vi.advanceTimersByTimeAsync(15_000);
+  expect(reads).toBe(settled);
 });

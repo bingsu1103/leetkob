@@ -51,7 +51,10 @@ const grade: StudentGrade = {
   ],
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 it("keeps the two submitted appeals attached to their individual deductions", async () => {
   const posts: { url: string; reason: unknown }[] = [];
@@ -262,4 +265,50 @@ it("shows only the class-filtered published grade and keeps an expired deduction
     screen.queryByRole("button", { name: "Khiếu nại khoản trừ" }),
   ).not.toBeInTheDocument();
   expect(query).toEqual(["/me/grades", "/me/grades?classId=class-a"]);
+});
+
+it("shows an accepted appeal's new grade without a reload and keeps its link", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let current: StudentGrade = {
+    ...grade,
+    appeals: { first: "appeal-first", second: "appeal-second" },
+  };
+  vi.stubGlobal("fetch", (path: string) =>
+    Promise.resolve(
+      Response.json({
+        items: path.startsWith("/me/grades") ? [current] : [],
+        nextCursor: null,
+      }),
+    ),
+  );
+  render(<MyGradesPage session={student} />);
+  expect(await screen.findByText("6/10")).toBeInTheDocument();
+  current = {
+    ...current,
+    score: 9,
+    revision: 2,
+    deductions: [second],
+    history: [
+      ...grade.history,
+      {
+        revision: 2,
+        previousScore: 6,
+        score: 9,
+        reason: "Khoản trừ không đúng.",
+        decidedAt: new Date().toISOString(),
+      },
+    ],
+  };
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(await screen.findByText("9/10")).toBeInTheDocument();
+  expect(screen.getByText(/Khoản trừ không đúng/)).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", {
+      name: "Khoản trừ đã gỡ, xem khiếu nại",
+      hidden: true,
+    }),
+  ).toHaveAttribute("href", "#/appeals/appeal-first");
+  expect(
+    screen.getByRole("link", { name: "Đã gửi khiếu nại", hidden: true }),
+  ).toHaveAttribute("href", "#/appeals/appeal-second");
 });
