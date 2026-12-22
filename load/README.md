@@ -22,9 +22,11 @@ The HTTP client uses the origin and stdin only. The following commands assume th
 ```sh
 docker build --tag leetkob-load:pa5 load
 docker run --rm -i --read-only --cap-drop=ALL --security-opt=no-new-privileges \
-  leetkob-load:pa5 https://leetkob.18-143-117-147.sslip.io \
+  leetkob-load:pa5 https://leetkob.judge-labs.workers.dev \
   < "$private_dir/students.json" > run.json
 ```
+
+The Docker client multiplexes HTTPS requests over HTTP/2. Each group of 20 logins uses four batches of five. All 80 initial POSTs reserve 100 ms slots before polling begins. Polls share the same pacing, so observed latency includes polling delay, up to roughly eight seconds per round at peak plus transport.
 
 Allow at least three minutes before the burst. The service permits 20 logins per minute per IP. The client checks /version, logs in in four batches, checks distinct student identities and sends a single echo program per student. It refuses redirects and uses a separate session per student. A fresh invocation uses new keys. A 429 on submission keeps the same key and payload within the ten-second window, up to five attempts. Polling ends after 15 minutes from the start of the burst. Requests time out after at most 15 seconds.
 
