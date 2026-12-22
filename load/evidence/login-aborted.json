@@ -1,0 +1,22 @@
+{
+  "origin": "https://leetkob.judge-labs.workers.dev",
+  "labId": "5b1618ae-7296-4c83-bec9-05f12d1b7ec0",
+  "ok": false,
+  "commit": "5c95044db853e2203364abf41c39ee0544606dc8",
+  "versionVerified": true,
+  "students": 80,
+  "loggedIn": 17,
+  "attempted": 0,
+  "accepted": 0,
+  "distinctReceipts": 0,
+  "duplicates": 0,
+  "receiptIds": [],
+  "final": 0,
+  "finalVerdicts": {},
+  "errors": { "network": 3 },
+  "p50Ms": null,
+  "p95Ms": null,
+  "burstMs": null,
+  "elapsedMs": null,
+  "startedAt": null
+}

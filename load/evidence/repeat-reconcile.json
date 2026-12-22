@@ -1,0 +1,22 @@
+{
+  "labId": "6a47e64d-4e39-45a0-b3e0-537b9fb1dd2c",
+  "stored": 80,
+  "matchingReceipts": 80,
+  "oneClaimAndOneFinal": 80,
+  "queueMs": {
+    "p50": 88742,
+    "p95": 165474,
+    "mean": 87891
+  },
+  "judgeMs": {
+    "p50": 4510,
+    "p95": 5654,
+    "mean": 4692
+  },
+  "modelMs": {
+    "p50": 2019,
+    "p95": 2892,
+    "mean": 2101
+  },
+  "uniqueProviderIds": 80
+}
