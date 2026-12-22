@@ -241,6 +241,9 @@ export function configureHttpServer(
     }
   }
 
+  // Only the reverse proxy on this host can reach the API. Without this every
+  // visitor shares the proxy's address and one sign-in limit.
+  app.set("trust proxy", "loopback");
   app.disable("x-powered-by");
   app.disable("etag");
   app.enable("case sensitive routing");

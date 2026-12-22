@@ -12,7 +12,8 @@ Session reads and credential responses use `Cache-Control: no-store`.
 missing, expired or consumed code yields `401`. Sign-in gives the same problem
 response for unknown accounts and incorrect credentials. Cookie-authenticated
 writes require the application's origin. Sign-in and activation attempts have a
-short rate limit and return `429` when it is exceeded.
+short rate limit per client address and return `429` when it is exceeded. The
+API takes that address from the loopback reverse proxy's `X-Forwarded-For`.
 
 Administrators use `GET /admin/accounts` to list accounts and
 `POST /admin/accounts` with `username`, `displayName` and `role` to create one.
