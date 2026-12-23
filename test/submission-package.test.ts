@@ -27,6 +27,13 @@ describe("submission package checks", () => {
       ),
     ).toBe("87.5");
     expect(claimedTotal("| **Total** | **92 / 100** | |")).toBe("92");
+    // The report has an owner column between the label and the claim.
+    expect(
+      claimedTotal(
+        "| C6 | All | 10 / 10 | |\n| Total |  | 87.5 / 100 | Sum | |",
+      ),
+    ).toBe("87.5");
+    expect(claimedTotal("| Total |  | Pending / 100 | Sum |")).toBeNull();
     expect(claimedTotal("| Total | Pending / 100 | Finalize |")).toBeNull();
     expect(claimedTotal("No table")).toBeNull();
   });

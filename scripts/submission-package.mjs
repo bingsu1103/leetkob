@@ -10,7 +10,7 @@ export function archiveName(total) {
 
 export function claimedTotal(markdown) {
   const match =
-    /^\|\s*\**Total\**\s*\|\s*\**\s*(\d+(?:\.\d+)?)\s*\/\s*100/im.exec(
+    /^\|\s*\**Total\**\s*\|(?:[^|\n]*\|)*?\s*\**\s*(\d+(?:\.\d+)?)\s*\/\s*100/im.exec(
       markdown,
     );
   return match?.[1] ?? null;
