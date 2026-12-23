@@ -95,6 +95,30 @@ export function formatTime(value: string) {
   });
 }
 
+export function percentOf(value: number, total: number) {
+  return `${total === 0 ? 0 : Math.round((value / total) * 100)}%`;
+}
+
+export function ProgressBar({
+  label,
+  value,
+  total,
+}: {
+  label: string;
+  value: number;
+  total: number;
+}) {
+  return (
+    <div className="progress-bar">
+      <span>{label}</span>{" "}
+      <strong>
+        {value}/{total} ({percentOf(value, total)})
+      </strong>
+      <progress aria-label={label} max={total || 1} value={value} />
+    </div>
+  );
+}
+
 // For deadlines and audit times that must not be misread.
 export function formatExactTime(value: string) {
   return new Date(value).toLocaleString("vi-VN", {
