@@ -21,11 +21,11 @@ Tool: Codex, 20 December 2026.
 
 # PA5 AI log
 
-| Member   | Criteria | Entries                                                                                                                  |
-| -------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Gia An   | C1, C5   | [Release and incident](#pa5-release-and-incident), [browser test after PR #9](#pa5-browser-test-after-merging-pr-9)      |
-| Bảo An   | C2, C4   | [C2 and C4](#pa5-c2-and-c4--nguyễn-bảo-an)                                                                               |
-| Nhật Đạt | C3, C6   | [Logs, metrics, traces and dashboard](#pa5-logs-metrics-traces-and-read-only-dashboard), [final audit](#pa5-final-audit) |
+| Member   | Criteria | Entries                                                                                                                                                             |
+| -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gia An   | C1, C5   | [Release and incident](#pa5-release-and-incident), [browser test after PR #9](#pa5-browser-test-after-merging-pr-9)                                                 |
+| Bảo An   | C2, C4   | [C2 and C4](#pa5-c2-and-c4--nguyễn-bảo-an)                                                                                                                          |
+| Nhật Đạt | C3, C6   | [Logs, metrics, traces and dashboard](#pa5-logs-metrics-traces-and-read-only-dashboard), [final audit](#pa5-final-audit), [submission check](#pa5-submission-check) |
 
 ## PA5 release and incident
 
@@ -86,6 +86,14 @@ Tool: Claude Code (Claude Opus 5.6), 22 December 2026, for Nhật Đạt. Three 
 - Rejected — An agent proposed storing a separate completion time because a failed event write could count as an SLO miss. The event is written in the same transaction as the verdict, so the extra column was not added.
 - Rejected — An agent proposed an extra lessons section for the post-mortem. The plan asks for seven sections and all seven were present.
 - Changed after verification — The first sign-in test failed only because password hashing passed the five-second timeout, which proved nothing about the limit. With an empty body it failed for the expected reason without the fix, then passed with it. The first draft of the deployment script used echo around a command substitution, which would have hidden a failed image lookup from `set -e`.
+
+## PA5 submission check
+
+Tool: Claude Code (Claude Opus 5.6), 23 December 2026, for Nhật Đạt.
+
+- Verified — Recomputed both load runs from the committed files. All 160 receipts appear in the billing rows, and the allowance sums match the reported USD 0.0028325 and USD 0.0028105. The dashboard on the public site shows the same runs.
+- Changed after verification — A packaging rehearsal refused a report with a numeric total. The script expected the claim in the second column, but the same assistant had later added an owner column. [The test](test/submission-package.test.ts) now uses the current table, and the rehearsal then produced the ZIP.
+- Rejected — A full claim for C3. Both bursts missed the latency objective we set, so the team claims 18 of 20.
 
 ## PA5 C2 and C4 · Nguyễn Bảo An
 
