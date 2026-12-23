@@ -5,13 +5,17 @@ import {
   listClasses,
   listLabs,
   listLabSubmissions,
+  readMyProgress,
   type ClassSummary,
   type LabSummary,
   type MySubmissionSummary,
+  type StudentLabProgress,
 } from "./api.js";
+import { useOperationRequest } from "./OperationsPage.js";
 import { sessionScope, type Session } from "./session.js";
+import { StudentProgress } from "./StudentProgress.js";
 import { submissionStatus } from "./SubmissionHistory.js";
-import { ErrorText, formatTime, Title } from "./ui.js";
+import { ErrorText, formatExactTime, Title } from "./ui.js";
 
 const UPCOMING_LIMIT = 5;
 type LatestSubmission = MySubmissionSummary | null | "unavailable";
@@ -24,6 +28,10 @@ type DashboardState = { key: string } & (
       latest: ReadonlyMap<string, LatestSubmission>;
     }
 );
+
+// Judging finishes without the student, so wait for it only while it runs.
+const whileJudging = ({ items }: { items: StudentLabProgress[] }) =>
+  items.some(({ attempt }) => attempt === "pending") ? 5000 : undefined;
 
 async function enrolledClasses(token: string, signal: AbortSignal) {
   const classes: ClassSummary[] = [];
@@ -43,6 +51,23 @@ function latestLabel(attempt: LatestSubmission | undefined) {
   return submissionStatus(attempt);
 }
 
+// The progress refreshes more often than the attempt details, so it decides.
+function currentLabel(
+  detail: LatestSubmission | undefined,
+  state: StudentLabProgress["attempt"] | undefined,
+) {
+  const verdict =
+    typeof detail === "object" && detail?.status === "judged"
+      ? detail.verdict
+      : undefined;
+  if (state === "accepted") return "AC";
+  if (state === "missing") return "Chưa nộp";
+  if (state === "not-accepted" && (!verdict || verdict === "AC"))
+    return "Chưa AC";
+  if (state === "pending" && verdict) return "Đang chấm";
+  return latestLabel(detail);
+}
+
 export function StudentDashboard({ session }: { session: Session }) {
   const [state, setState] = useState<DashboardState>();
   const [retry, setRetry] = useState(0);
@@ -50,6 +75,17 @@ export function StudentDashboard({ session }: { session: Session }) {
   const requestKey = JSON.stringify([sessionScope(session), retry]);
   const current = state?.key === requestKey ? state : undefined;
   const dashboard = current && "classes" in current ? current : undefined;
+
+  const { state: progress, refresh } = useOperationRequest(
+    session,
+    readMyProgress,
+    { enabled: true, interval: whileJudging },
+  );
+
+  useEffect(() => {
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refresh]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -113,6 +149,7 @@ export function StudentDashboard({ session }: { session: Session }) {
       <Title>Lớp của tôi</Title>
       <div className="actions">
         <a href="#/me/submissions">Lịch sử nộp bài</a>
+        <a href="#/me/grades">Điểm của tôi</a>
       </div>
       {!current && <p role="status">Đang tải lớp và lab…</p>}
       {current && "error" in current && (
@@ -123,6 +160,17 @@ export function StudentDashboard({ session }: { session: Session }) {
             type="button"
             onClick={() => setRetry(retry + 1)}
           >
+            Thử lại
+          </button>
+        </>
+      )}
+      {progress && !progress.data && progress.pending && (
+        <p role="status">Đang tải tiến độ…</p>
+      )}
+      {progress?.error && !progress.pending && (
+        <>
+          <ErrorText>{`Chưa tải được tiến độ. ${progress.error}`}</ErrorText>
+          <button className="plain" type="button" onClick={refresh}>
             Thử lại
           </button>
         </>
@@ -141,6 +189,13 @@ export function StudentDashboard({ session }: { session: Session }) {
                   {item.status === "archived" && (
                     <span className="soft"> · Đã lưu trữ</span>
                   )}
+                  {progress?.data && (
+                    <StudentProgress
+                      labs={progress.data.items.filter(
+                        ({ classId }) => classId === item.id,
+                      )}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
@@ -158,10 +213,15 @@ export function StudentDashboard({ session }: { session: Session }) {
                         {lab.title}
                       </a>
                       <time dateTime={lab.deadline}>
-                        {formatTime(lab.deadline)}
+                        {formatExactTime(lab.deadline)}
                       </time>
                       <strong>
-                        {latestLabel(dashboard.latest.get(lab.id))}
+                        {currentLabel(
+                          dashboard.latest.get(lab.id),
+                          progress?.data?.items.find(
+                            ({ labId }) => labId === lab.id,
+                          )?.attempt,
+                        )}
                       </strong>
                     </div>
                   </li>

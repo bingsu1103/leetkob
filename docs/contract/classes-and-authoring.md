@@ -31,6 +31,21 @@ closed and published labs. Only the student's most recent submission per lab
 (in receipt order) can count toward `ac`. A pending or non-AC retry supersedes
 an earlier AC.
 
+## Progress
+
+`GET /me/progress` returns every opened lab in the student's classes once,
+ordered by deadline, including closed and published labs. Each item has
+`labId`, `classId`, `title`, `deadline`, `status` and `attempt`. `attempt`
+describes the most recent receipt: `missing`, `pending` (queued or running),
+`not-accepted` or `accepted`.
+
+`GET /classes/{id}/progress` serves TAs assigned to the class. `students` lists
+the whole roster with `id`, `displayName`, `submitted` and `accepted` lab
+counts, including students who never submitted. `labs` lists every opened lab
+with `missing`, the IDs of students without a submission. Other TAs receive the
+same `404 class-not-found` as for an unknown class. Neither route exposes
+source, test data or review decisions.
+
 ## Classification and drafts
 
 Lab and draft definitions accept optional `difficulty` (`easy`, `medium` or

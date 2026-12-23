@@ -55,7 +55,12 @@ export function useOperationRequest<T>(
     enabled = canReadOperations(session),
     resource = "",
     interval,
-  }: { enabled?: boolean; resource?: string; interval?: number } = {},
+  }: {
+    enabled?: boolean;
+    resource?: string;
+    // A function chooses from the latest data whether to read again.
+    interval?: number | ((data: T) => number | undefined);
+  } = {},
 ) {
   const scope = JSON.stringify([sessionScope(session), resource]);
   const [state, setState] = useState<OperationState<T>>();
@@ -70,6 +75,7 @@ export function useOperationRequest<T>(
 
     async function refresh() {
       let denied = false;
+      let delay = typeof interval === "number" ? interval : undefined;
       setState((previous) =>
         previous?.scope === scope
           ? { ...previous, pending: true }
@@ -78,6 +84,7 @@ export function useOperationRequest<T>(
       try {
         const data = await read(token, signal);
         if (!signal.aborted) setState({ scope, pending: false, data });
+        if (typeof interval === "function") delay = interval(data);
       } catch (failure) {
         if (signal.aborted) return;
         denied =
@@ -92,10 +99,10 @@ export function useOperationRequest<T>(
           denied,
         }));
       }
-      if (interval !== undefined && !denied && !signal.aborted) {
+      if (delay !== undefined && !denied && !signal.aborted) {
         timer = setTimeout(() => {
           void refresh();
-        }, interval);
+        }, delay);
       }
     }
 

@@ -22,6 +22,8 @@ export function ClassManagementPage({ session }: { session: Session }) {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     const request = new AbortController();
@@ -29,18 +31,21 @@ export function ClassManagementPage({ session }: { session: Session }) {
       ({ items }) => {
         if (request.signal.aborted) return;
         setTerms(items);
+        // A retry keeps the term that was already chosen.
         setTerm(
-          items.find((item) => item.status === "active")?.id ??
+          (current) =>
+            items.find((item) => item.id === current)?.id ??
+            items.find((item) => item.status === "active")?.id ??
             items[0]?.id ??
             "",
         );
       },
       (reason: unknown) => {
-        if (!request.signal.aborted) setError(errorMessage(reason));
+        if (!request.signal.aborted) setLoadError(errorMessage(reason));
       },
     );
     return () => request.abort();
-  }, [session.token]);
+  }, [session.token, retry]);
 
   useEffect(() => {
     if (!term) return;
@@ -50,11 +55,11 @@ export function ClassManagementPage({ session }: { session: Session }) {
         if (!request.signal.aborted) setClasses(items);
       },
       (reason: unknown) => {
-        if (!request.signal.aborted) setError(errorMessage(reason));
+        if (!request.signal.aborted) setLoadError(errorMessage(reason));
       },
     );
     return () => request.abort();
-  }, [session.token, term]);
+  }, [session.token, term, retry]);
 
   function perform(operation: () => Promise<void>) {
     setPending(true);
@@ -93,6 +98,23 @@ export function ClassManagementPage({ session }: { session: Session }) {
       <Title>Quản lý lớp</Title>
       {error && <ErrorText>{error}</ErrorText>}
       {status && <p role="status">{status}</p>}
+      {loadError && (
+        <>
+          <ErrorText>{loadError}</ErrorText>
+          <div className="actions">
+            <button
+              type="button"
+              className="plain"
+              onClick={() => {
+                setLoadError("");
+                setRetry((current) => current + 1);
+              }}
+            >
+              Thử lại
+            </button>
+          </div>
+        </>
+      )}
       <section className="stack">
         <h2>Học kỳ</h2>
         <form className="stack" onSubmit={addTerm}>
@@ -194,7 +216,13 @@ export function ClassManagementPage({ session }: { session: Session }) {
             ))}
           </ul>
         )}
-        {!terms && !error && <p role="status">Đang tải học kỳ…</p>}
+        {!terms && !loadError && <p role="status">Đang tải học kỳ…</p>}
+        {terms?.length === 0 && (
+          <p>Chưa có học kỳ. Tạo học kỳ trước khi thêm lớp.</p>
+        )}
+        {term && !classes && !loadError && (
+          <p role="status">Đang tải danh sách lớp…</p>
+        )}
       </section>
     </main>
   );

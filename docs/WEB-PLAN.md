@@ -75,31 +75,31 @@
 
 ### WEB-04 · Xác nhận thao tác và phản hồi trên trang quản trị
 
-- [ ] Khi đổi vai trò, hiển thị tên tài khoản, vai trò hiện tại, vai trò mới và ảnh hưởng đến phiên đăng nhập để quản trị viên xác nhận.
-- [ ] Khi khóa tài khoản, hiển thị đúng người bị khóa và giải thích tác động trước khi xác nhận.
-- [ ] Cho phép hủy bằng nút “Hủy” hoặc phím Escape để khôi phục lựa chọn cũ. Chặn gửi lặp khi thao tác đang xử lý.
-- [ ] Trên trang quản lý tài khoản và lớp học, hiển thị trạng thái đang tải, danh sách trống, thông báo thành công và lỗi kèm nút “Thử lại”.
-- [ ] Hiển thị ngày giờ với năm đủ bốn chữ số, giờ theo định dạng 24 giờ và múi giờ rõ ràng.
+- [x] Khi đổi vai trò, hiển thị tên tài khoản, vai trò hiện tại, vai trò mới và ảnh hưởng đến phiên đăng nhập để quản trị viên xác nhận.
+- [x] Khi khóa tài khoản, hiển thị đúng người bị khóa và giải thích tác động trước khi xác nhận.
+- [x] Cho phép hủy bằng nút “Hủy” hoặc phím Escape để khôi phục lựa chọn cũ. Chặn gửi lặp khi thao tác đang xử lý.
+- [x] Trên trang quản lý tài khoản và lớp học, hiển thị trạng thái đang tải, danh sách trống, thông báo thành công và lỗi kèm nút “Thử lại”.
+- [x] Hiển thị ngày giờ với năm đủ bốn chữ số, giờ theo định dạng 24 giờ và múi giờ rõ ràng.
 
 ### WEB-08 · Trang tổng quan theo vai trò
 
 #### Sinh viên
 
-- [ ] Hiển thị hai thanh tiến độ “Đã nộp” và “Đạt AC” theo từng lớp, kèm số bài trên tổng số bài được giao và tỷ lệ phần trăm.
-- [ ] Chia bài tập thành bốn nhóm gồm chưa nộp, đang chờ hoặc đang chấm, đã chấm nhưng chưa AC và đã AC.
-- [ ] Mỗi lab đã mở nhận bài được tính một lần theo lần nộp hợp lệ cuối cùng trước hạn. Tính cả lab đã đóng hoặc công bố, loại bản nháp.
-- [ ] Cho mở lại bài chưa nộp hoặc chưa AC nếu còn hạn. Với lab đã đóng, dẫn đến kết quả. Cập nhật tiến độ khi quay lại trang tổng quan hoặc khi có kết quả mới.
-- [ ] Hiện “Chưa có bài tập” khi lớp chưa có lab và cho thử lại khi tải lỗi. Dẫn đến “Điểm của tôi” để xem điểm đã công bố.
+- [x] Hiển thị hai thanh tiến độ “Đã nộp” và “Đạt AC” theo từng lớp, kèm số bài trên tổng số bài được giao và tỷ lệ phần trăm.
+- [x] Chia bài tập thành bốn nhóm gồm chưa nộp, đang chờ hoặc đang chấm, đã chấm nhưng chưa AC và đã AC.
+- [x] Mỗi lab đã mở nhận bài được tính một lần theo lần nộp hợp lệ cuối cùng trước hạn. Tính cả lab đã đóng hoặc công bố, loại bản nháp.
+- [x] Cho mở lại bài chưa nộp hoặc chưa AC nếu còn hạn. Với lab đã đóng, dẫn đến kết quả. Cập nhật tiến độ khi quay lại trang tổng quan hoặc khi có kết quả mới.
+- [x] Hiện “Chưa có bài tập” khi lớp chưa có lab và cho thử lại khi tải lỗi. Dẫn đến “Điểm của tôi” để xem điểm đã công bố.
 
 #### Trợ giảng
 
-- [ ] Cho chọn lớp phụ trách và xem số bài đã nộp, đạt AC, chưa nộp cùng tỷ lệ AC của từng sinh viên, kể cả người chưa từng nộp bài.
-- [ ] Với từng lab, hiển thị số sinh viên đã nộp trên tổng số được giao bài, tỷ lệ nộp và danh sách sinh viên chưa nộp.
-- [ ] Cho lọc lab sắp đến hạn hoặc đã quá hạn để xác định sinh viên cần nhắc.
-- [ ] Hiển thị số bài chờ chấm, số mục cần duyệt và liên kết đến danh sách tương ứng.
+- [x] Cho chọn lớp phụ trách và xem số bài đã nộp, đạt AC, chưa nộp cùng tỷ lệ AC của từng sinh viên, kể cả người chưa từng nộp bài.
+- [x] Với từng lab, hiển thị số sinh viên đã nộp trên tổng số được giao bài, tỷ lệ nộp và danh sách sinh viên chưa nộp.
+- [x] Cho lọc lab sắp đến hạn hoặc đã quá hạn để xác định sinh viên cần nhắc.
+- [x] Hiển thị số bài chờ chấm, số mục cần duyệt và liên kết đến danh sách tương ứng.
 
 #### Quản trị viên
 
-- [ ] Thêm lối vào trang quản lý lớp, tài khoản và vận hành từ trang tổng quan.
-- [ ] Hiển thị số tài khoản theo trạng thái trên trang danh sách hiện tại.
-- [ ] Cho tìm theo tên đăng nhập hoặc tên hiển thị, lọc theo vai trò và trạng thái, kèm nút xóa bộ lọc. Ghi rõ phạm vi “Tìm trong trang này”.
+- [x] Thêm lối vào trang quản lý lớp, tài khoản và vận hành từ trang tổng quan.
+- [x] Hiển thị số tài khoản theo trạng thái trên trang danh sách hiện tại.
+- [x] Cho tìm theo tên đăng nhập hoặc tên hiển thị, lọc theo vai trò và trạng thái, kèm nút xóa bộ lọc. Ghi rõ phạm vi “Tìm trong trang này”.

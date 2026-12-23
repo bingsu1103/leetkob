@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import type { Session } from "./session.js";
 
@@ -93,6 +93,93 @@ export function formatTime(value: string) {
     dateStyle: "short",
     timeStyle: "short",
   });
+}
+
+export function percentOf(value: number, total: number) {
+  return `${total === 0 ? 0 : Math.round((value / total) * 100)}%`;
+}
+
+export function ProgressBar({
+  label,
+  value,
+  total,
+}: {
+  label: string;
+  value: number;
+  total: number;
+}) {
+  return (
+    <div className="progress-bar">
+      <span>{label}</span>{" "}
+      <strong>
+        {value}/{total} ({percentOf(value, total)})
+      </strong>
+      <progress aria-label={label} max={total || 1} value={value} />
+    </div>
+  );
+}
+
+// For deadlines and audit times that must not be misread.
+export function formatExactTime(value: string) {
+  return new Date(value).toLocaleString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZoneName: "short",
+  });
+}
+
+export function ConfirmDialog({
+  title,
+  confirm,
+  busy,
+  onConfirm,
+  onCancel,
+  children,
+}: {
+  title: string;
+  confirm: string;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  // Closing before removal returns the focus to the control that opened it.
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onCancel();
+      }}
+    >
+      <h2>{title}</h2>
+      {children}
+      <div className="actions">
+        <button
+          type="button"
+          className="primary"
+          disabled={busy}
+          onClick={onConfirm}
+        >
+          {busy ? "Đang lưu…" : confirm}
+        </button>
+        <button type="button" disabled={busy} onClick={onCancel}>
+          Hủy
+        </button>
+      </div>
+    </dialog>
+  );
 }
 
 export function points(value: number) {

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 
 import { errorMessage, readTaDashboard } from "./api.js";
+import { ClassProgress } from "./ClassProgress.js";
 import type { Session } from "./session.js";
-import { ErrorText, formatTime, Title } from "./ui.js";
+import { ErrorText, formatExactTime, Title } from "./ui.js";
 
 type Dashboard = Awaited<ReturnType<typeof readTaDashboard>>;
 
@@ -64,6 +65,9 @@ export function TaDashboard({ session }: { session: Session }) {
               </ul>
             </section>
           )}
+          {data.classes.length > 0 && (
+            <ClassProgress session={session} classes={data.classes} />
+          )}
           {data.upcomingLabs.length > 0 && (
             <section className="stack">
               <h2>Sắp đến hạn</h2>
@@ -74,7 +78,7 @@ export function TaDashboard({ session }: { session: Session }) {
                       {lab.title}
                     </a>
                     <time className="soft block" dateTime={lab.deadline}>
-                      {formatTime(lab.deadline)}
+                      {formatExactTime(lab.deadline)}
                     </time>
                   </li>
                 ))}
@@ -111,7 +115,17 @@ export function TaDashboard({ session }: { session: Session }) {
                       </th>
                       <td>{lab.submitted}</td>
                       <td>{lab.missing}</td>
-                      <td>{lab.judgingPending}</td>
+                      <td>
+                        {lab.judgingPending > 0 ? (
+                          <a
+                            href={`#/labs/${encodeURIComponent(lab.labId)}/submissions`}
+                          >
+                            {lab.judgingPending}
+                          </a>
+                        ) : (
+                          0
+                        )}
+                      </td>
                       <td>
                         {lab.requiredPending > 0 ? (
                           <a

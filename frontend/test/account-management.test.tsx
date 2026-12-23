@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { AccountManagementPage } from "../src/AccountManagementPage.js";
 import type { Account } from "../src/api.js";
+import { stubDialog } from "./dialog.js";
 
 const session = {
   token: "",
@@ -74,11 +75,17 @@ it("keeps the account changes visible and explains when an update is rejected", 
         : Response.json({ items: [created], nextCursor: null }),
     ),
   );
+  stubDialog();
   const user = userEvent.setup();
   render(<AccountManagementPage session={session} />);
+  const confirm = (name: string) =>
+    user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name }),
+    );
   await user.click(
     await screen.findByRole("button", { name: "Khóa tài khoản" }),
   );
+  await confirm("Khóa tài khoản");
   expect(
     await screen.findByRole("button", { name: "Mở khóa tài khoản" }),
   ).toBeVisible();
@@ -86,6 +93,7 @@ it("keeps the account changes visible and explains when an update is rejected", 
     screen.getByLabelText("Vai trò của Người học mẫu"),
     "ta",
   );
+  await confirm("Đổi vai trò");
   expect(await screen.findByRole("alert")).toBeVisible();
   expect(screen.getByLabelText("Vai trò của Người học mẫu")).toHaveValue(
     "student",
