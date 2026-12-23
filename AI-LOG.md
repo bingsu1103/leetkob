@@ -19,6 +19,15 @@ Tool: Codex, 20 December 2026.
 - Rejected — Playwright found two matches for the password field in three existing scenarios because the visibility button also used an explicit password label. Kept the input label and gave the button its accessible name through its text. Preserved the original browser tests.
 - Changed after integration — Kept the viewer role on the operations dashboard and preserved the unsaved draft prompt. The lab navigation tests caught an admin deep link to the TA editor landing on the new 404 screen. The link now returns to the role dashboard as before.
 
+## Trương Nhật Đạt · WEB-04 and WEB-08
+
+Tool: Claude Code (Claude Opus 5.6), 23 December 2026. Claude Fable reviewed the finished branch independently.
+
+- Changed — Role changes and locks now ask for confirmation, name the person and say that their sessions end. The administrator can filter and count the accounts on the current page. Students see submitted and accepted progress per class, and TAs see every student and who has not submitted.
+- Rejected — Adding the attempt state to `GET /me/labs`. An existing contract test fixes the exact fields of that response, so two read-only progress routes were added instead.
+- Changed after verification — The role menu listed the read-only viewer, which cannot be assigned. It came from sharing the session labels in the earlier PA5 work. [The test](frontend/test/account-administration.test.tsx) now lists the three valid roles.
+- Changed after verification — jsdom has no modal dialogs, so unit tests cannot prove Escape or focus behaviour. [A browser test](e2e/role-dashboards.spec.ts) checks both in Chromium, together with the accepted bar moving after a verdict without a reload.
+
 # PA5 AI log
 
 | Member   | Criteria | Entries                                                                                                                  |

@@ -1073,6 +1073,7 @@ dialog p {
 }
 .lab-metadata-fields select,
 .catalog-filters select,
+.account-filters select,
 .lab-class-select {
   font: inherit;
   color: inherit;
