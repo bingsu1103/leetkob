@@ -10,6 +10,8 @@
 
 **Final candidate check, 23 December 2026.** At 12:00 UTC the site served [480fed4](https://github.com/bingsu1103/leetkob/commit/480fed4db563f86ca275f4420ab4f218551135f2) and the release check passed. Requests to protected routes without a session, or with unsigned and forged codes, returned 401. The read-only viewer saw both load runs, alert 1 with its trace links and two active workers. The last 24 hours held 6,929 requests with no server errors.
 
+**Changes since that check.** The tagged revision adds the [role overviews and account confirmations](docs/WEB-PLAN.md) with two read-only progress routes. Judging, constraint checking, publication, the sandbox and the database schema are the same as in `480fed4`. The load runs used `0845aa0` with GLM. The only later change to the judging path is the model adapter's DeepSeek support.
+
 ## Team HTTPS endpoint
 
 Use `https://leetkob.judge-labs.workers.dev` directly for the UI, API, dashboard and load client. Sign in again after changing hosts. The legacy site redirects browser reads and rejects direct writes. The PA4 model route is separate. Its 9Router container is currently stopped.
@@ -84,9 +86,21 @@ The dashboard should show two active workers. From then on stop and start both u
 
 ## Walkthrough and FAQ
 
-The [live rehearsal](docs/evidence/pa5-c2.json) on 22 December used two AC submissions. Both Go decisions were pass. The TA deliberately confirmed an incorrect deduction on the synthetic first submission to demonstrate correction. Publication returned 409 until all four checks were reviewed, including the second student’s passes. The first score changed from 5 to 5 to 8, while the peer retained 10. Early and cross-account appeals returned 404. A repeated appeal returned the original ID and an edited retry returned 409. Use the WA variation below for the video.
+The [live rehearsal](docs/evidence/pa5-c2.json) on 22 December used two AC submissions. Both Go decisions were pass. The TA deliberately confirmed an incorrect deduction on the synthetic first submission to demonstrate correction. Publication returned 409 until all four checks were reviewed, including the second student’s passes. The first score changed from 5 to 5 to 8, while the peer retained 10. Early and cross-account appeals returned 404. A repeated appeal returned the original ID and an edited retry returned 409.
 
-Record the tagged HTTPS site in one take under ten minutes. Verify the release first, prepare separate signed-in browser profiles for the TA and two marking students, and hide all login information. Use a fresh lab with a deadline about three minutes after opening. Keep the clock visible. Avoid cuts, clock changes and direct database edits.
+**Video.** The [walkthrough](https://youtu.be/R1cSQYDTgFo) was recorded on the public site on 23 December 2026, with the clock near 16:12 ICT at the appeal decision. It runs 14 minutes 6 seconds and predates tag `pa5`. We planned at most ten minutes on the tagged release and did not record it again.
+
+| Time                                        | On screen                                                                          |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [1:20](https://youtu.be/R1cSQYDTgFo?t=80)   | The TA signs in and creates a lab with four tests, a call ban and an in-place rule |
+| [6:36](https://youtu.be/R1cSQYDTgFo?t=396)  | Two students submit. Both results change from waiting to AC without a reload       |
+| [7:44](https://youtu.be/R1cSQYDTgFo?t=464)  | The TA reviews the evidence line, decides every item and publishes                 |
+| [10:12](https://youtu.be/R1cSQYDTgFo?t=612) | Each student reads the published grade, one with a two-point deduction             |
+| [11:12](https://youtu.be/R1cSQYDTgFo?t=672) | The student appeals. The TA rejects it with a reason, time and reviewer            |
+
+The video does not show an accepted appeal, a refused early appeal or a refused appeal against another student's work. The [HTTPS rehearsal](docs/evidence/pa5-c2.json) recorded all three on the public site on 22 December. The [HTTP test](test/pa5-product.test.ts) and [browser test](e2e/appeal-journey.spec.ts) repeat the flow.
+
+**Reproduce all six steps.** Use separate signed-in browser profiles for the TA and two marking students, and a fresh lab with a deadline about three minutes after opening. The times are a guide.
 
 1. **0–2 min · TA.** In an assigned class create “Sort a pair” with input `2 1` and output `1 2`. Add “Do not call \`std::sort\`.” (2 points) and “Sort in place.” (3 points). Preview, save and open submissions. See [FAQ-01](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-01), [FAQ-06](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-06) and [FAQ-07](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-07).
 2. **2–4 min · Students.** Use the two synthetic programs from the [C2 test](test/pa5-product.test.ts). A sorts the input array with std::sort and B produces no output. Show the two receipts and automatic updates to AC and WA. Show public constraints and deduction amounts, with review decisions still hidden. See [FAQ-02](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-02), [FAQ-03](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-03), [FAQ-04](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-04), [FAQ-05](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-05) and [FAQ-08](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-08).
@@ -95,7 +109,7 @@ Record the tagged HTTPS site in one take under ten minutes. Verify the release f
 5. **7–8 min · Students.** Show A's 5/10 and both deductions. B cannot appeal A's work. The HTTP test checks the same 404 as an invisible resource. A files two separate appeals within seven days, questioning the ban for a pair and explaining that the original array is sorted in place. See [FAQ-11](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-11) and [FAQ-13](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-13).
 6. **8–9½ min · Decisions.** Keep A's grade page open beside the TA. It refreshes every five seconds. Reject the first because the ban applies to every size. Show the unchanged grade. [FAQ-14](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-14) forbids student reopening. Filing the same appeal again returns the original and a changed reason gets 409. Accept the second because the input array itself was sorted. Show both decisions, reviewer, time and reasons, then A's revised 8/10 and remaining two-point deduction, updated without a reload. See [FAQ-11](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-11), [FAQ-12](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-12) and [FAQ-13](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-13).
 
-The [browser test](e2e/appeal-journey.spec.ts) shows the queued state, the automatic verdict, the revised grade appearing without a reload and the decision audit in both roles. The [authoring test](e2e/lab-authoring.spec.ts) covers draft visibility and opening. The HTTP test uses synthetic judge completions. The [walkthrough video](https://youtu.be/R1cSQYDTgFo) follows these six steps on the public site.
+The [browser test](e2e/appeal-journey.spec.ts) shows the queued state, the automatic verdict, the revised grade appearing without a reload and the decision audit in both roles. The [authoring test](e2e/lab-authoring.spec.ts) covers draft visibility and opening. The HTTP test uses synthetic judge completions.
 
 ## Operations and load
 

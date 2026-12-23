@@ -103,6 +103,7 @@ Tool: Claude Code (Claude Opus 5.6), 23 December 2026, for Nhật Đạt.
 
 - Verified — Recomputed both load runs from the committed files. All 160 receipts appear in the billing rows, and the allowance sums match the reported USD 0.0028325 and USD 0.0028105. The dashboard on the public site shows the same runs.
 - Changed after verification — A packaging rehearsal refused a report with a numeric total. The script expected the claim in the second column, but the same assistant had later added an owner column. [The test](test/submission-package.test.ts) now uses the current table, and the rehearsal then produced the ZIP.
+- Rejected — A full claim for C2. The assistant had written that the video follows all six steps before anyone had checked it. Sampling frames across the whole recording found no accepted appeal and no refusal for another student's work, and a length of 14:06. The guide now lists what is on screen, and the claim is 16 of 20.
 - Rejected — A full claim for C3. Both bursts missed the latency objective we set, so the team claims 18 of 20.
 
 ## PA5 C2 and C4 · Nguyễn Bảo An

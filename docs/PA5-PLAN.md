@@ -19,7 +19,7 @@ Hạn nộp 22:00 ngày 23/12/2026 (giờ Việt Nam). Giữ HTTPS và đúng SH
 
 1. Gia An bàn giao riêng thông tin chấm, quyền viewer và tài khoản chạy lại cho Nhật Đạt. Bảo An gửi URL dành cho video. Nhật Đạt hoàn thiện tài liệu trên `main`, kiểm tra liên kết và xác nhận commit được phép gắn tag.
 2. Gia An tạo và đẩy tag `pa5` theo xác nhận của Nhật Đạt, triển khai đúng tag, đối chiếu SHA, kiểm tra lại tài khoản và duy trì dịch vụ đến 22:00 ngày 30/12.
-3. Bảo An quay một mạch tối đa 10 phút trên bản đã gắn tag theo [kịch bản sáu bước](../PA5.md#walkthrough-and-faq). Nhật Đạt kiểm tra video bằng trình duyệt chưa đăng nhập.
+3. Bảo An quay một mạch tối đa 10 phút trên bản đã gắn tag theo [kịch bản sáu bước](../PA5.md#walkthrough-and-faq). Nhật Đạt kiểm tra video bằng trình duyệt chưa đăng nhập. Tối 23/12 nhóm quyết định giữ [video đã quay trước tag](../PA5.md#walkthrough-and-faq), dài 14 phút 6 giây, và hạ điểm tự đánh giá C2.
 4. Nhật Đạt tạo ZIP từ tag với `.git` và `ACCESS.md` riêng, đối chiếu tổng điểm và nộp trước hạn. Không đưa thông tin đăng nhập hoặc khóa model vào Git.
 
 **Lưu ý khi tích hợp** — `main` yêu cầu `quality-gate` và `constraint-eval`. Demo mới dùng DeepSeek V4.1 Flash qua OpenCode Go trên cả hai worker. CI dùng GLM-5.3-Flash qua Go với secret riêng trong GitHub Actions. Số liệu tải ngày 22/12 được đo bằng GLM. Giữ 9Router trên EC2 ở trạng thái tắt. Kiểm tra kết quả của cả hai job trên đúng commit trước khi chốt.
