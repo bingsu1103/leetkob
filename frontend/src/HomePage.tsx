@@ -40,6 +40,7 @@ export function HomePage({ session }: { session: Session }) {
         <div className="actions">
           <a href="#/admin/classes">Quản lý lớp</a>
           <a href="#/admin/accounts">Quản lý tài khoản</a>
+          <a href="#/ops/metrics">Vận hành</a>
         </div>
       </main>
     );

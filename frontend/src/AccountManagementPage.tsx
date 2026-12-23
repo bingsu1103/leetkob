@@ -9,32 +9,64 @@ import {
   revokeAccountSessions,
   type Account,
   type Page,
+  type Role,
 } from "./api.js";
 import { roleLabels, type Session } from "./session.js";
-import { ErrorText, formatTime, Title } from "./ui.js";
+import { ConfirmDialog, ErrorText, formatExactTime, Title } from "./ui.js";
+
+const roles = ["ta", "student", "admin"] as const satisfies readonly Role[];
+const statusLabels = {
+  active: "Đang hoạt động",
+  waiting: "Chờ kích hoạt",
+  locked: "Đã khóa",
+};
+type Status = keyof typeof statusLabels;
+type Change = { account: Account } & ({ role: Role } | { active: false });
+
+const isRole = (value: string): value is Role =>
+  roles.some((role) => role === value);
+
+function statusOf({ active, activated }: Account): Status {
+  if (!active) return "locked";
+  return activated ? "active" : "waiting";
+}
 
 export function AccountManagementPage({ session }: { session: Session }) {
-  const [result, setResult] = useState<Page<Account>>();
+  const [loaded, setLoaded] = useState<{ key: string; page: Page<Account> }>();
+  const [failed, setFailed] = useState<{ key: string; problem: string }>();
   const [cursor, setCursor] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [problem, setProblem] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [change, setChange] = useState<Change>();
+  const [search, setSearch] = useState("");
+  const [role, setRole] = useState<Role | "">("");
+  const [state, setState] = useState<Status | "">("");
   const [invitation, setInvitation] = useState<{
     activationCode: string;
     expiresAt: string;
   }>();
 
+  const key = JSON.stringify([cursor, reload]);
+  // The previous page stays readable while another loads or fails.
+  const result = loaded?.page;
+  const loadProblem = failed?.key === key ? failed.problem : "";
+  const loading = loaded?.key !== key && !loadProblem;
+
   useEffect(() => {
     const controller = new AbortController();
     void listAccounts(session.token, cursor, controller.signal).then(
-      setResult,
+      (page) => {
+        if (!controller.signal.aborted) setLoaded({ key, page });
+      },
       (failure: unknown) => {
-        if (!controller.signal.aborted) setProblem(errorMessage(failure));
+        if (!controller.signal.aborted)
+          setFailed({ key, problem: errorMessage(failure) });
       },
     );
     return () => controller.abort();
-  }, [session.token, cursor, reload]);
+  }, [session.token, cursor, key]);
 
   async function complete(action: () => Promise<void>) {
     setBusy(true);
@@ -54,16 +86,16 @@ export function AccountManagementPage({ session }: { session: Session }) {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const role = fields.get("role");
+    const newRole = fields.get("role");
     const username = fields.get("username");
     const displayName = fields.get("displayName");
-    if (role !== "admin" && role !== "ta" && role !== "student") return;
+    if (typeof newRole !== "string" || !isRole(newRole)) return;
     if (typeof username !== "string" || typeof displayName !== "string") return;
     void complete(async () => {
       const next = await addAccount(session.token, {
         username,
         displayName,
-        role,
+        role: newRole,
       });
       setInvitation({
         activationCode: next.activationCode,
@@ -79,20 +111,42 @@ export function AccountManagementPage({ session }: { session: Session }) {
   function update(
     account: Account,
     patch: Partial<Pick<Account, "active" | "role">>,
+    done: string,
   ) {
-    void complete(async () => {
+    return complete(async () => {
       const saved = await changeAccount(session.token, account.id, patch);
-      setResult(
+      setLoaded(
         (current) =>
           current && {
             ...current,
-            items: current.items.map((item) =>
-              item.id === saved.id ? saved : item,
-            ),
+            page: {
+              ...current.page,
+              items: current.page.items.map((item) =>
+                item.id === saved.id ? saved : item,
+              ),
+            },
           },
       );
-      setStatus("Đã cập nhật tài khoản.");
+      setStatus(done);
     });
+  }
+
+  function confirmChange() {
+    if (!change || busy) return;
+    const { account } = change;
+    const saving =
+      "role" in change
+        ? update(
+            account,
+            { role: change.role },
+            `Đã đổi vai trò của ${account.displayName} thành ${roleLabels[change.role]}.`,
+          )
+        : update(
+            account,
+            { active: false },
+            `Đã khóa tài khoản của ${account.displayName}.`,
+          );
+    void saving.finally(() => setChange(undefined));
   }
 
   function revoke(account: Account) {
@@ -101,6 +155,17 @@ export function AccountManagementPage({ session }: { session: Session }) {
       setStatus(`Đã thu hồi phiên của ${account.displayName}.`);
     });
   }
+
+  const accounts = result?.items ?? [];
+  const needle = search.trim().toLocaleLowerCase("vi");
+  const visible = accounts.filter(
+    (account) =>
+      (!role || account.role === role) &&
+      (!state || statusOf(account) === state) &&
+      [account.username, account.displayName].some((name) =>
+        name.toLocaleLowerCase("vi").includes(needle),
+      ),
+  );
 
   return (
     <main className="narrow stack">
@@ -133,7 +198,7 @@ export function AccountManagementPage({ session }: { session: Session }) {
         {invitation && (
           <p role="status">
             Mã kích hoạt dùng một lần, hết hạn lúc{" "}
-            {formatTime(invitation.expiresAt)}.{" "}
+            {formatExactTime(invitation.expiresAt)}.{" "}
             <code>{invitation.activationCode}</code>
           </p>
         )}
@@ -142,19 +207,107 @@ export function AccountManagementPage({ session }: { session: Session }) {
       {status && <p role="status">{status}</p>}
       <section className="stack" aria-label="Danh sách tài khoản">
         {result?.items.length === 0 && <p>Chưa có tài khoản.</p>}
-        {!result && !problem && <p role="status">Đang tải tài khoản…</p>}
-        <ul className="recent">
-          {result?.items.map((account) => (
+        {loading && <p role="status">Đang tải tài khoản…</p>}
+        {loadProblem && (
+          <>
+            <ErrorText>{loadProblem}</ErrorText>
+            <div className="actions">
+              <button
+                type="button"
+                className="plain"
+                onClick={() => setReload((current) => current + 1)}
+              >
+                Thử lại
+              </button>
+            </div>
+          </>
+        )}
+        {accounts.length > 0 && (
+          <>
+            <dl
+              className="stats"
+              role="group"
+              aria-label="Số tài khoản trong trang này"
+            >
+              {Object.entries(statusLabels).map(([value, label]) => (
+                <div key={value}>
+                  <dt>{label}</dt>
+                  <dd>
+                    {accounts.filter((item) => statusOf(item) === value).length}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="account-filters">
+              <label>
+                Tìm trong trang này
+                <input
+                  type="search"
+                  placeholder="Tên đăng nhập hoặc tên hiển thị"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </label>
+              <label>
+                Lọc theo vai trò
+                <select
+                  value={role}
+                  onChange={(event) => {
+                    const { value } = event.target;
+                    setRole(isRole(value) ? value : "");
+                  }}
+                >
+                  <option value="">Mọi vai trò</option>
+                  {roles.map((value) => (
+                    <option key={value} value={value}>
+                      {roleLabels[value]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Lọc theo trạng thái
+                <select
+                  value={state}
+                  onChange={(event) => {
+                    const { value } = event.target;
+                    setState(value in statusLabels ? (value as Status) : "");
+                  }}
+                >
+                  <option value="">Mọi trạng thái</option>
+                  {Object.entries(statusLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {(search || role || state) && (
+                <button
+                  type="button"
+                  className="plain"
+                  onClick={() => {
+                    setSearch("");
+                    setRole("");
+                    setState("");
+                  }}
+                >
+                  Xóa bộ lọc
+                </button>
+              )}
+            </div>
+            {visible.length === 0 && (
+              <p>Không có tài khoản phù hợp trong trang này.</p>
+            )}
+          </>
+        )}
+        <ul className="recent" aria-label="Tài khoản">
+          {visible.map((account) => (
             <li key={account.id}>
               <div className="stack">
                 <strong>{account.displayName}</strong>
                 <span className="soft">
-                  {account.username} ·{" "}
-                  {account.active
-                    ? account.activated
-                      ? "Đang hoạt động"
-                      : "Chờ kích hoạt"
-                    : "Đã khóa"}
+                  {account.username} · {statusLabels[statusOf(account)]}
                 </span>
                 <label>
                   Vai trò của {account.displayName}
@@ -163,17 +316,12 @@ export function AccountManagementPage({ session }: { session: Session }) {
                     disabled={busy || account.id === session.accountId}
                     onChange={(event) => {
                       const next = event.target.value;
-                      if (
-                        next === "admin" ||
-                        next === "ta" ||
-                        next === "student"
-                      )
-                        update(account, { role: next });
+                      if (isRole(next)) setChange({ account, role: next });
                     }}
                   >
-                    {Object.entries(roleLabels).map(([value, label]) => (
+                    {roles.map((value) => (
                       <option key={value} value={value}>
-                        {label}
+                        {roleLabels[value]}
                       </option>
                     ))}
                   </select>
@@ -183,7 +331,15 @@ export function AccountManagementPage({ session }: { session: Session }) {
                     type="button"
                     className="plain"
                     disabled={busy || account.id === session.accountId}
-                    onClick={() => update(account, { active: !account.active })}
+                    onClick={() => {
+                      if (account.active) setChange({ account, active: false });
+                      else
+                        void update(
+                          account,
+                          { active: true },
+                          `Đã mở khóa tài khoản của ${account.displayName}.`,
+                        );
+                    }}
                   >
                     {account.active ? "Khóa tài khoản" : "Mở khóa tài khoản"}
                   </button>
@@ -247,19 +403,37 @@ export function AccountManagementPage({ session }: { session: Session }) {
               Trang tiếp
             </button>
           )}
-          {!result && problem && (
-            <button
-              className="plain"
-              onClick={() => {
-                setProblem("");
-                setReload((current) => current + 1);
-              }}
-            >
-              Thử lại
-            </button>
-          )}
         </div>
       </section>
+      {change && (
+        <ConfirmDialog
+          title={
+            "role" in change ? "Đổi vai trò tài khoản?" : "Khóa tài khoản này?"
+          }
+          confirm={"role" in change ? "Đổi vai trò" : "Khóa tài khoản"}
+          busy={busy}
+          onConfirm={confirmChange}
+          onCancel={() => setChange(undefined)}
+        >
+          <p>
+            <strong>
+              {change.account.displayName} ({change.account.username})
+            </strong>
+          </p>
+          {"role" in change ? (
+            <p>
+              {roleLabels[change.account.role]} → {roleLabels[change.role]}. Mọi
+              phiên đăng nhập của người này sẽ kết thúc. Họ phải đăng nhập lại
+              để dùng vai trò mới.
+            </p>
+          ) : (
+            <p>
+              Mọi phiên đăng nhập của người này sẽ kết thúc và họ không đăng
+              nhập được cho tới khi bạn mở khóa. Bài nộp và điểm vẫn được giữ.
+            </p>
+          )}
+        </ConfirmDialog>
+      )}
     </main>
   );
 }
