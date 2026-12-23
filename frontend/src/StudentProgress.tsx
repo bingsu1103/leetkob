@@ -1,5 +1,5 @@
 import type { StudentLabProgress } from "./api.js";
-import { formatTime, ProgressBar } from "./ui.js";
+import { formatExactTime, ProgressBar } from "./ui.js";
 
 const groups: readonly {
   attempt: StudentLabProgress["attempt"];
@@ -30,6 +30,12 @@ export function StudentProgress({ labs }: { labs: StudentLabProgress[] }) {
       />
       {groups.map(({ attempt, label, redo }) => {
         const entries = labs.filter((lab) => lab.attempt === attempt);
+        if (entries.length === 0)
+          return (
+            <p className="soft" key={attempt}>
+              {label} (0)
+            </p>
+          );
         return (
           <details key={attempt}>
             <summary>
@@ -45,7 +51,8 @@ export function StudentProgress({ labs }: { labs: StudentLabProgress[] }) {
                       {title}, {open ? (redo ?? "mở bài") : "xem kết quả"}
                     </a>
                     <span className="soft block">
-                      {open ? "Hạn nộp" : "Đã hết hạn"} {formatTime(deadline)}
+                      {open ? "Hạn nộp" : "Đã hết hạn"}{" "}
+                      {formatExactTime(deadline)}
                     </span>
                   </li>
                 );

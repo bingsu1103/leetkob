@@ -181,9 +181,18 @@ it("shows account names instead of internal IDs", async () => {
   });
   const { account } = created.json<{ account: { id: string } }>();
   store.enrollStudent(account.id, "class-b");
+  store.enrollStudent("Ánh", "class-b");
+  store.enrollStudent("Bảo", "class-b");
   const { students } = (
     await get("/classes/class-b/progress", "ta:ta-b")
   ).json<{ students: { id: string; displayName: string }[] }>();
+  // Vietnamese order, not the order of the bytes.
+  expect(students.map(({ displayName }) => displayName)).toEqual([
+    "Ánh",
+    "Bảo",
+    "Sinh viên mẫu",
+    "student-c",
+  ]);
   expect(students).toContainEqual({
     id: account.id,
     displayName: "Sinh viên mẫu",

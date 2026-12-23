@@ -73,7 +73,9 @@ export class ReadProgressUseCase {
       if (attempt === "accepted") student.accepted += 1;
     }
     return {
-      students: [...totals.values()],
+      students: [...totals.values()].sort((a, b) =>
+        a.displayName.localeCompare(b.displayName, "vi"),
+      ),
       labs: this.progress
         .classLabs(classId, this.now())
         .map((lab) => ({ ...lab, missing: missing.get(lab.labId) ?? [] })),

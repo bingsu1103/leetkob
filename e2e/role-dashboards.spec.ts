@@ -109,6 +109,7 @@ test("each role sees its own overview and an administrator confirms account chan
       admin.getByText("Đã đổi vai trò của Thành viên mẫu thành Trợ giảng."),
     ).toBeVisible();
     await expect(role).toHaveValue("ta");
+    await expect(role).toBeFocused();
   } finally {
     await student.context().close();
     await ta.context().close();

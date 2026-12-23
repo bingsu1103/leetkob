@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { errorMessage, readTaDashboard } from "./api.js";
 import { ClassProgress } from "./ClassProgress.js";
 import type { Session } from "./session.js";
-import { ErrorText, formatTime, Title } from "./ui.js";
+import { ErrorText, formatExactTime, Title } from "./ui.js";
 
 type Dashboard = Awaited<ReturnType<typeof readTaDashboard>>;
 
@@ -78,7 +78,7 @@ export function TaDashboard({ session }: { session: Session }) {
                       {lab.title}
                     </a>
                     <time className="soft block" dateTime={lab.deadline}>
-                      {formatTime(lab.deadline)}
+                      {formatExactTime(lab.deadline)}
                     </time>
                   </li>
                 ))}

@@ -56,7 +56,7 @@ export class SqliteProgressRepository implements ProgressRepository {
       .prepare(
         `SELECT m.user_id AS id, ${displayName} AS displayName
          FROM lab_class_members m ${joins}
-         WHERE m.class_id = ? AND m.role = 'student' ORDER BY displayName, m.user_id`,
+         WHERE m.class_id = ? AND m.role = 'student' ORDER BY m.user_id`,
       )
       .all(classId) as unknown as { id: string; displayName: string }[];
   }

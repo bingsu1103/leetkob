@@ -30,12 +30,14 @@ const lab = (
   status,
   attempt,
 });
+let openLabs: object[];
 let mine: StudentLabProgress[] | undefined;
 let reads: number;
 let classData: Record<string, ClassProgressData | undefined>;
 
 beforeEach(() => {
   reads = 0;
+  openLabs = [];
   mine = [
     lab("moi", "missing"),
     lab("cho", "pending"),
@@ -93,7 +95,21 @@ beforeEach(() => {
         nextCursor: null,
       });
     if (path.startsWith("/me/labs"))
-      return json({ items: [], nextCursor: null });
+      return json({ items: openLabs, nextCursor: null });
+    if (path === "/labs/cho/my-submissions")
+      return json({
+        items: [
+          {
+            id: "s",
+            labId: "cho",
+            title: "Bài cho",
+            submittedAt: past,
+            status: "queued",
+            isCounted: true,
+          },
+        ],
+        nextCursor: null,
+      });
     if (path === "/me/ta-dashboard")
       return json({
         classes: [
@@ -190,6 +206,33 @@ it("refreshes when a pending result arrives and when the student returns", async
       "5",
     ),
   );
+});
+
+it("keeps the upcoming list in step with a new result", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  openLabs = [
+    {
+      id: "cho",
+      classId: "class-a",
+      title: "Bài cho",
+      deadline: far,
+      status: "open",
+    },
+  ];
+  render(<StudentDashboard session={student} />);
+  const upcoming = within(
+    await screen.findByRole("list", { name: "Lab sắp đến hạn" }),
+  );
+  expect(await upcoming.findByText("Đang xếp hàng")).toBeVisible();
+  expect(upcoming.getByText(/20\d\d/)).toHaveTextContent(/GMT|UTC/);
+  mine = mine?.map((item) =>
+    item.labId === "cho" ? { ...item, attempt: "not-accepted" } : item,
+  );
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(await upcoming.findByText("Chưa AC")).toBeVisible();
+  mine = mine?.map((item) => ({ ...item, attempt: "accepted" }));
+  fireEvent.focus(window);
+  expect(await upcoming.findByText("AC")).toBeVisible();
 });
 
 it("keeps the classes readable and retries progress after a failure", async () => {

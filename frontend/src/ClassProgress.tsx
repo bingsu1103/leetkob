@@ -7,7 +7,7 @@ import {
 } from "./api.js";
 import { useOperationRequest } from "./OperationsPage.js";
 import type { Session } from "./session.js";
-import { ErrorText, formatTime, percentOf } from "./ui.js";
+import { ErrorText, formatExactTime, percentOf } from "./ui.js";
 
 const SOON_MS = 7 * 24 * 60 * 60_000;
 const filters = {
@@ -107,7 +107,9 @@ function Labs({ data }: { data: ClassProgressData }) {
                       </a>
                     </th>
                     <td>
-                      <time dateTime={deadline}>{formatTime(deadline)}</time>
+                      <time dateTime={deadline}>
+                        {formatExactTime(deadline)}
+                      </time>
                       {status !== "open" && (
                         <span className="soft block">Đã quá hạn</span>
                       )}

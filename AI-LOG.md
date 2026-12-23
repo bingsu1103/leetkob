@@ -27,6 +27,7 @@ Tool: Claude Code (Claude Opus 5.6), 23 December 2026. Claude Fable reviewed the
 - Rejected — Adding the attempt state to `GET /me/labs`. An existing contract test fixes the exact fields of that response, so two read-only progress routes were added instead.
 - Changed after verification — The role menu listed the read-only viewer, which cannot be assigned. It came from sharing the session labels in the earlier PA5 work. [The test](frontend/test/account-administration.test.tsx) now lists the three valid roles.
 - Changed after verification — jsdom has no modal dialogs, so unit tests cannot prove Escape or focus behaviour. [A browser test](e2e/role-dashboards.spec.ts) checks both in Chromium, together with the accepted bar moving after a verdict without a reload.
+- Changed after review — Fable found no blocking defect. It reported short dates on the new dashboards, an upcoming list that kept an old result, and focus lost after a confirmed change because the opener was still disabled. Failing checks were added first for the dates and the list, and the browser test covers the focus. Fable could not verify that late submissions are never counted. The submission workflow rejects them on receipt.
 
 # PA5 AI log
 

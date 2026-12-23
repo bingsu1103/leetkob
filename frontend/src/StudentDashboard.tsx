@@ -15,7 +15,7 @@ import { useOperationRequest } from "./OperationsPage.js";
 import { sessionScope, type Session } from "./session.js";
 import { StudentProgress } from "./StudentProgress.js";
 import { submissionStatus } from "./SubmissionHistory.js";
-import { ErrorText, formatTime, Title } from "./ui.js";
+import { ErrorText, formatExactTime, Title } from "./ui.js";
 
 const UPCOMING_LIMIT = 5;
 type LatestSubmission = MySubmissionSummary | null | "unavailable";
@@ -49,6 +49,23 @@ function latestLabel(attempt: LatestSubmission | undefined) {
   if (attempt === null) return "Chưa nộp";
   if (attempt === "unavailable") return "Chưa tải được kết quả";
   return submissionStatus(attempt);
+}
+
+// The progress refreshes more often than the attempt details, so it decides.
+function currentLabel(
+  detail: LatestSubmission | undefined,
+  state: StudentLabProgress["attempt"] | undefined,
+) {
+  const verdict =
+    typeof detail === "object" && detail?.status === "judged"
+      ? detail.verdict
+      : undefined;
+  if (state === "accepted") return "AC";
+  if (state === "missing") return "Chưa nộp";
+  if (state === "not-accepted" && (!verdict || verdict === "AC"))
+    return "Chưa AC";
+  if (state === "pending" && verdict) return "Đang chấm";
+  return latestLabel(detail);
 }
 
 export function StudentDashboard({ session }: { session: Session }) {
@@ -147,6 +164,9 @@ export function StudentDashboard({ session }: { session: Session }) {
           </button>
         </>
       )}
+      {progress && !progress.data && progress.pending && (
+        <p role="status">Đang tải tiến độ…</p>
+      )}
       {progress?.error && !progress.pending && (
         <>
           <ErrorText>{`Chưa tải được tiến độ. ${progress.error}`}</ErrorText>
@@ -193,10 +213,15 @@ export function StudentDashboard({ session }: { session: Session }) {
                         {lab.title}
                       </a>
                       <time dateTime={lab.deadline}>
-                        {formatTime(lab.deadline)}
+                        {formatExactTime(lab.deadline)}
                       </time>
                       <strong>
-                        {latestLabel(dashboard.latest.get(lab.id))}
+                        {currentLabel(
+                          dashboard.latest.get(lab.id),
+                          progress?.data?.items.find(
+                            ({ labId }) => labId === lab.id,
+                          )?.attempt,
+                        )}
                       </strong>
                     </div>
                   </li>

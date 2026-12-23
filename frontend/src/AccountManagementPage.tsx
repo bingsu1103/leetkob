@@ -156,6 +156,9 @@ export function AccountManagementPage({ session }: { session: Session }) {
     });
   }
 
+  // The open dialog already blocks the page. Its opener stays enabled so that
+  // the focus can return to it.
+  const locked = busy && !change;
   const accounts = result?.items ?? [];
   const needle = search.trim().toLocaleLowerCase("vi");
   const visible = accounts.filter(
@@ -313,7 +316,7 @@ export function AccountManagementPage({ session }: { session: Session }) {
                   Vai trò của {account.displayName}
                   <select
                     value={account.role}
-                    disabled={busy || account.id === session.accountId}
+                    disabled={locked || account.id === session.accountId}
                     onChange={(event) => {
                       const next = event.target.value;
                       if (isRole(next)) setChange({ account, role: next });
@@ -330,7 +333,7 @@ export function AccountManagementPage({ session }: { session: Session }) {
                   <button
                     type="button"
                     className="plain"
-                    disabled={busy || account.id === session.accountId}
+                    disabled={locked || account.id === session.accountId}
                     onClick={() => {
                       if (account.active) setChange({ account, active: false });
                       else
