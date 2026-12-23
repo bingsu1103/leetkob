@@ -11,7 +11,12 @@ import {
   ReadSubmissionHistoryUseCase,
   type SubmissionHistoryRepository,
 } from "./application/read-submission-history.use-case.js";
+import {
+  ReadProgressUseCase,
+  type ProgressRepository,
+} from "./application/read-progress.use-case.js";
 import { SubmissionWorkflowService } from "./application/submission-workflow.service.js";
+import { ProgressController } from "./presentation/progress.controller.js";
 import { PublishedGradeController } from "./presentation/published-grade.controller.js";
 import { SubmissionController } from "./presentation/submission.controller.js";
 import { SubmissionHistoryController } from "./presentation/submission-history.controller.js";
@@ -25,6 +30,7 @@ export class SubmissionsModule {
     reviews?: Pick<ReviewRepository, "listConfirmedDeductions">,
     grades?: Pick<GradeRepository, "read">,
     history?: SubmissionHistoryRepository,
+    progress?: ProgressRepository,
   ): DynamicModule {
     return {
       module: SubmissionsModule,
@@ -32,6 +38,7 @@ export class SubmissionsModule {
       controllers: [
         ...(reviews || grades ? [PublishedGradeController] : []),
         ...(history ? [SubmissionHistoryController] : []),
+        ...(progress ? [ProgressController] : []),
       ],
       providers: [
         {
@@ -53,6 +60,16 @@ export class SubmissionsModule {
                 inject: [LAB_REPOSITORY],
                 useFactory: ({ repository }: LabRepositoryBinding) =>
                   new ReadSubmissionHistoryUseCase(repository, history),
+              },
+            ]
+          : []),
+        ...(progress
+          ? [
+              {
+                provide: ReadProgressUseCase,
+                inject: [LAB_REPOSITORY],
+                useFactory: ({ repository }: LabRepositoryBinding) =>
+                  new ReadProgressUseCase(repository, progress, now),
               },
             ]
           : []),

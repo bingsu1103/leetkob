@@ -198,8 +198,8 @@ it("keeps progress inside the caller's role and classes", async () => {
     ["/me/progress", "ta:ta-a", 403, "student-role-required"],
     ["/classes/class-a/progress", undefined, 401, "authentication-required"],
     ["/classes/class-a/progress", "student:student-a", 403, "ta-role-required"],
-    ["/classes/class-a/progress", "ta:ta-b", 404, "ta-class-not-found"],
-    ["/classes/unknown/progress", "ta:ta-b", 404, "ta-class-not-found"],
+    ["/classes/class-a/progress", "ta:ta-b", 404, "class-not-found"],
+    ["/classes/unknown/progress", "ta:ta-b", 404, "class-not-found"],
   ] as const) {
     const response = await get(url, identity);
     expect(response.statusCode, url).toBe(status);

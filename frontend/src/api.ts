@@ -1264,6 +1264,44 @@ export interface TaDashboardData {
   }[];
 }
 
+interface ProgressLab {
+  labId: string;
+  title: string;
+  deadline: string;
+  status: Exclude<LabSummary["status"], "draft">;
+}
+
+export interface StudentLabProgress extends ProgressLab {
+  classId: string;
+  attempt: "missing" | "pending" | "not-accepted" | "accepted";
+}
+
+export interface ClassProgressData {
+  students: {
+    id: string;
+    displayName: string;
+    submitted: number;
+    accepted: number;
+  }[];
+  labs: (ProgressLab & { missing: string[] })[];
+}
+
+export function readMyProgress(token: string, signal?: AbortSignal) {
+  return request<{ items: StudentLabProgress[] }>("/me/progress", token, {
+    signal,
+  });
+}
+
+export function readClassProgress(
+  token: string,
+  classId: string,
+  signal?: AbortSignal,
+) {
+  return request<ClassProgressData>(`/classes/${id(classId)}/progress`, token, {
+    signal,
+  });
+}
+
 export function readTaDashboard(token: string, signal?: AbortSignal) {
   return request<TaDashboardData>("/me/ta-dashboard", token, { signal });
 }

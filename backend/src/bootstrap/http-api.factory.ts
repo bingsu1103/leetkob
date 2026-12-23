@@ -59,6 +59,7 @@ import { SqliteReviewRepository } from "../reviews/infrastructure/sqlite-review.
 import { HealthController } from "../shared/presentation/http/health.controller.js";
 import { configureHttpServer } from "../shared/presentation/http/http-server.configuration.js";
 import { SubmissionsModule } from "../submissions/submissions.module.js";
+import { SqliteProgressRepository } from "../submissions/infrastructure/sqlite-progress.repository.js";
 import { SqliteSubmissionHistoryRepository } from "../submissions/infrastructure/sqlite-submission-history.repository.js";
 
 const REQUEST_FLUSH_MS = 5_000;
@@ -268,6 +269,9 @@ export async function createHttpApi(
               reviews,
               gradeStore,
               submissionHistory,
+              classDatabase
+                ? new SqliteProgressRepository(classDatabase)
+                : undefined,
             ),
           ]
         : []),

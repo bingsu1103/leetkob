@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 
+import { memberAccounts } from "./member-accounts.query.js";
 import type { ClassRepository } from "../application/class-repository.port.js";
 import type {
   ClassStatus,
@@ -160,28 +161,11 @@ export class SqliteClassRepository implements ClassRepository {
   }
 
   members(id: string, cursor: string) {
-    const accounts = this.database
-      .prepare("SELECT 1 FROM sqlite_schema WHERE name = 'accounts'")
-      .get();
-    const aliases =
-      accounts &&
-      this.database
-        .prepare(
-          "SELECT 1 FROM sqlite_schema WHERE name = 'account_legacy_identities'",
-        )
-        .get();
-    const extra = accounts
-      ? "a.username, COALESCE(a.display_name, m.user_id) AS displayName"
-      : "NULL AS username, m.user_id AS displayName";
-    const joins = !accounts
-      ? ""
-      : aliases
-        ? "LEFT JOIN account_legacy_identities alias ON alias.legacy_id = m.user_id AND alias.role = m.role LEFT JOIN accounts a ON a.id = COALESCE(alias.account_id, m.user_id) AND a.role = m.role"
-        : "LEFT JOIN accounts a ON a.id = m.user_id AND a.role = m.role";
+    const { username, displayName, joins } = memberAccounts(this.database);
     const rows = this.database
       .prepare(
         `
-      SELECT m.user_id AS id, ${extra}, m.role
+      SELECT m.user_id AS id, ${username} AS username, ${displayName} AS displayName, m.role
       FROM lab_class_members m ${joins}
       WHERE m.class_id = ? AND (m.user_id || ':' || m.role) > ?
       ORDER BY (m.user_id || ':' || m.role) LIMIT 26
